@@ -15,7 +15,7 @@ typedef struct {
              on_accent, good, warn, trace, fill, grid;
 } ez_theme_t;
 
-#define EZ_THEME_COUNT 4
+#define EZ_THEME_COUNT 5
 extern const ez_theme_t ez_themes[EZ_THEME_COUNT];
 
 enum {

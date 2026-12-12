@@ -208,6 +208,27 @@ int main(void) {
   m.kp_value = "433.92"; m.kp_sel = 11;
   shot(&m, "keypad");
 
+  // Band list (the longest list: 10 rows)
+  base(&m, EZ_SCR_LIST, "BAND SCAN: BAND");
+  {
+    const char *bl[][2] = {{"CB", "26.9-27.4 MHz"}, {"FM radio", "87.5-108 MHz"}, {"Airband", "118-137 MHz"},
+      {"PMR446", "446-446.2 MHz"}, {"ISM 433", "433.1-434.8 MHz"}, {"SRD 868", "863-870 MHz"},
+      {"LTE 800", "791-821 MHz"}, {"GSM 900", "925-960 MHz"}, {"DAB+", "174-240 MHz"}, {"WiFi 2.4", "2400-2483.5 MHz"}};
+    for (int i = 0; i < 10; i++) { m.items[i].label = bl[i][0]; m.items[i].value = bl[i][1]; m.items[i].warn = i >= 5 && i != 8 ? 1 : 0; }
+    m.n_items = 10; m.sel = 3;
+  }
+  m.keys[0] = "UP"; m.keys[1] = "DOWN"; m.keys[2] = "OPEN"; m.keys[3] = "BACK"; m.main_key = 2;
+  shot(&m, "band_list");
+
+  // Band Scan above the range of the mode
+  base(&m, EZ_SCR_SCAN, "BAND SCAN");
+  m.chip[0] = "GSM 900  925-960 MHz";
+  m.f_start = 925000000; m.f_stop = 960000000; m.ref = -20; m.range = 100;
+  m.note = "Turn on Ultra mode in Settings to scan this band";
+  m.banner = "This band is above 800 MHz";
+  m.keys[0] = "BAND"; m.keys[1] = "HOLD"; m.keys[2] = "CHECK"; m.keys[3] = "MENU";
+  shot(&m, "band_scan_range");
+
   // A screen that is not built yet
   base(&m, EZ_SCR_SOON, "Band Scan");
   m.keys[0] = "MENU"; m.main_key = 0;

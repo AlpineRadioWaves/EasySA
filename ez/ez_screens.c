@@ -11,7 +11,12 @@
 // Themes: one accent, green and orange only for good / act
 //------------------------------------------------------------------------------
 const ez_theme_t ez_themes[EZ_THEME_COUNT] = {
-  { "DARK",
+  { "ORANGE",
+    DT_RGB(0,0,0),       DT_RGB(28,24,20),   DT_RGB(232,232,232), DT_RGB(255,255,255), DT_RGB(150,140,130),
+    DT_RGB(210,205,200), DT_RGB(92,80,68),   DT_RGB(40,34,28),    DT_RGB(255,140,0),   DT_RGB(255,150,20),
+    DT_RGB(0,0,0),       DT_RGB(46,224,127), DT_RGB(255,72,56),   DT_RGB(255,140,0),   DT_RGB(38,22,4),
+    DT_RGB(46,40,34) },
+  { "BLUE",
     DT_RGB(0,0,0),       DT_RGB(26,26,26),   DT_RGB(232,232,232), DT_RGB(255,255,255), DT_RGB(140,140,140),
     DT_RGB(207,207,207), DT_RGB(90,90,90),   DT_RGB(38,38,38),    DT_RGB(0,200,255),   DT_RGB(0,200,255),
     DT_RGB(0,0,0),       DT_RGB(46,224,127), DT_RGB(255,158,27),  DT_RGB(0,200,255),   DT_RGB(8,26,34),
@@ -436,8 +441,11 @@ static void build_scan(const ez_model_t *m) {
   dt_text(270, y + 3, &dt_font_small, T->muted, DT_LEFT, "STRENGTH");
   dt_text(DT_W - 16, y + 3, &dt_font_small, T->muted, DT_RIGHT, "USUALLY");
   y += 20;
+  if (!m->n_peaks)
+    dt_text(DT_W / 2, y + 18, &dt_font_body, T->muted, DT_CENTER,
+            m->note ? m->note : m->n_trace ? "No signals above the noise" : "Measuring ...");
   int shown = m->n_peaks;
-  int room = (EZ_KEYS_Y - y) / rh;
+  int room = ((m->banner ? EZ_KEYS_Y - 24 : EZ_KEYS_Y) - y) / rh;
   if (shown > room) shown = room;
   for (int i = 0; i < shown; i++, y += rh) {
     const ez_peak_t *p = &m->peaks[i];

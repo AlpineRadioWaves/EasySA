@@ -19,7 +19,7 @@
 #pragma GCC push_options
 #pragma GCC optimize ("Os")
 
-#define EZ_VERSION "0.1"
+#define EZ_VERSION "0.2"
 
 //==============================================================================
 // What the rest of the firmware expects from ui.c
@@ -579,11 +579,11 @@ void handle_touch_interrupt(void)
 static ez_model_t M;
 static uint8_t ez_screen = EZ_SCR_MENU;
 static uint8_t ez_theme = 0;
-static uint8_t menu_sel, list_sel;
+static uint8_t menu_sel;
 static uint8_t dfu_armed;            // Settings: the first press on Firmware update arms it
 
 // Text for the current frame (model strings point in here)
-static char txt[320];
+static char txt[360];
 static int txt_n;
 static const char *keep(const char *s)
 {
@@ -600,26 +600,140 @@ static char *cat_str(char *p, const char *s) { while (*s) *p++ = *s++; *p = 0; r
 static void sweep_on(void)  { sweep_mode |= SWEEP_ENABLE; }
 static void sweep_off(void) { sweep_mode &= ~SWEEP_ENABLE; }
 
+static freq_t clamp_freq(freq_t f)
+{
+  if (f < minFreq) f = minFreq;
+  if (f > maxFreq) f = maxFreq;
+  return f;
+}
+
 //------------------------------------------------------------------------------
-// Signal Check
+// Bands (kHz, so the table stays small), grouped for the band lists
 //------------------------------------------------------------------------------
+typedef struct { const char *name; uint32_t lo, hi; } ezband_t;
+static const ezband_t bands[] = {
+  // Amateur HF (IARU Region 1)
+  {"160 m",   1810,    2000}, {"80 m",    3500,    3800}, {"40 m",    7000,    7200},
+  {"30 m",   10100,   10150}, {"20 m",   14000,   14350}, {"17 m",   18068,   18168},
+  {"15 m",   21000,   21450}, {"12 m",   24890,   24990}, {"10 m",   28000,   29700},
+  // Amateur VHF / UHF
+  {"6 m",    50000,   52000}, {"2 m",   144000,  146000}, {"70 cm", 430000,  440000},
+  {"23 cm", 1240000, 1300000},
+  // Radio and devices
+  {"CB",       26965,   27405}, {"FM radio",  87500,  108000}, {"Airband",  118000,  137000},
+  {"PMR446",  446000,  446200}, {"ISM 433",  433050,  434790}, {"SRD 868",  863000,  870000},
+  {"LTE 800", 791000,  821000}, {"GSM 900",  925000,  960000}, {"DAB+",     174000,  240000},
+  {"WiFi 2.4", 2400000, 2483500},
+};
+#define BAND_COUNT (sizeof bands / sizeof bands[0])
+typedef struct { const char *name; uint8_t first, count; } ezgroup_t;
+static const ezgroup_t groups[] = {
+  {"Amateur HF", 0, 9}, {"Amateur VHF / UHF", 9, 4}, {"Radio and devices", 13, 10} };
+#define GROUP_COUNT (sizeof groups / sizeof groups[0])
+
+// What usually sits at a frequency (kHz ranges, the first match wins)
+typedef struct { uint32_t lo, hi; const char *name; } ezusual_t;
+static const ezusual_t usual[] = {
+  {1840, 1843, "FT8"}, {3573, 3576, "FT8"}, {7074, 7077, "FT8"}, {10136, 10139, "FT8"},
+  {14074, 14077, "FT8"}, {18100, 18103, "FT8"}, {21074, 21077, "FT8"}, {24915, 24918, "FT8"},
+  {28074, 28077, "FT8"}, {50313, 50316, "FT8"},
+  {121495, 121505, "Emergency"},
+  {144295, 144305, "SSB calling"}, {144795, 144805, "APRS"}, {145495, 145505, "FM calling"},
+  {145594, 145800, "Repeater"},
+  {432195, 432205, "SSB calling"}, {433495, 433505, "FM calling"}, {438640, 439430, "Repeater"},
+  {433050, 434790, "ISM device"}, {446000, 446200, "PMR446"},
+  {868095, 868105, "LoRaWAN"}, {868295, 868305, "LoRaWAN"}, {868495, 868505, "LoRaWAN"},
+};
+
+static const char *usual_name(freq_t f)
+{
+  uint32_t k = (uint32_t)(f / 1000);
+  for (unsigned i = 0; i < sizeof usual / sizeof usual[0]; i++)
+    if (k >= usual[i].lo && k <= usual[i].hi) return usual[i].name;
+  return NULL;
+}
+
+// "144-146 MHz", "1810-2000 kHz"
+static char *fmt_range(char *p, const ezband_t *b)
+{
+  bool mhz = b->hi >= 10000;
+  uint32_t lo = mhz ? b->lo / 1000 : b->lo, hi = mhz ? b->hi / 1000 : b->hi;
+  if (mhz && b->lo % 1000) {                      // 87.5, 433.05: one decimal is enough here
+    p = ez_fmt_fixed(p, b->lo / 1000.0f, 1);
+  } else p = ez_fmt_uint(p, lo);
+  *p++ = '-';
+  if (mhz && b->hi % 1000 >= 100) p = ez_fmt_fixed(p, b->hi / 1000.0f, 1);
+  else p = ez_fmt_uint(p, hi);
+  return cat_str(p, mhz ? " MHz" : " kHz");
+}
+
+//------------------------------------------------------------------------------
+// Kept over power off: the RTC backup registers, battery backed. main.c uses the
+// first USED_BACKUP_SIZE of them for the last sweep; EasySA takes the last three.
+// The flash config is left alone, so the calibrations are never at risk.
+//------------------------------------------------------------------------------
+#if USED_BACKUP_SIZE > 13 || MAX_BACKUP_SIZE < 16
+#error "EasySA needs backup registers 13 to 15"
+#endif
+#define EZ_BKP   ((volatile uint32_t *)&backup)
+#define EZ_MAGIC 0xE5u
+
 static const uint32_t sc_spans[] = {50000, 200000, 1000000, 5000000, 20000000};
 #define SC_SPANS (sizeof sc_spans / sizeof sc_spans[0])
 static freq_t sc_target = 433920000;
 static uint8_t sc_span = 2;
+static uint8_t bs_band = 10;                     // 2 m
+
+static void ez_store(void)
+{
+  EZ_BKP[13] = (uint32_t)sc_target;
+  EZ_BKP[14] = (uint32_t)(sc_target >> 32);
+  EZ_BKP[15] = (EZ_MAGIC << 24) | ((uint32_t)bs_band << 16) | ((uint32_t)sc_span << 8) | ez_theme;
+}
+
+static void ez_recall(void)
+{
+  uint32_t f = EZ_BKP[15];
+  if ((f >> 24) != EZ_MAGIC) return;
+  if ((f & 0xff) < EZ_THEME_COUNT)        ez_theme = f & 0xff;
+  if (((f >> 8) & 0xff) < SC_SPANS)       sc_span = (f >> 8) & 0xff;
+  if (((f >> 16) & 0xff) < BAND_COUNT)    bs_band = (f >> 16) & 0xff;
+  freq_t t = ((freq_t)EZ_BKP[14] << 32) | EZ_BKP[13];
+  if (t > 0 && t <= 10000000000ULL) sc_target = t;
+}
+
+//------------------------------------------------------------------------------
+// Signal Check
+//------------------------------------------------------------------------------
 static bool sc_valid;                // a full sweep since the settings changed
 static int16_t sc_peak;              // index of the strongest point
 static float sc_level, sc_floor;
+
+// Noise floor: the mean of the points below the mean
+static float noise_floor(void)
+{
+  int n = sweep_points;
+  float sum = 0, low = 0;
+  int nl = 0;
+  for (int i = 0; i < n; i++) sum += actual_t[i];
+  float mean = sum / n;
+  for (int i = 0; i < n; i++)
+    if (actual_t[i] <= mean) { low += actual_t[i]; nl++; }
+  return nl ? low / nl : mean;
+}
 
 static void sc_apply(void)
 {
   if (setting.mode != M_LOW)
     set_mode(M_LOW);
+  set_average(TRACE_ACTUAL, AV_OFF);
+  sc_target = clamp_freq(sc_target);
   set_sweep_frequency(ST_CENTER, sc_target);
   set_sweep_frequency(ST_SPAN, sc_spans[sc_span]);
   set_sweep_frequency(ST_CENTER, sc_target);
   sc_valid = false;
   sweep_on();
+  ez_store();
 }
 
 static void sc_analyze(void)
@@ -627,17 +741,9 @@ static void sc_analyze(void)
   int n = sweep_points;
   if (n < 2) return;
   int best = 0;
-  float sum = 0;
-  for (int i = 0; i < n; i++) {
+  for (int i = 1; i < n; i++)
     if (actual_t[i] > actual_t[best]) best = i;
-    sum += actual_t[i];
-  }
-  // noise floor: the mean of the points below the mean
-  float mean = sum / n, low = 0;
-  int nl = 0;
-  for (int i = 0; i < n; i++)
-    if (actual_t[i] <= mean) { low += actual_t[i]; nl++; }
-  sc_floor = nl ? low / nl : mean;
+  sc_floor = noise_floor();
   sc_peak = best;
   sc_level = actual_t[best];
   sc_valid = true;
@@ -652,10 +758,10 @@ static char *fmt_power(char *p, float dbm)
   while (w < 1.0f && u < 5) { w *= 1000.0f; u++; }
   p = ez_fmt_fixed(p, w, w < 10 ? 2 : w < 100 ? 1 : 0);
   *p++ = ' ';
-  return strcpy(p, unit[u]) + strlen(unit[u]);
+  return cat_str(p, unit[u]);
 }
 
-// "S9+50", HF S9 = -73 dBm, above 30 MHz S9 = -93 dBm
+// "S9+50": HF S9 = -73 dBm, above 30 MHz S9 = -93 dBm
 static char *fmt_smeter(char *p, float dbm, freq_t f)
 {
   float s9 = f < 30000000 ? -73.0f : -93.0f;
@@ -672,6 +778,23 @@ static char *fmt_smeter(char *p, float dbm, freq_t f)
   return ez_fmt_uint(p, s);
 }
 
+static char *fmt_rbw(char *p)
+{
+  p = cat_str(p, "RBW ");
+  return ez_fmt_freq(p, (freq_t)actual_rbw_x10 * 100, 1);
+}
+
+static void chart_auto(float top)
+{
+  float ref = ceilf((top + 10.0f) / 10.0f) * 10.0f;
+  M.ref = ref < -20 ? -20 : ref;
+  M.range = 100;
+  M.trace = actual_t;
+  M.n_trace = sweep_points;
+  M.f_start = getFrequency(0);
+  M.f_stop = getFrequency(sweep_points - 1);
+}
+
 static void model_signal(void)
 {
   char b[48], *e;
@@ -679,14 +802,9 @@ static void model_signal(void)
   M.title = "SIGNAL CHECK";
   M.big_label = "LEVEL AT PEAK";
   M.big_unit = "dBm";
-  if (actual_rbw_x10) {
-    e = cat_str(b, "RBW ");
-    e = ez_fmt_freq(e, (freq_t)actual_rbw_x10 * 100, 1);
-    M.chip[0] = keep(b);
-  }
+  if (actual_rbw_x10) { fmt_rbw(b); M.chip[0] = keep(b); }
   M.keys[0] = EZ_KEY_LEFT; M.keys[1] = "FREQ"; M.keys[2] = EZ_KEY_RIGHT; M.keys[3] = "SPAN"; M.keys[4] = "MENU";
   M.main_key = 1;
-  // rows
   ez_fmt_freq(b, sc_target, 4);
   M.rows[0] = (ez_item_t){"TARGET", keep(b), 0, 0};
   ez_fmt_freq(b, sc_spans[sc_span], 0);
@@ -726,16 +844,9 @@ static void model_signal(void)
     M.rows[1] = (ez_item_t){"PEAK AT", "-", 0, 0};
     M.rows[2] = (ez_item_t){"OFFSET", "-", 0, 0};
   }
-  // chart
-  M.trace = actual_t;
-  M.n_trace = sweep_points;
-  M.f_start = getFrequency(0);
-  M.f_stop = getFrequency(sweep_points - 1);
+  chart_auto(sc_level);
   M.target = sc_target;
   M.marker = snr >= 6.0f ? sc_peak : -1;
-  float ref = ceilf((sc_level + 10.0f) / 10.0f) * 10.0f;
-  M.ref = ref < -20 ? -20 : ref;
-  M.range = 100;
   if (sc_level > -10.0f)
     M.banner = "Very strong signal: put an attenuator before the RF input";
 }
@@ -745,8 +856,95 @@ static void sc_step(int dir)
   freq_t step = sc_spans[sc_span] / 10;
   if (dir < 0 && sc_target <= step) return;
   sc_target = dir > 0 ? sc_target + step : sc_target - step;
-  if (sc_target > maxFreq) sc_target = maxFreq;
   sc_apply();
+}
+
+//------------------------------------------------------------------------------
+// Band Scan
+//------------------------------------------------------------------------------
+static bool bs_hold;                 // max hold: catch signals that come and go
+static bool bs_valid, bs_out_of_range;
+static uint8_t bs_sel, bs_n;
+#define BS_PEAKS 4                   // as many as the list under the chart shows
+static int16_t bs_idx[BS_PEAKS];
+
+static void bs_apply(void)
+{
+  const ezband_t *b = &bands[bs_band];
+  if (setting.mode != M_LOW)
+    set_mode(M_LOW);
+  bs_valid = false;
+  bs_n = bs_sel = 0;
+  bs_out_of_range = (freq_t)b->hi * 1000 > maxFreq;
+  if (bs_out_of_range) { sweep_off(); ez_store(); return; }
+  set_average(TRACE_ACTUAL, bs_hold ? AV_MAX_HOLD : AV_OFF);   // also clears a running hold
+  set_sweep_frequency(ST_START, (freq_t)b->lo * 1000);
+  set_sweep_frequency(ST_STOP, (freq_t)b->hi * 1000);
+  sweep_on();
+  ez_store();
+}
+
+// The strongest local maxima, 10 dB over the noise, not closer than 1/40 of the band
+static void bs_analyze(void)
+{
+  int n = sweep_points;
+  if (n < 3) return;
+  float thr = noise_floor() + 10.0f;
+  int sep = n / 40 < 2 ? 2 : n / 40;
+  bs_n = 0;
+  while (bs_n < BS_PEAKS) {
+    int best = -1;
+    for (int i = 1; i < n - 1; i++) {
+      float v = actual_t[i];
+      if (v < thr || v < actual_t[i - 1] || v < actual_t[i + 1]) continue;
+      if (best >= 0 && v <= actual_t[best]) continue;
+      bool near = false;
+      for (int k = 0; k < bs_n; k++)
+        if (i > bs_idx[k] - sep && i < bs_idx[k] + sep) { near = true; break; }
+      if (!near) best = i;
+    }
+    if (best < 0) break;
+    bs_idx[bs_n++] = best;
+  }
+  if (bs_sel >= bs_n) bs_sel = bs_n ? bs_n - 1 : 0;
+  bs_valid = true;
+}
+
+static void model_scan(void)
+{
+  char b[48], *e;
+  const ezband_t *bd = &bands[bs_band];
+  M.screen = EZ_SCR_SCAN;
+  M.title = "BAND SCAN";
+  M.help = 0;
+  e = cat_str(b, bd->name);
+  e = cat_str(e, "  ");
+  fmt_range(e, bd);
+  M.chip[0] = keep(b);
+  if (actual_rbw_x10 && !bs_out_of_range) { fmt_rbw(b); M.chip[1] = keep(b); }
+  if (bs_hold) M.chip[2] = "MAX HOLD";
+  M.keys[0] = "BAND"; M.keys[1] = bs_hold ? "LIVE" : "HOLD"; M.keys[2] = "CHECK"; M.keys[3] = "MENU";
+  M.main_key = bs_n ? 2 : -1;
+  M.sel = bs_sel;
+  M.f_start = (freq_t)bd->lo * 1000;
+  M.f_stop = (freq_t)bd->hi * 1000;
+  M.ref = -20; M.range = 100;
+  if (bs_out_of_range) {
+    M.note = "Turn on Ultra mode in Settings to scan this band";
+    e = cat_str(b, "This band is above ");
+    e = ez_fmt_freq(e, maxFreq, 0);
+    M.banner = keep(b);
+    return;
+  }
+  if (!bs_valid) return;                          // "Measuring ..."
+  float top = -120;
+  for (int i = 0; i < bs_n; i++) {
+    freq_t f = getFrequency(bs_idx[i]);
+    M.peaks[i] = (ez_peak_t){f, actual_t[bs_idx[i]], usual_name(f)};
+    if (actual_t[bs_idx[i]] > top) top = actual_t[bs_idx[i]];
+  }
+  M.n_peaks = bs_n;
+  chart_auto(bs_n ? top : noise_floor() + 20);
 }
 
 //------------------------------------------------------------------------------
@@ -792,9 +990,7 @@ static void kp_key(int k)
   freq_t f = kp_parse(kp_text, unit);
   ez_screen = kp_return;
   if (f && kp_return == EZ_SCR_SIGNAL) {
-    if (f < minFreq) f = minFreq;                 // the limits of the current mode
-    if (f > maxFreq) f = maxFreq;
-    sc_target = f;
+    sc_target = f;                                // sc_apply keeps it inside the mode's range
     sc_apply();
   }
 }
@@ -808,54 +1004,97 @@ static void model_keypad(void)
 }
 
 //------------------------------------------------------------------------------
-// Main menu and Settings
+// Lists: Settings, band groups, bands
+//------------------------------------------------------------------------------
+enum { LIST_SETTINGS, LIST_GROUPS, LIST_BANDS };
+static uint8_t list_kind, list_sel, list_group;
+
+enum { SET_THEME, SET_ULTRA, SET_TOUCH_CAL, SET_TOUCH_TEST, SET_DFU, SET_ABOUT, SET_COUNT };
+
+static int list_count(void)
+{
+  return list_kind == LIST_SETTINGS ? SET_COUNT : list_kind == LIST_GROUPS ? (int)GROUP_COUNT : groups[list_group].count;
+}
+
+static void model_list(void)
+{
+  char b[32];
+  M.screen = EZ_SCR_LIST;
+  M.n_items = list_count();
+  M.sel = list_sel;
+  M.keys[0] = "UP"; M.keys[1] = "DOWN"; M.keys[3] = "BACK"; M.main_key = 2;
+  if (list_kind == LIST_SETTINGS) {
+    M.title = "SETTINGS";
+    M.keys[2] = "CHANGE";
+    M.items[SET_THEME]      = (ez_item_t){"Theme", ez_themes[ez_theme].name, 0, 0};
+    M.items[SET_ULTRA]      = (ez_item_t){"Ultra mode (above 800 MHz)", config.ultra ? "ON" : "OFF", config.ultra, 0};
+    M.items[SET_TOUCH_CAL]  = (ez_item_t){"Touch calibration", NULL, 0, 0};
+    M.items[SET_TOUCH_TEST] = (ez_item_t){"Touch test", NULL, 0, 0};
+    M.items[SET_DFU]        = (ez_item_t){"Firmware update (DFU)", dfu_armed ? "press again" : NULL, 0, dfu_armed};
+    M.items[SET_ABOUT]      = (ez_item_t){"EasySA " EZ_VERSION, VERSION, 0, 0};
+    return;
+  }
+  M.keys[2] = "OPEN";
+  if (list_kind == LIST_GROUPS) {
+    M.title = "BAND SCAN: GROUP";
+    for (unsigned i = 0; i < GROUP_COUNT; i++) {
+      const ezgroup_t *g = &groups[i];
+      char *e = cat_str(b, bands[g->first].name);
+      e = cat_str(e, " to ");
+      cat_str(e, bands[g->first + g->count - 1].name);
+      M.items[i] = (ez_item_t){g->name, keep(b), 0, 0};
+    }
+    return;
+  }
+  M.title = "BAND SCAN: BAND";
+  const ezgroup_t *g = &groups[list_group];
+  for (int i = 0; i < g->count; i++) {
+    const ezband_t *bd = &bands[g->first + i];
+    fmt_range(b, bd);
+    bool high = (freq_t)bd->hi * 1000 > maxFreq;
+    M.items[i] = (ez_item_t){bd->name, keep(b), 0, high};
+  }
+}
+
+static void list_open(uint8_t kind, uint8_t sel)
+{
+  list_kind = kind;
+  list_sel = sel;
+  ez_screen = EZ_SCR_LIST;
+}
+
+//------------------------------------------------------------------------------
+// Main menu
 //------------------------------------------------------------------------------
 enum { MENU_SIGNAL, MENU_SCAN, MENU_TX, MENU_GEN, MENU_FILTER, MENU_SETTINGS, MENU_COUNT };
 static const char *const menu_label[MENU_COUNT] = {
   "Signal Check", "Band Scan", "Transmitter Check", "Signal Generator", "Filter Test", "Settings" };
 static const char *const menu_note[MENU_COUNT] = {
   "How strong is a signal, and is it on the right frequency? Pick a frequency, read the level.",
-  "The strongest signals in a band, in a list. Coming in a later version.",
+  "Which signals are in a band? The strongest ones, in a list. Pick one to check it.",
   "A transmitter's power and harmonics, through an attenuator. Coming in a later version.",
   "A test signal from the OUT port. Coming in a later version.",
   "The response of a filter, from OUT through the filter to RF. Coming in a later version.",
-  "Theme, touch calibration, firmware update.",
+  "Theme, Ultra mode, touch calibration, firmware update.",
 };
 static uint8_t soon_title;
 
 static void model_menu(void)
 {
+  char b[24];
   M.screen = EZ_SCR_MENU;
   M.title = "MAIN MENU";
   for (int i = 0; i < MENU_COUNT; i++) {
     M.items[i].label = menu_label[i];
-    M.items[i].value = i == MENU_SIGNAL ? NULL : (i >= MENU_SCAN && i <= MENU_FILTER) ? "soon" : NULL;
+    M.items[i].value = (i >= MENU_TX && i <= MENU_FILTER) ? "soon" : NULL;
   }
-  if (sc_target) {
-    char b[24];
-    ez_fmt_freq(b, sc_target, 3);
-    M.items[MENU_SIGNAL].value = keep(b);
-  }
+  ez_fmt_freq(b, sc_target, 3);
+  M.items[MENU_SIGNAL].value = keep(b);
+  M.items[MENU_SCAN].value = bands[bs_band].name;
   M.n_items = MENU_COUNT;
   M.sel = menu_sel;
   M.note = menu_note[menu_sel];
   M.keys[0] = "UP"; M.keys[1] = "DOWN"; M.keys[2] = "OPEN"; M.main_key = 2;
-}
-
-enum { SET_THEME, SET_TOUCH_CAL, SET_TOUCH_TEST, SET_DFU, SET_ABOUT, SET_COUNT };
-
-static void model_settings(void)
-{
-  M.screen = EZ_SCR_LIST;
-  M.title = "SETTINGS";
-  M.items[SET_THEME]      = (ez_item_t){"Theme", ez_themes[ez_theme].name, 0, 0};
-  M.items[SET_TOUCH_CAL]  = (ez_item_t){"Touch calibration", NULL, 0, 0};
-  M.items[SET_TOUCH_TEST] = (ez_item_t){"Touch test", NULL, 0, 0};
-  M.items[SET_DFU]        = (ez_item_t){"Firmware update (DFU)", dfu_armed ? "press again" : NULL, 0, dfu_armed};
-  M.items[SET_ABOUT]      = (ez_item_t){"EasySA " EZ_VERSION, VERSION, 0, 0};
-  M.n_items = SET_COUNT;
-  M.sel = list_sel;
-  M.keys[0] = "UP"; M.keys[1] = "DOWN"; M.keys[2] = "CHANGE"; M.keys[3] = "BACK"; M.main_key = 2;
 }
 
 static void model_soon(void)
@@ -873,6 +1112,7 @@ static void go(uint8_t screen)
   ez_screen = screen;
   dfu_armed = 0;
   if (screen == EZ_SCR_SIGNAL) sc_apply();
+  else if (screen == EZ_SCR_SCAN) bs_apply();
   else if (screen != EZ_SCR_KEYPAD) sweep_off();      // nothing to measure on the other screens yet
   ez_dirty = true;
 }
@@ -880,22 +1120,65 @@ static void go(uint8_t screen)
 static void menu_open(int i)
 {
   if (i == MENU_SIGNAL) go(EZ_SCR_SIGNAL);
-  else if (i == MENU_SETTINGS) { list_sel = 0; go(EZ_SCR_LIST); }
+  else if (i == MENU_SCAN) go(EZ_SCR_SCAN);
+  else if (i == MENU_SETTINGS) { go(EZ_SCR_LIST); list_open(LIST_SETTINGS, 0); }
   else { soon_title = i; go(EZ_SCR_SOON); }
 }
 
-static void settings_change(int i)
+// Band Scan: the selected signal in Signal Check
+static void bs_check(void)
 {
-  switch (i) {
-  case SET_THEME:      ez_theme = (ez_theme + 1) % EZ_THEME_COUNT; break;
-  case SET_TOUCH_CAL:  touch_cal_exec(); break;
-  case SET_TOUCH_TEST: touch_draw_test(); break;
-  case SET_DFU:
-    if (dfu_armed) enter_dfu();
-    dfu_armed = 1;
+  if (!bs_n) return;
+  sc_target = getFrequency(bs_idx[bs_sel]);
+  go(EZ_SCR_SIGNAL);
+}
+
+static void list_choose(int i)
+{
+  switch (list_kind) {
+  case LIST_SETTINGS:
+    switch (i) {
+    case SET_THEME:      ez_theme = (ez_theme + 1) % EZ_THEME_COUNT; ez_store(); break;
+    case SET_ULTRA:
+      config.ultra = !config.ultra;
+      update_min_max_freq();
+      config_save();
+      break;
+    case SET_TOUCH_CAL:  touch_cal_exec(); break;
+    case SET_TOUCH_TEST: touch_draw_test(); break;
+    case SET_DFU:
+      if (dfu_armed) enter_dfu();
+      dfu_armed = 1;
+      break;
+    }
+    break;
+  case LIST_GROUPS:
+    list_group = i;
+    list_open(LIST_BANDS, 0);
+    break;
+  case LIST_BANDS:
+    bs_band = groups[list_group].first + i;
+    go(EZ_SCR_SCAN);
     break;
   }
   ez_dirty = true;
+}
+
+static void list_back(void)
+{
+  if (list_kind == LIST_BANDS) list_open(LIST_GROUPS, list_group);
+  else if (list_kind == LIST_GROUPS) go(EZ_SCR_SCAN);
+  else go(EZ_SCR_MENU);
+}
+
+// The band list opens on the group and band in use
+static void bs_band_list(void)
+{
+  unsigned g = 0;
+  while (g + 1 < GROUP_COUNT && bs_band >= groups[g + 1].first) g++;
+  list_group = g;
+  sweep_off();
+  list_open(LIST_BANDS, bs_band - groups[g].first);
 }
 
 // Jog: up / down move, a press is the main action, a long press goes back
@@ -903,8 +1186,14 @@ static void on_jog_move(int dir)
 {
   switch (ez_screen) {
   case EZ_SCR_MENU:   menu_sel = (menu_sel + MENU_COUNT + dir) % MENU_COUNT; break;
-  case EZ_SCR_LIST:   list_sel = (list_sel + SET_COUNT + dir) % SET_COUNT; dfu_armed = 0; break;
+  case EZ_SCR_LIST: {
+    int n = list_count();
+    list_sel = (list_sel + n + dir) % n;
+    dfu_armed = 0;
+    break;
+  }
   case EZ_SCR_SIGNAL: sc_step(dir); break;
+  case EZ_SCR_SCAN:   if (bs_n) bs_sel = (bs_sel + bs_n + dir) % bs_n; break;
   case EZ_SCR_KEYPAD: kp_sel = (kp_sel + 16 + dir) % 16; break;
   }
   ez_dirty = true;
@@ -914,8 +1203,9 @@ static void on_jog_press(void)
 {
   switch (ez_screen) {
   case EZ_SCR_MENU:   menu_open(menu_sel); break;
-  case EZ_SCR_LIST:   settings_change(list_sel); break;
+  case EZ_SCR_LIST:   list_choose(list_sel); break;
   case EZ_SCR_SIGNAL: sc_span = (sc_span + 1) % SC_SPANS; sc_apply(); break;
+  case EZ_SCR_SCAN:   bs_check(); break;
   case EZ_SCR_KEYPAD: kp_key(ez_kp_order[kp_sel]); break;
   case EZ_SCR_SOON:   go(EZ_SCR_MENU); break;
   }
@@ -925,6 +1215,7 @@ static void on_jog_press(void)
 static void on_jog_long(void)
 {
   if (ez_screen == EZ_SCR_KEYPAD) ez_screen = kp_return;
+  else if (ez_screen == EZ_SCR_LIST) list_back();
   else go(EZ_SCR_MENU);
   ez_dirty = true;
 }
@@ -940,8 +1231,8 @@ static void on_key(int k)
   case EZ_SCR_LIST:
     if (k == 0) on_jog_move(-1);
     else if (k == 1) on_jog_move(1);
-    else if (k == 2) settings_change(list_sel);
-    else if (k == 3) go(EZ_SCR_MENU);
+    else if (k == 2) list_choose(list_sel);
+    else if (k == 3) list_back();
     break;
   case EZ_SCR_SIGNAL:
     if (k == 0) sc_step(-1);
@@ -950,12 +1241,22 @@ static void on_key(int k)
     else if (k == 3) { sc_span = (sc_span + 1) % SC_SPANS; sc_apply(); }
     else if (k == 4) go(EZ_SCR_MENU);
     break;
+  case EZ_SCR_SCAN:
+    if (k == 0) bs_band_list();
+    else if (k == 1) { bs_hold = !bs_hold; bs_apply(); }
+    else if (k == 2) bs_check();
+    else if (k == 3) go(EZ_SCR_MENU);
+    break;
   case EZ_SCR_SOON:
     go(EZ_SCR_MENU);
     break;
   }
   ez_dirty = true;
 }
+
+// Touch geometry follows ez_screens.c: menu and list rows, the Band Scan list
+#define SCAN_LIST_Y (EZ_STATUS_H + 8 + 94 + 22 + 20)
+#define SCAN_ROW_H  22
 
 static void on_touch(int x, int y)
 {
@@ -970,17 +1271,20 @@ static void on_touch(int x, int y)
     if (k >= 0) on_key(k);
     return;
   }
-  // rows of the lists: same geometry as ez_screens.c
   if (ez_screen == EZ_SCR_MENU && x < 300 && y >= EZ_STATUS_H) {
     int rh = (EZ_KEYS_Y - EZ_STATUS_H) / MENU_COUNT; if (rh > 44) rh = 44;
     int i = (y - EZ_STATUS_H) / rh;
     if (i < MENU_COUNT) { if (i == menu_sel) menu_open(i); else menu_sel = i; }
   } else if (ez_screen == EZ_SCR_LIST && y >= EZ_STATUS_H) {
-    int rh = (EZ_KEYS_Y - EZ_STATUS_H) / SET_COUNT; if (rh > 34) rh = 34;
+    int n = list_count();
+    int rh = (EZ_KEYS_Y - EZ_STATUS_H) / n; if (rh > 34) rh = 34;
     int i = (y - EZ_STATUS_H) / rh;
-    if (i < SET_COUNT) { if (i == list_sel) settings_change(i); else { list_sel = i; dfu_armed = 0; } }
+    if (i < n) { if (i == list_sel) list_choose(i); else { list_sel = i; dfu_armed = 0; } }
   } else if (ez_screen == EZ_SCR_SIGNAL && y >= EZ_STATUS_H && y < EZ_STATUS_H + 142 && x < 250) {
     kp_open();                                    // tap the readout to type a frequency
+  } else if (ez_screen == EZ_SCR_SCAN && y >= SCAN_LIST_Y) {
+    int i = (y - SCAN_LIST_Y) / SCAN_ROW_H;
+    if (i < bs_n) { if (i == bs_sel) bs_check(); else bs_sel = i; }
   }
   ez_dirty = true;
 }
@@ -1014,8 +1318,9 @@ static void ez_redraw(void)
   M.main_key = -1;
   switch (ez_screen) {
   case EZ_SCR_MENU:   model_menu(); break;
-  case EZ_SCR_LIST:   model_settings(); break;
+  case EZ_SCR_LIST:   model_list(); break;
   case EZ_SCR_SIGNAL: model_signal(); break;
+  case EZ_SCR_SCAN:   model_scan(); break;
   case EZ_SCR_KEYPAD: model_keypad(); break;
   default:            model_soon(); break;
   }
@@ -1037,6 +1342,7 @@ void ui_init(void)
     ili9341_clear_screen();
     ili9341_drawstring_7x13("EasySA: display list memory too small (DT_MAX_PRIMS / DT_MAX_POINTS)", 5, 5);
   }
+  ez_recall();
   // The last session may have ended in an output mode: the generator must not stay on
   // behind the main menu
   if (MODE_OUTPUT(setting.mode))
@@ -1048,9 +1354,9 @@ void ui_init(void)
 void ui_process(void)
 {
   // a finished sweep: new numbers for the screen
-  if (completed && (sweep_mode & SWEEP_ENABLE) && ez_screen == EZ_SCR_SIGNAL) {
-    sc_analyze();
-    ez_dirty = true;
+  if (completed && (sweep_mode & SWEEP_ENABLE)) {
+    if (ez_screen == EZ_SCR_SIGNAL) { sc_analyze(); ez_dirty = true; }
+    else if (ez_screen == EZ_SCR_SCAN) { bs_analyze(); ez_dirty = true; }
   }
 #ifdef __UI_OFF__
   bool wake = false;
