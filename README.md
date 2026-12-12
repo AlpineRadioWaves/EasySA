@@ -1,137 +1,144 @@
-tinySA - tiny Spectrum Analyzer
-==========================================================
+# EasySA: task screens for the tinySA Ultra
 
-[![GitHub release](http://img.shields.io/github/release/erikkaashoek/tinySA.svg?style=flat)][release]
-[![CircleCI](https://circleci.com/gh/erikkaashoek/tinySA.svg?style=shield)](https://circleci.com/gh/erikkaashoek/tinySA)
+EasySA replaces the menus of the tinySA Ultra with five task screens: pick what
+you want to do, read one big number and a verdict. In the spirit of
+[NanoVNA-DipStick](https://github.com/HamRadioDude/NanoVNA-DipStick), which does
+the same for the NanoVNA-H4.
 
-[release]: https://github.com/erikkaashoek/tinySA/releases
+Built on the [tinySA firmware](https://github.com/erikkaashoek/tinySA) by Erik
+Kaashoek (V1.4345). The measuring part is his, unchanged: EasySA changes the
+screens, not the instrument.
 
-<div align="center">
-<img src="/doc/tinySA.jpg" width="480px">
-</div>
+| Main menu | Signal Check | Band Scan |
+|---|---|---|
+| ![Main menu](doc/easysa/main-menu.png) | ![Signal Check](doc/easysa/signal-check.png) | ![Band Scan](doc/easysa/band-scan.png) |
 
-# About
+| Transmitter Check | Signal Generator | Filter Test |
+|---|---|---|
+| ![Transmitter Check](doc/easysa/transmitter-check.png) | ![Signal Generator](doc/easysa/signal-generator.png) | ![Filter Test](doc/easysa/filter-test.png) |
 
-tinySA is very tiny handheld Spectrum Analyzer (SA). It is
-standalone with lcd display, portable device with battery. This
-project aim to provide an useful instrument for the RF 
-enthusiast.
+The pictures come from the PC simulator (`tools/sim`), which draws with the same
+code as the firmware; the numbers in them are made up.
 
-This repository contains source of tinySA firmware.
+**Hardware:** the tinySA Ultra (tinySA4, STM32F303, 4" screen). Not for the
+tinySA Basic. Other tinySA4 models have not been tried.
 
-# Support
+**Status:** 0.5, tested on a real tinySA Ultra. A hobby project: use it at your
+own risk, and keep a backup of your unit (see *Install*).
 
-General tinySA support questions should be posted here: https://groups.io/g/tinysa/messages
+## The screens
 
-Use github issue list only for firmware bugs and preferrably cross post to: https://groups.io/g/tinysa/messages
+- **Signal Check**: the level of the strongest signal around a frequency, big,
+  with a verdict (no signal, very weak to strong), S-meter reading, power in
+  watts, the peak frequency and its offset from the target, and the spectrum.
+  The jog moves the frequency, a press changes the span (50 kHz to 20 MHz), FREQ
+  or a tap on the number opens a keypad. Warns when a signal is strong enough to
+  need an attenuator.
+- **Band Scan**: the four strongest signals in a band, with what usually sits on
+  that frequency (FT8, APRS, calling frequencies, repeaters, LoRaWAN, PMR446 ...).
+  23 bands: amateur 160 m to 23 cm (IARU Region 1), CB, FM radio, airband,
+  PMR446, ISM 433, SRD 868, LTE 800, GSM 900, DAB+, WiFi 2.4. HOLD keeps the
+  peaks, for signals that come and go. CHECK opens Signal Check on the selected
+  signal.
+- **Transmitter Check**: a transmitter's power and its harmonics 2f to 6f in dBc,
+  against a limit you choose (-40 to -70 dBc), through an external attenuator
+  (0 to 70 dB, set with the jog; the reading is corrected for it). It always
+  shows the level at the tinySA's own input: over -10 dBm it says INPUT TOO
+  STRONG (the tinySA would add harmonics of its own), over 0 dBm it warns in red.
+  **Always put enough attenuation before the RF input first** (about 50 to 60 dB
+  for 10 W, 60 to 70 dB for 100 W): the absolute maximum of the tinySA Ultra is
+  +6 dBm.
+- **Signal Generator**: the low output, 10 kHz up; sine to 800 MHz, a square wave
+  above (marked, level not calibrated). Frequency, level and AM / FM modulation
+  with a 1 kHz tone. The output always starts switched off, and switches off when
+  you leave the screen.
+- **Filter Test**: the tinySA Ultra has no tracking generator, so this uses a
+  broadband noise source: measure it straight into RF first (the reference),
+  then with the filter in between. Shows -3 dB width, centre, edges,
+  -40 dB width and shape factor for a band pass, the corner for a low or high
+  pass, and the insertion loss. How deep it can see depends on how far the noise
+  source is above the tinySA's noise floor.
+- **Settings**: theme (orange, blue, night, day, phosphor), Ultra mode (for the
+  bands above 800 MHz), touch calibration and test, firmware update (DFU).
 
-## Prepare ARM Cross Tools
+Kept over power off (battery backed registers, the flash with your calibration
+is not touched): theme, the frequencies and bands of every screen, attenuator,
+limit and the generator's settings.
 
-The released firmware is built with **Arm GNU Toolchain 11.3.Rel1** (arm-none-eabi-gcc 11.3.1 20220712), on Windows the "GNU Tools ARM Embedded\11.3 2022.08" toolchain of ChibiStudio. Use exactly this version. Parts of the firmware depend on how fast the compiled code runs, and firmware built with other gcc versions is known to show noise or fail the self test (issues #70 and #152).
+**Controls:** the jog moves (frequency, list, value), a short press does the
+main thing of the screen, a long press goes back to the main menu. The keys
+along the bottom and the list rows also work by touch.
 
-All versions are on the [Arm GNU Toolchain downloads](https://developer.arm.com/downloads/-/arm-gnu-toolchain-downloads) page. Check the version in use with
+**What is gone compared with the original firmware:** its menus and graph
+screens, level calibration, self test, saving to the SD card. The USB console
+still works, so PC programs can still drive the tinySA. For anything EasySA
+does not do, flash the original firmware again: your calibration stays.
 
-    $ arm-none-eabi-gcc --version
+## Install
 
-### MacOSX
+1. Download `EasySA-x.y-tinySA-Ultra.bin` from the
+   [Releases](../../releases) page and check its SHA-256 against the one there.
+2. Put the tinySA Ultra in update (DFU) mode: hold the jog in while switching
+   on (the screen stays dark), or use the DFU entry in the original firmware's
+   CONFIG menu, or in EasySA Settings → Firmware update (press twice).
+3. Back up first (firmware, settings and calibration):
+   ```
+   dfu-util -d 0483:df11 -a 0 -s 0x08000000:262144 -U tinysa-backup.bin
+   ```
+4. Flash:
+   ```
+   dfu-util -d 0483:df11 -a 0 -s 0x08000000:leave -D EasySA-x.y-tinySA-Ultra.bin
+   ```
 
-Install the cross tools and the firmware updating tool.
+To go back, flash your backup or the original firmware the same way.
 
-    $ curl -LO https://developer.arm.com/-/media/Files/downloads/gnu/11.3.rel1/binrel/arm-gnu-toolchain-11.3.rel1-darwin-x86_64-arm-none-eabi.tar.xz
-    $ sudo tar xfJ arm-gnu-toolchain-11.3.rel1-darwin-x86_64-arm-none-eabi.tar.xz -C /usr/local
-    $ PATH=/usr/local/arm-gnu-toolchain-11.3.rel1-darwin-x86_64-arm-none-eabi/bin:$PATH
-    $ brew install dfu-util
+dfu-util: `sudo apt install dfu-util` (Linux), `brew install dfu-util` (Mac),
+or the [Windows binaries](https://dfu-util.sourceforge.net/releases/) (Windows
+may need the WinUSB driver for "STM32 BOOTLOADER", e.g. with Zadig).
 
-### Linux (ubuntu)
+## Building
 
-    $ wget https://developer.arm.com/-/media/Files/downloads/gnu/11.3.rel1/binrel/arm-gnu-toolchain-11.3.rel1-x86_64-arm-none-eabi.tar.xz
-    $ sudo tar xfJ arm-gnu-toolchain-11.3.rel1-x86_64-arm-none-eabi.tar.xz -C /usr/local
-    $ PATH=/usr/local/arm-gnu-toolchain-11.3.rel1-x86_64-arm-none-eabi/bin:$PATH
-    $ sudo apt install -y dfu-util
+```
+git clone https://github.com/AlpineRadioWaves/EasySA.git
+cd EasySA
+git submodule update --init     # ChibiOS
+make TARGET=F303 EASY=1        # build-easy/EasySA4.bin
+make TARGET=F303               # build/tinySA4.bin, the original firmware, unchanged
+```
 
-## Fetch source code
+Needs `arm-none-eabi-gcc` (tested with 13.2).
 
-Fetch source and submodule.
+### Source map
 
-    $ git clone https://github.com/erikkaashoek/tinySA.git
-    $ cd tinySA
-    $ git submodule update --init --recursive
+| File | What it does |
+|---|---|
+| `ez/ez_ui.c` | EasySA in place of `ui.c`: jog and touch (from `ui.c`), the screens' logic and measurements, settings kept in the backup registers |
+| `ez/ez_screens.c` | Draws each screen from a plain data model (`ez_model_t`), themes |
+| `ez/dt_gfx.c` | Display list rendered in strips, anti-aliased text (from DipStick, landscape added) |
+| `ez/dt_fonts.c` | Font bitmaps (from DipStick, see `ez/FONTS-LICENSE.md`) |
+| `tools/sim/ez_sim.c` | PC simulator: draws every screen with made-up data, saves screenshots |
+| `plot.c`, `nanovna.h`, `Makefile` | Small `__EASY__` / `EASY=1` changes: the classic graph's buffers hold EasySA's display list |
 
-## Build
+### Simulator
 
-Just make in the directory.
+```
+cd tools/sim
+gcc -m32 -O1 -DDT_LANDSCAPE -DDT_MAX_PRIMS=125 -DDT_MAX_POINTS=560 -I../../ez -o ez_sim32 \
+    ez_sim.c ../../ez/ez_screens.c ../../ez/dt_gfx.c ../../ez/dt_fonts.c -lm
+mkdir -p out && ./ez_sim32
+```
 
-    $ make
+`-m32` and the two limits make it use the same display list memory as the
+firmware, so a screen that would not fit on the tinySA does not fit here either.
 
-For tinySA Ultra use this command
+## Credits and licenses
 
-    $ make TARGET="F303"
+- tinySA firmware: Erik Kaashoek, based on the NanoVNA firmware by
+  TAKAHASHI Tomohiro (edy555). GPL v3. Its README: [doc/README-tinySA.md](doc/README-tinySA.md).
+- Look, graphics layer and fonts: [NanoVNA-DipStick](https://github.com/HamRadioDude/NanoVNA-DipStick)
+  by HamRadioDude, GPL v3.
+- Text: Atkinson Hyperlegible by the Braille Institute (SIL Open Font License
+  1.1), converted to bitmaps; see `ez/FONTS-LICENSE.md`.
+- EasySA: GPL v3 or later, see [LICENSE](LICENSE).
 
-### Build firmware using docker
-
-Using [this docker image](https://hub.docker.com/r/edy555/arm-embedded) and without installing arm toolchain, you can build the firmware. Note that this image has gcc 8.2, not the release toolchain (see above).
-
-    $ cd tinySA
-    $ docker run -it --rm -v $(PWD):/work edy555/arm-embedded:8.2 make
-
-## Flash firmware
-
-First, make device enter DFU mode by one of following methods.
-
-* Jumper BOOT0 pin at powering device
-* Select menu Config->DFU (needs recent firmware)
-
-Then, flash firmware using dfu-util via USB.
-
-    $ dfu-util -d 0483:df11 -a 0 -s 0x08000000:leave -D build/ch.bin
-
-Or simply use make.
-
-    $ make flash
-
-### Update from the SD card (tinySA Ultra)
-
-The tinySA Ultra can install a new firmware from its SD card, without DFU:
-
-1. Copy the firmware `.bin` file to the root folder of the SD card, for example with STORAGE→USB DISK. Eject the drive when the copy is done.
-2. Select STORAGE→UPDATE FIRMWARE, pick the file and confirm with UPDATE.
-3. The tinySA checks the file, programs it in about 10 seconds and restarts. Do not switch it off or remove the SD card during the update. If the card is removed anyway, the update waits and continues when it is inserted again.
-
-Settings, calibration and presets are kept. The shell command `fwupdate {file}` checks a file without changing anything, `fwupdate {file} flash` installs it.
-
-Only firmware that contains the update header (from this version on) can be installed from the SD card; older versions and the tinySA basic firmware are refused. If an update is interrupted, the tinySA does not start: hold the jog button while switching on to enter DFU mode and flash the firmware with a PC as above.
-
-## Companion Tools
-
-There are several numbers of great companion PC tools from third-party.
-
-* [Soon to come](https://github.com/erikkaashoek/tinySA-Win) by Erik
-* [tinySASaver](https://github.com/erikkaashoek/tinySA-saver) by Erik
-
-## Documentation
-
-* [tinySA User Guide](https://tinySA.org/wiki/)
-
-## Reference
-
-* [Specification](https://tinysa.org/wiki/pmwiki.php?n=Main.Specification)
-* [Technical info](https://tinysa.org/wiki/pmwiki.php?n=Main.TechnicalDescription)
-
-## Note
-
-tinySA is a trademark owned by its respective owner. Unauthorized use the the name tinySA not permitted
-
-## Authorized Distributor
-
-* [See the Wiki](https://tinysa.org/wiki/pmwiki.php?n=Main.Buying)
-
-## Credit
-
-* [@erikkaashoek](https://github.com/erikkaashoek)
-
-### Contributors
-
-* [@edy555](https://github.com/edy555)
-* [@hugen79](https://github.com/hugen79)
-* [@cho45](https://github.com/cho45)
-* [@DiSlord](https://github.com/DiSlord/)
+Not affiliated with tinySA.org, Erik Kaashoek or HamRadioDude.

@@ -1,4 +1,4 @@
-# EasySA screens (work in progress)
+# EasySA sources
 
 Task screens for the tinySA Ultra (480 x 320, landscape), in the style of
 [NanoVNA-DipStick](https://github.com/HamRadioDude/NanoVNA-DipStick):
@@ -6,12 +6,13 @@ Signal Check, Band Scan, Transmitter Check, Signal Generator, Filter Test.
 
 | File | What it does |
 |---|---|
+| `ez_ui.c` | Jog, touch and the logic of every screen (replaces `ui.c`) |
 | `ez_screens.c/.h` | Draws each screen from a plain data model (`ez_model_t`) |
 | `dt_gfx.c/.h` | Display list rendered in strips, anti-aliased text (from DipStick, `DT_LANDSCAPE` added) |
 | `dt_fonts.c/.h` | Font bitmaps (from DipStick, see `FONTS-LICENSE.md`) |
 
-State: screens drawn in the PC simulator only. Not yet connected to `sa_core.c`
-and not yet in the firmware build.
+`ez_ui.c` takes the place of `ui.c` in the EasySA build (`make TARGET=F303 EASY=1`).
+See the README at the top of the repository.
 
 ## Simulator
 
