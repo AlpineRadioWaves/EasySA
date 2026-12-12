@@ -509,18 +509,24 @@ static void port_box(int x, int y, const char *name, const char *sub) {
   dt_text(x + 48, y + 24, &dt_font_small, T->muted, DT_CENTER, sub);
 }
 
+// Filter Test reference: the noise source straight into RF. m->verdict: progress line
 static void build_normalize(const ez_model_t *m) {
-  int y = EZ_STATUS_H + 26;
-  dt_text(24, y, &dt_font_title, T->strong, DT_LEFT, "Connect OUT to RF");
-  // the cable between the two ports
-  int ax = 60, bx = 300, py = y + 60;
-  port_box(ax, py, "OUT", "generator");
-  port_box(bx, py, "RF", "input");
-  int16_t c[8] = {(int16_t)(ax + 48), (int16_t)(py + 44), (int16_t)(ax + 48), (int16_t)(py + 84),
-                  (int16_t)(bx + 48), (int16_t)(py + 84), (int16_t)(bx + 48), (int16_t)(py + 44)};
+  int y = EZ_STATUS_H + 20;
+  dt_text(24, y, &dt_font_title, T->strong, DT_LEFT, "Noise source straight to RF");
+  int ax = 60, bx = 300, py = y + 52;
+  port_box(ax, py, "NOISE", "source");
+  port_box(bx, py, "RF", "tinySA input");
+  int16_t c[8] = {(int16_t)(ax + 48), (int16_t)(py + 44), (int16_t)(ax + 48), (int16_t)(py + 76),
+                  (int16_t)(bx + 48), (int16_t)(py + 76), (int16_t)(bx + 48), (int16_t)(py + 44)};
   dt_polyline(c, 4, 4, T->accent);
-  dt_text((ax + bx + 96) / 2, py + 90, &dt_font_small, T->muted, DT_CENTER, "short cable, with the adapters the filter will use");
-  if (m->note) wrap(24, py + 120, DT_W - 48, &dt_font_body, T->para, m->note, 19);
+  dt_text((ax + bx + 96) / 2, py + 82, &dt_font_small, T->muted, DT_CENTER,
+          "the cables and adapters the filter will use, without the filter");
+  int ny = py + 106;
+  if (m->verdict) {
+    dt_text(24, ny, &dt_font_bodyb, m->verdict_warn ? T->warn : T->accent_text, DT_LEFT, m->verdict);
+    ny += 24;
+  }
+  if (m->note) wrap(24, ny, DT_W - 48, &dt_font_body, T->para, m->note, 19);
 }
 
 // Keypad: 4 x 4 keys under the value

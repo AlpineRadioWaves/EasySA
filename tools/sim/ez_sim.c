@@ -187,13 +187,12 @@ int main(void) {
   m.main_key = 3;
   shot(&m, "generator");
 
-  // Filter Test: normalize first
+  // Filter Test: the reference, as the firmware fills it (longest note)
   base(&m, EZ_SCR_NORMALIZE, "FILTER TEST");
-  m.note = "The tinySA measures the cable alone first, so the filter's loss is shown on its own. "
-           "Then put the filter between the cable ends.";
-  m.keys[0] = "CANCEL"; m.keys[3] = NULL;
-  m.keys[1] = "NORMALIZE"; m.main_key = 1;
-  shot(&m, "filter_normalize");
+  m.note = "Range 5300.000 MHz to 5400.000 MHz. Press REFERENCE, wait, then put the filter in.";
+  m.verdict = "MEASURING THE REFERENCE  7 / 16";
+  m.keys[0] = "START"; m.keys[1] = "STOP"; m.keys[2] = "REFERENCE"; m.keys[3] = "MENU"; m.main_key = 2;
+  shot(&m, "filter_reference");
 
   // Filter Test: result
   base(&m, EZ_SCR_FILTER, "FILTER TEST");
@@ -216,8 +215,11 @@ int main(void) {
   m.rows[2] = (ez_item_t){EZ_MINUS "40 dB WIDTH", "11.6 MHz"};
   m.rows[3] = (ez_item_t){"SHAPE FACTOR", "4.8"};
   m.n_rows = 4;
-  m.keys[0] = "START"; m.keys[1] = "STOP"; m.keys[2] = "NORMALIZE"; m.keys[3] = "HOLD"; m.keys[4] = "MENU";
-  m.main_key = -1;
+  m.chip[1] = "RBW 30.0 kHz";
+  m.rows[3] = (ez_item_t){"SHAPE FACTOR 40 / 3", "4.8"};
+  m.banner = "Weak reference: is the noise source on? Press REFERENCE again";
+  m.keys[0] = "START"; m.keys[1] = "STOP"; m.keys[2] = "REFERENCE"; m.keys[3] = "MEASURE"; m.keys[4] = "MENU";
+  m.main_key = 3;
   shot(&m, "filter_test");
 
   // Keypad

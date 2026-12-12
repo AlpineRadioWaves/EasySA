@@ -19,7 +19,7 @@
 #pragma GCC push_options
 #pragma GCC optimize ("Os")
 
-#define EZ_VERSION "0.4.1"
+#define EZ_VERSION "0.5"
 
 //==============================================================================
 // What the rest of the firmware expects from ui.c
@@ -693,8 +693,8 @@ static char *fmt_range(char *p, const ezband_t *b)
 // first USED_BACKUP_SIZE of them for the last sweep; EasySA takes the last three.
 // The flash config is left alone, so the calibrations are never at risk.
 //------------------------------------------------------------------------------
-#if USED_BACKUP_SIZE > 9 || MAX_BACKUP_SIZE < 16
-#error "EasySA needs backup registers 9 to 15"
+#if USED_BACKUP_SIZE > 6 || MAX_BACKUP_SIZE < 16
+#error "EasySA needs backup registers 6 to 15"
 #endif
 #define EZ_BKP   ((volatile uint32_t *)&backup)
 #define EZ_MAGIC 0xE5u
@@ -722,6 +722,8 @@ static freq_t gen_freq = 433920000;
 static int16_t gen_level_x10 = -300;             // dBm x 10
 static uint8_t gen_mod, gen_step = 2, gen_field;
 static bool gen_on;                              // never kept: the output always starts off
+// Filter Test range, kHz
+static uint32_t filt_start = 1000, filt_stop = 30000;
 
 static void ez_store(void)
 {
@@ -732,6 +734,8 @@ static void ez_store(void)
   EZ_BKP[10] = (uint32_t)gen_freq;
   EZ_BKP[11] = (uint32_t)(gen_freq >> 32);
   EZ_BKP[9]  = (EZ_MAGIC << 24) | ((uint32_t)gen_step << 20) | ((uint32_t)gen_mod << 16) | (uint16_t)gen_level_x10;
+  EZ_BKP[6]  = filt_start;
+  EZ_BKP[7]  = filt_stop;
 }
 
 static void ez_recall(void)
@@ -756,12 +760,19 @@ static void ez_recall(void)
   if (((f >> 20) & 0xf) < GEN_STEPS)      gen_step = (f >> 20) & 0xf;
   t = ((freq_t)EZ_BKP[11] << 32) | EZ_BKP[10];
   if (t > 0 && t <= 10000000000ULL) gen_freq = t;
+  if (EZ_BKP[6] < EZ_BKP[7] && EZ_BKP[7] <= 10000000) { filt_start = EZ_BKP[6]; filt_stop = EZ_BKP[7]; }
 }
 
-// The external attenuator only counts in the Transmitter Check
+// The external attenuator only counts in the Transmitter Check, and only the Filter
+// Test measures against a reference: both are undone by every other screen
 static void no_external_gain(void)
 {
   if (setting.external_gain != 0) set_external_gain(0);
+  if (setting.normalized[TRACE_ACTUAL]) {
+    toggle_normalize(TRACE_ACTUAL);
+    set_auto_attenuation();                       // normalizing switched it off
+    dirty = true;
+  }
 }
 
 //------------------------------------------------------------------------------
@@ -1048,6 +1059,7 @@ static void tx_apply(void)
   if (setting.mode != M_LOW)
     set_mode(M_LOW);
   set_average(TRACE_ACTUAL, AV_OFF);
+  no_external_gain();
   set_external_gain(-(float)tx_att);
   tx_n = 0;
   tx_found = false;
@@ -1194,8 +1206,10 @@ static void tx_att_step(int dir)
 
 static void gen_apply(void)
 {
-  if (setting.mode != M_GENLOW)
+  if (setting.mode != M_GENLOW) {
+    no_external_gain();                           // before the mode change: TRACE_TEMP is the reference
     set_mode(M_GENLOW);                           // starts muted
+  }
   no_external_gain();
   gen_freq = clamp_freq(gen_freq);
   if (gen_freq < GEN_MIN) gen_freq = GEN_MIN;
@@ -1279,9 +1293,211 @@ EZ_GUARD static void model_gen(void)
 }
 
 //------------------------------------------------------------------------------
+// Filter Test with a noise source: the tinySA Ultra has no tracking generator.
+// 1. noise source straight to RF: the mean of FILT_REF sweeps is the reference
+//    (toggle_normalize: kept in TRACE_TEMP, subtracted from every sweep after it);
+// 2. the filter in between: the mean since MEASURE (AV_100) is its response in dB.
+//------------------------------------------------------------------------------
+#define FILT_REF   16                    // sweeps for the reference
+#define FILT_READY 6                     // sweeps before the numbers mean something
+enum { FILT_NONE, FILT_REF_RUN, FILT_DONE };
+static uint8_t filt_state;
+static uint16_t filt_count;              // sweeps since the mean started
+static float filt_ref_level;             // mean level of the reference, dBm
+
+static void filt_range(void)
+{
+  set_sweep_frequency(ST_START, clamp_freq((freq_t)filt_start * 1000));
+  set_sweep_frequency(ST_STOP, clamp_freq((freq_t)filt_stop * 1000));
+}
+
+// Back to the start: no reference
+static void filt_apply(void)
+{
+  if (setting.mode != M_LOW)
+    set_mode(M_LOW);
+  no_external_gain();                             // also drops an old reference
+  filt_range();
+  set_average(TRACE_ACTUAL, AV_100);
+  filt_state = FILT_NONE;
+  filt_count = 0;
+  sweep_on();
+  ez_store();
+}
+
+static void filt_normalize(void)
+{
+  no_external_gain();
+  filt_range();
+  set_average(TRACE_ACTUAL, AV_100);              // a new mean
+  filt_state = FILT_REF_RUN;
+  filt_count = 0;
+  sweep_on();
+}
+
+// MEASURE: a new mean, e.g. after the filter went in
+static void filt_restart(void)
+{
+  set_average(TRACE_ACTUAL, AV_100);
+  filt_count = 0;
+}
+
+static void filt_analyze(void)
+{
+  if (filt_count < 0xffff) filt_count++;
+  if (filt_state == FILT_REF_RUN && filt_count >= FILT_REF) {
+    float sum = 0;
+    for (int i = 0; i < sweep_points; i++) sum += actual_t[i];
+    filt_ref_level = sum / sweep_points;
+    toggle_normalize(TRACE_ACTUAL);               // from now on: dB against the reference
+    filt_state = FILT_DONE;
+    filt_restart();
+  }
+}
+
+// Where the response crosses level going outwards from the peak; -1 / n: not in range.
+// Interpolated between the two points around the crossing.
+static float filt_edge(int peak, float level, int dir)
+{
+  int n = sweep_points;
+  for (int i = peak; i + dir >= 0 && i + dir < n; i += dir) {
+    float a = actual_t[i], b = actual_t[i + dir];
+    if (b < level) {
+      float t = (a - level) / (a - b);
+      return i + dir * t;
+    }
+  }
+  return dir < 0 ? -1 : n;
+}
+
+static freq_t filt_freq(float idx)
+{
+  freq_t f0 = getFrequency(0), f1 = getFrequency(sweep_points - 1);
+  return f0 + (freq_t)((float)(f1 - f0) * idx / (sweep_points - 1));
+}
+
+// "2.41" with unit "MHz" or "kHz": digits only, for the huge font
+static const char *fmt_width(char *b, freq_t w)
+{
+  if (w >= 1000000) { ez_fmt_fixed(b, w / 1e6f, w >= 100000000 ? 0 : w >= 10000000 ? 1 : 2); return "MHz"; }
+  ez_fmt_fixed(b, w / 1e3f, w >= 100000 ? 0 : w >= 10000 ? 1 : 2);
+  return "kHz";
+}
+
+EZ_GUARD static void model_filter(void)
+{
+  char b[EZ_LINE], *e;
+  M.title = "FILTER TEST";
+  if (filt_state != FILT_DONE) {
+    M.screen = EZ_SCR_NORMALIZE;
+    M.keys[0] = "START"; M.keys[1] = "STOP"; M.keys[2] = "REFERENCE"; M.keys[3] = "MENU";
+    M.main_key = 2;
+    e = cat_str(b, "Range ");
+    e = ez_fmt_freq(e, (freq_t)filt_start * 1000, 3);
+    e = cat_str(e, " to ");
+    e = ez_fmt_freq(e, (freq_t)filt_stop * 1000, 3);
+    cat_str(e, ". Press REFERENCE, wait, then put the filter in.");
+    M.note = keep(b);
+    if (filt_state == FILT_REF_RUN) {
+      e = cat_str(b, "MEASURING THE REFERENCE  ");
+      e = ez_fmt_uint(e, filt_count);
+      e = cat_str(e, " / ");
+      ez_fmt_uint(e, FILT_REF);
+      M.verdict = keep(b);
+    }
+    return;
+  }
+  M.screen = EZ_SCR_FILTER;
+  M.chip[0] = "NORMALIZED";
+  if (actual_rbw_x10) { fmt_rbw(b); M.chip[1] = keep(b); }
+  M.keys[0] = "START"; M.keys[1] = "STOP"; M.keys[2] = "REFERENCE"; M.keys[3] = "MEASURE"; M.keys[4] = "MENU";
+  M.main_key = 3;
+  M.big_label = EZ_MINUS "3 dB WIDTH";
+  M.trace = actual_t;
+  M.n_trace = sweep_points;
+  M.f_start = getFrequency(0);
+  M.f_stop = getFrequency(sweep_points - 1);
+  M.ref = 5; M.range = 80;
+  M.n_rows = 4;
+  if (filt_ref_level < -95.0f)
+    M.banner = "Weak reference: is the noise source on? Press REFERENCE again";
+  if (filt_count < FILT_READY) {
+    e = cat_str(b, "MEASURING ");
+    e = ez_fmt_uint(e, filt_count);
+    e = cat_str(e, " / ");
+    ez_fmt_uint(e, FILT_READY);
+    M.verdict = keep(b);
+    M.sub = "MEASURE starts again after a change";
+    return;
+  }
+  int n = sweep_points, peak = 0;
+  for (int i = 1; i < n; i++) if (actual_t[i] > actual_t[peak]) peak = i;
+  float top = actual_t[peak];
+  float lo3 = filt_edge(peak, top - 3, -1), hi3 = filt_edge(peak, top - 3, 1);
+  float lo40 = filt_edge(peak, top - 40, -1), hi40 = filt_edge(peak, top - 40, 1);
+  bool lo_in = lo3 >= 0, hi_in = hi3 < n;
+  M.limit = top - 3;
+  M.limit_label = EZ_MINUS "3 dB";
+  M.span_lo = lo_in ? (int16_t)lo3 : 0;
+  M.span_hi = hi_in ? (int16_t)hi3 : n - 1;
+  // insertion loss: at the peak, against the reference
+  e = ez_fmt_fixed(b, -top < 0 ? 0 : -top, 1);
+  cat_str(e, " dB");
+  M.rows[0] = (ez_item_t){"INSERTION LOSS", keep(b), 0, 0};
+  if (lo_in && hi_in) {
+    freq_t fl = filt_freq(lo3), fh = filt_freq(hi3);
+    M.verdict = "BAND PASS";
+    M.big_unit = fmt_width(b, fh - fl);
+    M.big = keep(b);
+    e = cat_str(b, "centre ");
+    ez_fmt_freq(e, (fl + fh) / 2, 3);
+    M.sub = keep(b);
+    e = ez_fmt_freq(b, fl, 3);
+    e = cat_str(e, " / ");
+    ez_fmt_freq(e, fh, 3);
+    M.rows[1] = (ez_item_t){EZ_MINUS "3 dB EDGES", keep(b), 0, 0};
+    if (lo40 >= 0 && hi40 < n) {
+      freq_t w40 = filt_freq(hi40) - filt_freq(lo40);
+      ez_fmt_freq(b, w40, 3);
+      M.rows[2] = (ez_item_t){EZ_MINUS "40 dB WIDTH", keep(b), 0, 0};
+      ez_fmt_fixed(b, (float)w40 / (float)(fh - fl), 1);
+      M.rows[3] = (ez_item_t){"SHAPE FACTOR 40 / 3", keep(b), 0, 0};
+    } else {
+      M.rows[2] = (ez_item_t){EZ_MINUS "40 dB WIDTH", "outside the range", 0, 0};
+      M.rows[3] = (ez_item_t){"SHAPE FACTOR 40 / 3", "-", 0, 0};
+    }
+    return;
+  }
+  if (lo_in || hi_in) {                           // one edge: low pass or high pass
+    float edge = hi_in ? hi3 : lo3, e40 = hi_in ? hi40 : lo40;
+    M.verdict = hi_in ? "LOW PASS" : "HIGH PASS";
+    M.big_label = "CORNER (" EZ_MINUS "3 dB)";
+    freq_t fc = filt_freq(edge);
+    M.big_unit = fmt_width(b, fc);
+    M.big = keep(b);
+    M.sub = "the other edge is outside the range";
+    ez_fmt_freq(b, fc, 3);
+    M.rows[1] = (ez_item_t){EZ_MINUS "3 dB AT", keep(b), 0, 0};
+    if (e40 >= 0 && e40 < n) {
+      ez_fmt_freq(b, filt_freq(e40), 3);
+      M.rows[2] = (ez_item_t){EZ_MINUS "40 dB AT", keep(b), 0, 0};
+    } else M.rows[2] = (ez_item_t){EZ_MINUS "40 dB AT", "outside the range", 0, 0};
+    M.rows[3] = (ez_item_t){"", NULL, 0, 0};
+    M.n_rows = 3;
+    return;
+  }
+  M.verdict = "FLAT";                             // no edge inside the range
+  M.verdict_warn = 1;
+  M.sub = "no -3 dB edge in the range: widen it, or is the filter in?";
+  M.rows[1] = (ez_item_t){EZ_MINUS "3 dB EDGES", "outside the range", 0, 0};
+  M.n_rows = 2;
+}
+
+//------------------------------------------------------------------------------
 // Keypad
 //------------------------------------------------------------------------------
-static uint8_t kp_sel, kp_return;
+static uint8_t kp_sel, kp_return, kp_target;   // target: 0 the screen's frequency, 1 start, 2 stop
+static const char *kp_title = "FREQUENCY";
 static char kp_text[16];
 
 // "433.92" and a unit to Hz, without floats; 0 if it does not parse
@@ -1300,13 +1516,16 @@ static freq_t kp_parse(const char *s, freq_t unit)
   return digits ? v : 0;
 }
 
-static void kp_open(void)
+static void kp_open_for(uint8_t target, const char *title)
 {
+  kp_target = target;
+  kp_title = title;
   kp_return = ez_screen;
   kp_text[0] = 0;
   kp_sel = 11;                 // MHz
   ez_screen = EZ_SCR_KEYPAD;
 }
+static void kp_open(void) { kp_open_for(0, "FREQUENCY"); }
 
 static void kp_key(int k)
 {
@@ -1320,6 +1539,13 @@ static void kp_key(int k)
   freq_t unit = k == EZ_KP_GHZ ? 1000000000u : k == EZ_KP_MHZ ? 1000000u : 1000u;
   freq_t f = kp_parse(kp_text, unit);
   ez_screen = kp_return;
+  if (f && kp_return == EZ_SCR_FILTER) {
+    uint32_t k = (uint32_t)(f / 1000);
+    if (k < 10) k = 10;                           // 10 kHz
+    if (kp_target == 1 && k < filt_stop) filt_start = k;
+    if (kp_target == 2 && k > filt_start) filt_stop = k;
+    filt_apply();                                 // a new range needs a new reference
+  }
   if (f && kp_return == EZ_SCR_GEN) {
     gen_freq = f;                                 // gen_apply keeps it inside the mode's range
     gen_apply();
@@ -1333,7 +1559,7 @@ static void kp_key(int k)
 static void model_keypad(void)
 {
   M.screen = EZ_SCR_KEYPAD;
-  M.title = "FREQUENCY";
+  M.title = kp_title;
   M.kp_value = kp_text;
   M.kp_sel = kp_sel;
 }
@@ -1409,7 +1635,7 @@ static const char *const menu_note[MENU_COUNT] = {
   "Which signals are in a band? The strongest ones, in a list. Pick one to check it.",
   "A transmitter's power and its harmonics, through an attenuator. Clean or not, against a limit.",
   "A test signal from the OUT port: frequency, level, AM or FM. It always starts switched off.",
-  "The response of a filter, from OUT through the filter to RF. Coming in a later version.",
+  "The response of a filter, with a noise source: reference first, then the filter in between.",
   "Theme, Ultra mode, touch calibration, firmware update.",
 };
 static uint8_t soon_title;
@@ -1421,13 +1647,19 @@ EZ_GUARD static void model_menu(void)
   M.title = "MAIN MENU";
   for (int i = 0; i < MENU_COUNT; i++) {
     M.items[i].label = menu_label[i];
-    M.items[i].value = i == MENU_FILTER ? "soon" : NULL;
+    M.items[i].value = NULL;
   }
   ez_fmt_freq(b, sc_target, 3);
   M.items[MENU_SIGNAL].value = keep(b);
   M.items[MENU_SCAN].value = bands[bs_band].name;
   M.items[MENU_TX].value = bands[tx_band].name;
   M.items[MENU_GEN].value = gen_on ? "ON" : "off";
+  {
+    char *e = ez_fmt_freq(b, (freq_t)filt_start * 1000, 0);
+    e = cat_str(e, " - ");
+    ez_fmt_freq(e, (freq_t)filt_stop * 1000, 0);
+    M.items[MENU_FILTER].value = keep(b);
+  }
   M.n_items = MENU_COUNT;
   M.sel = menu_sel;
   M.note = menu_note[menu_sel];
@@ -1454,6 +1686,7 @@ static void go(uint8_t screen)
   else if (screen == EZ_SCR_SCAN) bs_apply();
   else if (screen == EZ_SCR_TX) tx_apply();
   else if (screen == EZ_SCR_GEN) gen_apply();
+  else if (screen == EZ_SCR_FILTER) filt_apply();
   else if (screen != EZ_SCR_KEYPAD) sweep_off();      // nothing to measure on the other screens yet
   ez_dirty = true;
 }
@@ -1464,6 +1697,7 @@ static void menu_open(int i)
   else if (i == MENU_SCAN) go(EZ_SCR_SCAN);
   else if (i == MENU_TX) go(EZ_SCR_TX);
   else if (i == MENU_GEN) { gen_on = false; go(EZ_SCR_GEN); }
+  else if (i == MENU_FILTER) go(EZ_SCR_FILTER);
   else if (i == MENU_SETTINGS) { go(EZ_SCR_LIST); list_open(LIST_SETTINGS, 0); }
   else { soon_title = i; go(EZ_SCR_SOON); }
 }
@@ -1556,6 +1790,9 @@ static void on_jog_press(void)
   case EZ_SCR_SCAN:   bs_check(); break;
   case EZ_SCR_TX:     tx_apply(); break;          // start over
   case EZ_SCR_GEN:    gen_field = (gen_field + 1) % 3; break;
+  case EZ_SCR_FILTER:
+    if (filt_state == FILT_DONE) filt_restart(); else filt_normalize();
+    break;
   case EZ_SCR_KEYPAD: kp_key(ez_kp_order[kp_sel]); break;
   case EZ_SCR_SOON:   go(EZ_SCR_MENU); break;
   }
@@ -1609,6 +1846,13 @@ static void on_key(int k)
     else if (k == 2) kp_open();
     else if (k == 3) { gen_on = !gen_on; gen_apply(); }
     else if (k == 4) go(EZ_SCR_MENU);
+    break;
+  case EZ_SCR_FILTER:
+    if (k == 0) kp_open_for(1, "START FREQUENCY");
+    else if (k == 1) kp_open_for(2, "STOP FREQUENCY");
+    else if (k == 2) filt_normalize();
+    else if (filt_state == FILT_DONE && k == 3) filt_restart();
+    else go(EZ_SCR_MENU);                         // MENU: the last key in both layouts
     break;
   case EZ_SCR_SOON:
     go(EZ_SCR_MENU);
@@ -1695,6 +1939,7 @@ EZ_GUARD static void ez_redraw(void)
   case EZ_SCR_SCAN:   model_scan(); break;
   case EZ_SCR_TX:     model_tx(); break;
   case EZ_SCR_GEN:    model_gen(); break;
+  case EZ_SCR_FILTER: model_filter(); break;
   case EZ_SCR_KEYPAD: model_keypad(); break;
   default:            model_soon(); break;
   }
@@ -1735,6 +1980,7 @@ void ui_process(void)
     if (ez_screen == EZ_SCR_SIGNAL) { sc_analyze(); ez_dirty = true; }
     else if (ez_screen == EZ_SCR_SCAN) { bs_analyze(); ez_dirty = true; }
     else if (ez_screen == EZ_SCR_TX) { tx_analyze(); ez_dirty = true; }
+    else if (ez_screen == EZ_SCR_FILTER) { filt_analyze(); ez_dirty = true; }
   }
 #ifdef __UI_OFF__
   bool wake = false;
