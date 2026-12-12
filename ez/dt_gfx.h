@@ -46,7 +46,7 @@ enum { DT_LEFT = 0, DT_CENTER = 1, DT_RIGHT = 2 };
 // Memory for the display list (prims, points, text). Must be set before the
 // first frame; DT_GFX_MEMORY bytes are enough for any screen.
 #define DT_GFX_MEMORY 7168
-void dt_gfx_set_memory(void *mem, uint32_t size);
+int  dt_gfx_set_memory(void *mem, uint32_t size);   // 0: too small, nothing will be drawn
 
 // Start a new frame (clears the display list)
 void dt_gfx_begin(dt_color_t background);
@@ -77,3 +77,5 @@ void dt_gfx_render(int y0, int y1, uint16_t *buf, int buf_pixels, dt_flush_t flu
 // Frame statistics (for tests)
 int dt_gfx_prim_count(void);
 int dt_gfx_overflow(void);
+int dt_gfx_points_used(void);   // int16 values
+int dt_gfx_text_used(void);     // bytes

@@ -37,15 +37,16 @@ static char      *text_pool;
 static int        max_prims, max_points, max_text;
 static int        n_prims, n_points, n_text, overflow;
 
-void dt_gfx_set_memory(void *mem, uint32_t size) {
+int dt_gfx_set_memory(void *mem, uint32_t size) {
   uint8_t *m = (uint8_t *)mem;
   uint32_t pr = DT_MAX_PRIMS * sizeof(dt_prim_t), pt = DT_MAX_POINTS * sizeof(int16_t);
-  if (size < pr + pt + 256) { prims = NULL; return; }
+  if (size < pr + pt + 256) { prims = NULL; return 0; }
   prims  = (dt_prim_t *)m;                  max_prims = DT_MAX_PRIMS;
   points = (int16_t *)(m + pr);             max_points = DT_MAX_POINTS;
   text_pool = (char *)(m + pr + pt);
   max_text = size - pr - pt;
   if (max_text > DT_TEXT_POOL) max_text = DT_TEXT_POOL;
+  return 1;
 }
 static dt_color_t bg_color;
 
@@ -64,6 +65,8 @@ void dt_gfx_begin(dt_color_t background) {
 
 int dt_gfx_prim_count(void) { return n_prims; }
 int dt_gfx_overflow(void)   { return overflow; }
+int dt_gfx_points_used(void) { return n_points; }
+int dt_gfx_text_used(void)   { return n_text; }
 
 const char *dt_strdup(const char *s) {
   int len = strlen(s) + 1;

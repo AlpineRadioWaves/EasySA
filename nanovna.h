@@ -1683,6 +1683,9 @@ void refresh_sweep_menu(int i);
 void save_to_sd(int mask);
 void drawMessageBox(const char *header, char *text, uint32_t delay);
 bool isFullScreenMode(void);
+#ifdef __EASY__
+void *plot_borrow_memory(uint32_t *size);   // plot.c: memory for EasySA's display list
+#endif
 #ifdef __UI_OFF__
 extern bool ui_off;                 // the screen shows the ui off message, the drawing functions return at once
 extern volatile bool ui_on_notice;

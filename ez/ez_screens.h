@@ -7,6 +7,8 @@
 #pragma once
 #include "dt_gfx.h"
 
+typedef uint64_t ez_freq_t;     // Hz: the Ultra goes past 4.29 GHz
+
 typedef struct {
   const char *name;
   dt_color_t bg, panel, text, strong, muted, para, border, rule, accent, accent_text,
@@ -25,6 +27,8 @@ enum {
   EZ_SCR_GEN,        // Signal Generator
   EZ_SCR_FILTER,     // Filter Test: response through the generator output
   EZ_SCR_NORMALIZE,  // Filter Test: connect OUT to IN with a cable
+  EZ_SCR_KEYPAD,     // type a frequency
+  EZ_SCR_SOON,       // a screen that is not built yet
   EZ_SCR_COUNT
 };
 
@@ -41,7 +45,7 @@ enum {
 
 #define EZ_LIST_MAX   10
 #define EZ_ROWS_MAX   6
-#define EZ_TRACE_MAX  290        // one point per pixel of the widest chart
+#define EZ_POLY_MAX   240        // a trace is drawn with at most this many points (peak per column)
 #define EZ_PEAKS_MAX  6
 #define EZ_HARM_MAX   5
 
@@ -52,7 +56,7 @@ typedef struct {
 } ez_item_t;
 
 typedef struct {
-  uint32_t freq;                 // Hz
+  ez_freq_t freq;                // Hz
   float level;                   // dBm
   const char *name;              // what usually sits there, may be NULL
 } ez_peak_t;
@@ -84,12 +88,12 @@ typedef struct {
   ez_item_t rows[EZ_ROWS_MAX];
   uint8_t n_rows;
   // spectrum chart
-  float trace[EZ_TRACE_MAX];     // dBm (Filter Test: dB against the normalized cable)
+  const float *trace;            // dBm (Filter Test: dB against the normalized cable), not copied
   uint16_t n_trace;
-  uint32_t f_start, f_stop;      // Hz
+  ez_freq_t f_start, f_stop;     // Hz
   float ref, range;              // top of the chart and its height, dB
   int16_t marker;                // index into trace[], -1 none
-  uint32_t target;               // Hz, 0 none: dashed line
+  ez_freq_t target;              // Hz, 0 none: dashed line
   float limit;                   // horizontal dashed line, dB; NAN none
   const char *limit_label;
   int16_t span_lo, span_hi;      // Filter Test: shaded -3 dB pass band (indices), -1 none
@@ -106,7 +110,17 @@ typedef struct {
   const char *gen_freq, *gen_level, *gen_mod;
   uint8_t gen_field;             // 0 freq, 1 level, 2 modulation: the one the jog changes
   const char *gen_step;
+  // keypad: the text typed so far and the key the jog is on
+  const char *kp_value;
+  uint8_t kp_sel;
+  // message over the screen, NULL none
+  const char *msg;
 } ez_model_t;
+
+// Keypad keys, in screen order (4 x 4)
+enum { EZ_KP_0 = 0, EZ_KP_9 = 9, EZ_KP_DOT, EZ_KP_BACK, EZ_KP_GHZ, EZ_KP_MHZ, EZ_KP_KHZ, EZ_KP_CANCEL, EZ_KP_COUNT };
+extern const uint8_t ez_kp_order[16];         // key at grid position (row by row)
+int  ez_keypad_at(int x, int y);              // grid position under a touch, -1 none
 
 void ez_build(const ez_model_t *m);           // fill the display list for this screen
 int  ez_key_at(const ez_model_t *m, int x);   // soft key under a touch at x, -1 none
@@ -114,4 +128,4 @@ int  ez_key_at(const ez_model_t *m, int x);   // soft key under a touch at x, -1
 // Number formatting without printf
 char *ez_fmt_uint(char *p, uint32_t v);
 char *ez_fmt_fixed(char *p, float v, int decimals);
-char *ez_fmt_freq(char *p, uint32_t hz, int decimals_mhz);   // "433.920 MHz"
+char *ez_fmt_freq(char *p, ez_freq_t hz, int decimals);      // "433.920 MHz"

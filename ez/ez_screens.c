@@ -64,10 +64,20 @@ char *ez_fmt_fixed(char *p, float v, int decimals) {
 
 static char *cat(char *p, const char *s) { while (*s) *p++ = *s++; *p = 0; return p; }
 
-char *ez_fmt_freq(char *p, uint32_t hz, int decimals) {
-  if (hz >= 1000000u) { p = ez_fmt_fixed(p, hz / 1e6f, decimals); return cat(p, " MHz"); }
-  if (hz >= 1000u)    { p = ez_fmt_fixed(p, hz / 1e3f, decimals > 3 ? 3 : decimals); return cat(p, " kHz"); }
-  p = ez_fmt_uint(p, hz); return cat(p, " Hz");
+// Integer arithmetic: a float keeps only 7 digits, not enough for 5.3 GHz to the Hz
+char *ez_fmt_freq(char *p, ez_freq_t hz, int decimals) {
+  uint32_t unit = hz >= 1000000000u ? 1000000000u : hz >= 1000000u ? 1000000u : hz >= 1000u ? 1000u : 1u;
+  const char *name = unit == 1000000000u ? " GHz" : unit == 1000000u ? " MHz" : unit == 1000u ? " kHz" : " Hz";
+  uint32_t scale = 1, d = 0;
+  while (d < (uint32_t)decimals && scale < unit) { scale *= 10; d++; }
+  ez_freq_t q = (hz * scale + unit / 2) / unit;      // rounded, in units of 1/scale
+  p = ez_fmt_uint(p, (uint32_t)(q / scale));
+  if (d) {
+    *p++ = '.';
+    uint32_t f = (uint32_t)(q % scale);
+    for (uint32_t s = scale / 10; s; s /= 10) *p++ = '0' + (f / s) % 10;
+  }
+  return cat(p, name);
 }
 
 //------------------------------------------------------------------------------
@@ -234,7 +244,6 @@ static void rows_block(const ez_model_t *m, int x0, int x1, int y, int y1) {
 // Spectrum chart
 //------------------------------------------------------------------------------
 typedef struct { int x, y, w, h; } box_t;
-static int16_t pts[2 * EZ_TRACE_MAX];
 
 static int chart_y(const ez_model_t *m, const box_t *b, float db) {
   float t = (m->ref - db) / m->range;
@@ -245,8 +254,9 @@ static int chart_y(const ez_model_t *m, const box_t *b, float db) {
 static int chart_xi(const ez_model_t *m, const box_t *b, int i) {
   return b->x + (m->n_trace > 1 ? i * (b->w - 1) / (m->n_trace - 1) : 0);
 }
-static int chart_xf(const ez_model_t *m, const box_t *b, uint32_t f) {
-  if (m->f_stop <= m->f_start) return b->x;
+static int chart_xf(const ez_model_t *m, const box_t *b, ez_freq_t f) {
+  if (m->f_stop <= m->f_start || f <= m->f_start) return b->x;
+  if (f >= m->f_stop) return b->x + b->w - 1;
   return b->x + (int)((float)(f - m->f_start) * (b->w - 1) / (float)(m->f_stop - m->f_start));
 }
 
@@ -281,12 +291,26 @@ static void chart(const ez_model_t *m, const box_t *b, bool db_labels) {
   if (m->target >= m->f_start && m->target <= m->f_stop && m->target)
     dt_vdash(chart_xf(m, b, m->target), b->y, b->h, 1, 4, 4, T->muted);
   // trace
-  if (m->n_trace > 1) {
-    for (int i = 0; i < m->n_trace; i++) {
-      pts[2 * i] = chart_xi(m, b, i);
-      pts[2 * i + 1] = chart_y(m, b, m->trace[i]);
+  // Trace: one point per group of samples, the highest of the group (a spectrum
+  // must not lose a narrow peak), sent in chunks that share their end point
+  if (m->trace && m->n_trace > 1) {
+    int n = m->n_trace, np = n;
+    if (np > EZ_POLY_MAX) np = EZ_POLY_MAX;
+    if (np > b->w) np = b->w;
+    int16_t pts[2 * 32];
+    int k = 0;
+    for (int j = 0; j < np; j++) {
+      int i0 = j * n / np, i1 = (j + 1) * n / np;
+      float v = m->trace[i0];
+      for (int i = i0 + 1; i < i1; i++) if (m->trace[i] > v) v = m->trace[i];
+      pts[2 * k] = b->x + (np > 1 ? j * (b->w - 1) / (np - 1) : 0);
+      pts[2 * k + 1] = chart_y(m, b, v);
+      if (++k == 32 || j == np - 1) {
+        dt_polyline(pts, k, 2, T->trace);
+        pts[0] = pts[2 * (k - 1)]; pts[1] = pts[2 * (k - 1) + 1];
+        k = 1;
+      }
     }
-    dt_polyline(pts, m->n_trace, 2, T->trace);
   }
   // marker
   if (m->marker >= 0 && m->marker < m->n_trace) {
@@ -490,6 +514,60 @@ static void build_normalize(const ez_model_t *m) {
   if (m->note) wrap(24, py + 120, DT_W - 48, &dt_font_body, T->para, m->note, 19);
 }
 
+// Keypad: 4 x 4 keys under the value
+const uint8_t ez_kp_order[16] = {
+  7, 8, 9, EZ_KP_BACK,
+  4, 5, 6, EZ_KP_GHZ,
+  1, 2, 3, EZ_KP_MHZ,
+  0, EZ_KP_DOT, EZ_KP_CANCEL, EZ_KP_KHZ };
+static const char *const kp_label[EZ_KP_COUNT] = {
+  "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "DEL", "GHz", "MHz", "kHz", "CANCEL" };
+#define KP_Y 96
+#define KP_H ((DT_H - KP_Y) / 4)
+#define KP_W (DT_W / 4)
+
+int ez_keypad_at(int x, int y) {
+  if (y < KP_Y || x < 0 || x >= DT_W || y >= DT_H) return -1;
+  int r = (y - KP_Y) / KP_H, c = x / KP_W;
+  if (r > 3) r = 3;
+  return r * 4 + c;
+}
+
+static void build_keypad(const ez_model_t *m) {
+  int y = EZ_STATUS_H;
+  dt_text(20, y + 10, &dt_font_small, T->muted, DT_LEFT, "TYPE THE FREQUENCY, THEN ITS UNIT");
+  dt_rect(14, y + 30, DT_W - 28, 40, T->panel);
+  dt_frame(14, y + 30, DT_W - 28, 40, 1, T->accent);
+  dt_text(DT_W - 26, y + 36, &dt_font_title, T->strong, DT_RIGHT, m->kp_value && m->kp_value[0] ? m->kp_value : "0");
+  for (int i = 0; i < 16; i++) {
+    int k = ez_kp_order[i];
+    int x = (i % 4) * KP_W, ky = KP_Y + (i / 4) * KP_H;
+    bool unit = (k == EZ_KP_GHZ || k == EZ_KP_MHZ || k == EZ_KP_KHZ);
+    bool sel = (i == m->kp_sel);
+    int bx = x + 3, by = ky + 3, bw = KP_W - 6, bh = KP_H - 6;
+    if (sel) dt_rect(bx, by, bw, bh, T->accent);
+    else { dt_rect(bx, by, bw, bh, T->panel); dt_frame(bx, by, bw, bh, 1, unit ? T->accent : T->border); }
+    const dt_font_t *f = k <= EZ_KP_DOT ? &dt_font_title : &dt_font_bodyb;
+    if (k == EZ_KP_GHZ || k == EZ_KP_MHZ || k == EZ_KP_KHZ) f = &dt_font_big;
+    dt_text(x + KP_W / 2, ky + (KP_H - f->height) / 2, f, sel ? T->on_accent : unit ? T->accent_text : T->text,
+            DT_CENTER, kp_label[k]);
+  }
+}
+
+static void build_soon(const ez_model_t *m) {
+  dt_text(DT_W / 2, 110, &dt_font_title, T->strong, DT_CENTER, m->title);
+  dt_text(DT_W / 2, 160, &dt_font_body, T->para, DT_CENTER, "This screen comes in a later EasySA version.");
+}
+
+static void message(const ez_model_t *m) {
+  int w = dt_text_width(&dt_font_big, m->msg) + 60;
+  if (w > DT_W - 40) w = DT_W - 40;
+  int x = (DT_W - w) / 2, y = 120;
+  dt_rect(x, y, w, 64, T->panel);
+  dt_frame(x, y, w, 64, 2, T->accent);
+  dt_text(DT_W / 2, y + 20, &dt_font_big, T->strong, DT_CENTER, m->msg);
+}
+
 void ez_build(const ez_model_t *m) {
   T = &ez_themes[m->theme < EZ_THEME_COUNT ? m->theme : 0];
   dt_gfx_begin(T->bg);
@@ -503,7 +581,10 @@ void ez_build(const ez_model_t *m) {
   case EZ_SCR_SCAN:      build_scan(m); break;
   case EZ_SCR_GEN:       build_gen(m); break;
   case EZ_SCR_NORMALIZE: build_normalize(m); break;
+  case EZ_SCR_KEYPAD:    build_keypad(m); break;
+  case EZ_SCR_SOON:      build_soon(m); break;
   }
   banner(m);
-  soft_keys(m);
+  if (m->screen != EZ_SCR_KEYPAD) soft_keys(m);
+  if (m->msg) message(m);
 }

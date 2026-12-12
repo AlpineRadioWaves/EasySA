@@ -120,7 +120,12 @@ endif
 
 # Define project name here
 ifeq ($(TARGET),F303)
+ifeq ($(EASY),1)
+PROJECT = EasySA4
+BUILDDIR = build-easy
+else
 PROJECT = tinySA4
+endif
 else
 PROJECT = tinySA
 endif
@@ -182,7 +187,13 @@ CSRC = $(STARTUPSRC) \
        usb_msc.c \
        fw_update.c \
        NANOVNA_STM32_F303/adc.c \
-       main.c plot.c ui.c ili9341.c tlv320aic3204.c si5351.c numfont20x22.c Font5x7.c Font10x14.c flash.c si4468.c  Font7x13b.c rtc.c
+       main.c plot.c ili9341.c tlv320aic3204.c si5351.c numfont20x22.c Font5x7.c Font10x14.c flash.c si4468.c  Font7x13b.c rtc.c
+ifeq ($(EASY),1)
+# EasySA: its own screens in place of ui.c (ez/README.md)
+CSRC += ez/ez_ui.c ez/ez_screens.c ez/dt_gfx.c ez/dt_fonts.c
+else
+CSRC += ui.c
+endif
 else
 CSRC = $(STARTUPSRC) \
        $(KERNSRC) \
@@ -287,6 +298,9 @@ ifeq ($(TARGET),F303)
 UDEFS+= -DVNA_USE_LSE
 # Use R as usb pullup
 UDEFS+= -DUSB_DP_R_VDD
+ifeq ($(EASY),1)
+UDEFS+= -D__EASY__ -DDT_LANDSCAPE -DDT_MAX_PRIMS=125 -DDT_MAX_POINTS=560
+endif
 #-DCH_DBG_STATISTICS 
 else
 UDEFS = -DSHELL_CMD_TEST_ENABLED=FALSE -DSHELL_CMD_MEM_ENABLED=FALSE -DARM_MATH_CM0 -DVERSION=\"$(VERSION)\" -DTINYSA_F072 -DTINYSA3
@@ -296,7 +310,7 @@ endif
 UADEFS =
 
 # List all user directories here
-UINCDIR =
+UINCDIR = ez
 
 # List the user directory to look for the libraries here
 ULIBDIR =

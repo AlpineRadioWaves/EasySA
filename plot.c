@@ -90,8 +90,20 @@ typedef uint8_t   index_y_t;
 typedef uint16_t  index_y_t;
 #endif
 
+#ifdef __EASY__
+// EasySA draws every screen itself and the classic graph never draws: its index
+// buffers hold EasySA's display list instead (plot_borrow_memory)
+static union {
+  struct { index_x_t x[POINTS_COUNT]; index_y_t y[TRACES_MAX][POINTS_COUNT]; } t;
+  uint32_t align;
+} plot_memory;
+#define trace_index_x plot_memory.t.x
+#define trace_index_y plot_memory.t.y
+void *plot_borrow_memory(uint32_t *size) { *size = sizeof plot_memory; return &plot_memory; }
+#else
 static index_x_t trace_index_x[POINTS_COUNT];
 static index_y_t trace_index_y[TRACES_MAX][POINTS_COUNT];
+#endif
 
 uint16_t marker_color(int m_i)
 {
@@ -1156,6 +1168,10 @@ search_nearest_index(int x, int y, int t)
 void
 plot_into_index(measurement_t measured)
 {
+#ifdef __EASY__
+  (void)measured;
+  return;                               // its buffers belong to EasySA
+#endif
   int t;
 //  START_PROFILE
   trace_into_index_x_array(trace_index_x, sweep_points);

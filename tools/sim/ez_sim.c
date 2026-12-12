@@ -17,7 +17,7 @@
 
 static uint8_t fb[DT_DH][DT_DW][3];
 static uint16_t band[DT_DW * 32];
-static uint8_t gfx_mem[16384];
+static uint8_t gfx_mem[4500];      // as much as the firmware has (plot.c buffers)
 static int shot_n;
 
 static void flush(int y, int h, const uint16_t *buf) {
@@ -41,14 +41,17 @@ static void shot(const ez_model_t *m, const char *name) {
   fprintf(f, "P6 %d %d 255\n", DT_DW, DT_DH);
   fwrite(fb, 1, sizeof fb, f);
   fclose(f);
-  printf("%s  (%d prims)\n", path, dt_gfx_prim_count());
+  printf("%s  (%d prims, %d point values, %d text bytes)\n", path, dt_gfx_prim_count(), dt_gfx_points_used(), dt_gfx_text_used());
 }
+
+static float trace_buf[450];        // as many points as the tinySA Ultra sweeps
 
 static float noise(void) { return (rand() % 1000) / 1000.0f * 6.0f - 3.0f; }
 
 // A spectrum: noise floor plus Gaussian-shaped carriers (as an RBW filter draws them)
-static void fake_trace(ez_model_t *m, int n, float floor_db, const uint32_t *f, const float *lv, int nc, float rbw) {
+static void fake_trace(ez_model_t *m, int n, float floor_db, const ez_freq_t *f, const float *lv, int nc, float rbw) {
   m->n_trace = n;
+  m->trace = trace_buf;
   for (int i = 0; i < n; i++) {
     float fi = m->f_start + (float)(m->f_stop - m->f_start) * i / (n - 1);
     float p = powf(10, (floor_db + noise()) / 10);
@@ -56,7 +59,7 @@ static void fake_trace(ez_model_t *m, int n, float floor_db, const uint32_t *f, 
       float d = (fi - f[c]) / rbw;
       p += powf(10, lv[c] / 10) * expf(-d * d * 2.8f);
     }
-    m->trace[i] = 10 * log10f(p);
+    trace_buf[i] = 10 * log10f(p);
   }
 }
 
@@ -97,7 +100,7 @@ int main(void) {
   m.big_label = "LEVEL AT PEAK"; m.big = "-23.4"; m.big_unit = "dBm";
   m.verdict = "STRONG"; m.verdict_good = 1; m.rating = 5; m.sub = "S9+50  " "\x81" "  4.6 " "uW";
   m.f_start = 433820000; m.f_stop = 434020000; m.target = 433920000;
-  { uint32_t f[] = {433921200}; float lv[] = {-23.4f}; fake_trace(&m, 230, -98, f, lv, 1, 3000); }
+  { ez_freq_t f[] = {433921200}; float lv[] = {-23.4f}; fake_trace(&m, 450, -98, f, lv, 1, 3000); }
   m.ref = -10; m.range = 100;
   int best = 0; for (int i = 1; i < m.n_trace; i++) if (m.trace[i] > m.trace[best]) best = i;
   m.marker = best;
@@ -116,9 +119,9 @@ int main(void) {
   m.chip[0] = "2 m  144-146 MHz"; m.chip[1] = "RBW 10 kHz";
   m.f_start = 144000000; m.f_stop = 146000000;
   {
-    uint32_t f[] = {145500000, 144800000, 145600000, 144300000, 145212500};
+    ez_freq_t f[] = {145500000, 144800000, 145600000, 144300000, 145212500};
     float lv[] = {-41.2f, -58.7f, -63.0f, -77.5f, -82.1f};
-    fake_trace(&m, 456 > EZ_TRACE_MAX ? EZ_TRACE_MAX : 456, -104, f, lv, 5, 12000);
+    fake_trace(&m, 450, -104, f, lv, 5, 12000);
     const char *nm[] = {"FM calling", "APRS", "Repeater R0", "SSB calling", "Repeater RV50"};
     for (int i = 0; i < 5; i++) m.peaks[i] = (ez_peak_t){f[i], lv[i], nm[i]};
     m.n_peaks = 5;
@@ -182,14 +185,14 @@ int main(void) {
   m.big_label = EZ_MINUS "3 dB WIDTH"; m.big = "2.41"; m.big_unit = "MHz";
   m.verdict = "BAND PASS"; m.sub = "centre 10.700 MHz";
   m.f_start = 5700000; m.f_stop = 15700000;
-  m.n_trace = 230;
+  m.n_trace = 450; m.trace = trace_buf;
   for (int i = 0; i < m.n_trace; i++) {
     float f = 5.7f + 10.0f * i / (m.n_trace - 1), d = (f - 10.7f) / 1.205f;
     float db = -1.3f - 10 * log10f(1 + powf(d * d, 3));
-    m.trace[i] = (db < -70 ? -70 : db) + noise() * 0.3f;
+    trace_buf[i] = (db < -70 ? -70 : db) + noise() * 0.3f;
   }
   m.ref = 5; m.range = 80;
-  m.span_lo = (int)((9.495f - 5.7f) / 10 * 229); m.span_hi = (int)((11.905f - 5.7f) / 10 * 229);
+  m.span_lo = (int)((9.495f - 5.7f) / 10 * 449); m.span_hi = (int)((11.905f - 5.7f) / 10 * 449);
   m.limit = -4.3f; m.limit_label = EZ_MINUS "3 dB";
   m.rows[0] = (ez_item_t){"INSERTION LOSS", "1.3 dB", 1};
   m.rows[1] = (ez_item_t){EZ_MINUS "3 dB EDGES", "9.495 / 11.905 MHz"};
@@ -199,6 +202,23 @@ int main(void) {
   m.keys[0] = "START"; m.keys[1] = "STOP"; m.keys[2] = "NORMALIZE"; m.keys[3] = "HOLD"; m.keys[4] = "MENU";
   m.main_key = -1;
   shot(&m, "filter_test");
+
+  // Keypad
+  base(&m, EZ_SCR_KEYPAD, "SIGNAL CHECK: FREQUENCY");
+  m.kp_value = "433.92"; m.kp_sel = 11;
+  shot(&m, "keypad");
+
+  // A screen that is not built yet
+  base(&m, EZ_SCR_SOON, "Band Scan");
+  m.keys[0] = "MENU"; m.main_key = 0;
+  shot(&m, "soon");
+
+  // Frequency formatting
+  {
+    char b[32];
+    ez_freq_t t[] = {0, 999, 1000, 433920000, 433921200, 5300000000ULL, 999999999, 1000000000};
+    for (unsigned i = 0; i < sizeof t / sizeof t[0]; i++) { ez_fmt_freq(b, t[i], 4); printf("fmt %llu -> %s\n", (unsigned long long)t[i], b); }
+  }
 
   // Settings list
   base(&m, EZ_SCR_LIST, "SETTINGS");
