@@ -19,7 +19,7 @@
 #pragma GCC push_options
 #pragma GCC optimize ("Os")
 
-#define EZ_VERSION "0.3"
+#define EZ_VERSION "0.4"
 
 //==============================================================================
 // What the rest of the firmware expects from ui.c
@@ -672,8 +672,8 @@ static char *fmt_range(char *p, const ezband_t *b)
 // first USED_BACKUP_SIZE of them for the last sweep; EasySA takes the last three.
 // The flash config is left alone, so the calibrations are never at risk.
 //------------------------------------------------------------------------------
-#if USED_BACKUP_SIZE > 12 || MAX_BACKUP_SIZE < 16
-#error "EasySA needs backup registers 12 to 15"
+#if USED_BACKUP_SIZE > 9 || MAX_BACKUP_SIZE < 16
+#error "EasySA needs backup registers 9 to 15"
 #endif
 #define EZ_BKP   ((volatile uint32_t *)&backup)
 #define EZ_MAGIC 0xE5u
@@ -689,6 +689,18 @@ static const int8_t tx_limits[] = {-40, -43, -50, -60, -70};   // dBc
 static uint8_t tx_band = 4;                      // 20 m
 static uint8_t tx_att = 40;                      // dB, external attenuator
 static uint8_t tx_limit = 1;                     // -43 dBc
+// Signal Generator
+typedef struct { const char *name; uint8_t mod; uint16_t depth; uint32_t dev; } genmod_t;
+static const genmod_t gen_mods[] = {
+  {"OFF", MO_NONE, 0, 0}, {"AM 30 %", MO_AM, 30, 0}, {"AM 80 %", MO_AM, 80, 0},
+  {"FM 2.5 kHz", MO_WFM, 0, 2500}, {"FM 5 kHz", MO_WFM, 0, 5000}, {"FM 75 kHz", MO_WFM, 0, 75000} };
+#define GEN_MODS (sizeof gen_mods / sizeof gen_mods[0])
+static const uint32_t gen_steps[] = {1000, 10000, 100000, 1000000, 10000000};
+#define GEN_STEPS (sizeof gen_steps / sizeof gen_steps[0])
+static freq_t gen_freq = 433920000;
+static int16_t gen_level_x10 = -300;             // dBm x 10
+static uint8_t gen_mod, gen_step = 2, gen_field;
+static bool gen_on;                              // never kept: the output always starts off
 
 static void ez_store(void)
 {
@@ -696,6 +708,9 @@ static void ez_store(void)
   EZ_BKP[14] = (uint32_t)(sc_target >> 32);
   EZ_BKP[15] = (EZ_MAGIC << 24) | ((uint32_t)bs_band << 16) | ((uint32_t)sc_span << 8) | ez_theme;
   EZ_BKP[12] = (EZ_MAGIC << 24) | ((uint32_t)tx_band << 16) | ((uint32_t)tx_limit << 8) | tx_att;
+  EZ_BKP[10] = (uint32_t)gen_freq;
+  EZ_BKP[11] = (uint32_t)(gen_freq >> 32);
+  EZ_BKP[9]  = (EZ_MAGIC << 24) | ((uint32_t)gen_step << 20) | ((uint32_t)gen_mod << 16) | (uint16_t)gen_level_x10;
 }
 
 static void ez_recall(void)
@@ -712,6 +727,14 @@ static void ez_recall(void)
   if ((f & 0xff) <= TX_ATT_MAX && (f & 0xff) % 10 == 0) tx_att = f & 0xff;
   if (((f >> 8) & 0xff) < TX_LIMITS)      tx_limit = (f >> 8) & 0xff;
   if (((f >> 16) & 0xff) < BAND_COUNT)    tx_band = (f >> 16) & 0xff;
+  f = EZ_BKP[9];
+  if ((f >> 24) != EZ_MAGIC) return;
+  int16_t l = (int16_t)(f & 0xffff);
+  if (l >= -1300 && l <= 300)             gen_level_x10 = l;
+  if (((f >> 16) & 0xf) < GEN_MODS)       gen_mod = (f >> 16) & 0xf;
+  if (((f >> 20) & 0xf) < GEN_STEPS)      gen_step = (f >> 20) & 0xf;
+  t = ((freq_t)EZ_BKP[11] << 32) | EZ_BKP[10];
+  if (t > 0 && t <= 10000000000ULL) gen_freq = t;
 }
 
 // The external attenuator only counts in the Transmitter Check
@@ -1142,6 +1165,97 @@ static void tx_att_step(int dir)
 }
 
 //------------------------------------------------------------------------------
+// Signal Generator: the low output (M_GENLOW). The hardware takes a change on the
+// next pass of the sweep loop, so the sweep runs all the time on this screen.
+//------------------------------------------------------------------------------
+#define GEN_SINE_MAX 800000000ULL            // above: a square wave, the level is not calibrated
+
+static void gen_apply(void)
+{
+  if (setting.mode != M_GENLOW)
+    set_mode(M_GENLOW);                           // starts muted
+  no_external_gain();
+  gen_freq = clamp_freq(gen_freq);
+  set_sweep_frequency(ST_CW, gen_freq);
+  set_level(gen_level_x10 / 10.0f);
+  gen_level_x10 = (int16_t)lroundf(setting.level * 10.0f);   // as clamped by the core
+  const genmod_t *g = &gen_mods[gen_mod];
+  if (g->mod == MO_AM) set_depth(g->depth);
+  if (g->mod == MO_WFM) set_deviation(g->dev);
+  set_modulation_frequency(1000);
+  set_modulation(g->mod);
+  setting.mute = !gen_on;
+  dirty = true;
+  sweep_on();
+  ez_store();
+}
+
+// Leaving the generator: output off, back to the input mode, and one pass of the
+// sweep loop so the hardware really stops sending
+static void gen_stop(void)
+{
+  gen_on = false;
+  setting.mute = true;
+  set_modulation(MO_NONE);
+  set_mode(M_LOW);
+  dirty = true;
+  resume_once(1);
+}
+
+static void gen_change(int dir)
+{
+  switch (gen_field) {
+  case 0: {
+    freq_t st = gen_steps[gen_step];
+    if (dir < 0 && gen_freq <= st) return;
+    gen_freq = dir > 0 ? gen_freq + st : gen_freq - st;
+    break;
+  }
+  case 1: gen_level_x10 += dir * 10; break;
+  case 2: gen_mod = (gen_mod + GEN_MODS + dir) % GEN_MODS; break;
+  }
+  gen_apply();
+}
+
+static void model_gen(void)
+{
+  char b[48], *e;
+  M.screen = EZ_SCR_GEN;
+  M.title = "SIGNAL GENERATOR";
+  bool square = gen_freq > GEN_SINE_MAX;
+  M.chip[0] = square ? "SQUARE WAVE" : "SINE";
+  M.chip_warn = square;
+  // digits only for the huge font: MHz, 3 decimals below 1 GHz, 2 above
+  {
+    uint32_t khz = (uint32_t)((gen_freq + 500) / 1000);
+    e = ez_fmt_uint(b, khz / 1000);
+    *e++ = '.';
+    uint32_t r = khz % 1000;
+    if (gen_freq >= 1000000000ULL) { r = (r + 5) / 10; if (r > 99) r = 99; *e++ = '0' + r / 10; *e++ = '0' + r % 10; }
+    else { *e++ = '0' + r / 100; *e++ = '0' + r / 10 % 10; *e++ = '0' + r % 10; }
+    *e = 0;
+  }
+  M.gen_freq = keep(b);
+  ez_fmt_fixed(b, gen_level_x10 / 10.0f, 1);
+  M.gen_level = keep(b);
+  M.gen_mod = gen_mods[gen_mod].name;
+  M.gen_field = gen_field;
+  M.gen_on = gen_on;
+  ez_fmt_freq(b, gen_steps[gen_step], 0);
+  M.gen_step = keep(b);
+  e = cat_str(b, "Level ");
+  e = ez_fmt_fixed(e, level_min(), 0);
+  e = cat_str(e, " to ");
+  e = ez_fmt_fixed(e, level_max(), 0);
+  e = cat_str(e, " dBm. ");
+  cat_str(e, square ? "Above 800 MHz: square wave, level not calibrated."
+                    : "Jog changes the marked value, a press moves to the next.");
+  M.note = keep(b);
+  M.keys[0] = "FIELD"; M.keys[1] = "STEP"; M.keys[2] = "TYPE"; M.keys[3] = "ON / OFF"; M.keys[4] = "MENU";
+  M.main_key = 3;
+}
+
+//------------------------------------------------------------------------------
 // Keypad
 //------------------------------------------------------------------------------
 static uint8_t kp_sel, kp_return;
@@ -1183,6 +1297,10 @@ static void kp_key(int k)
   freq_t unit = k == EZ_KP_GHZ ? 1000000000u : k == EZ_KP_MHZ ? 1000000u : 1000u;
   freq_t f = kp_parse(kp_text, unit);
   ez_screen = kp_return;
+  if (f && kp_return == EZ_SCR_GEN) {
+    gen_freq = f;                                 // gen_apply keeps it inside the mode's range
+    gen_apply();
+  }
   if (f && kp_return == EZ_SCR_SIGNAL) {
     sc_target = f;                                // sc_apply keeps it inside the mode's range
     sc_apply();
@@ -1267,7 +1385,7 @@ static const char *const menu_note[MENU_COUNT] = {
   "How strong is a signal, and is it on the right frequency? Pick a frequency, read the level.",
   "Which signals are in a band? The strongest ones, in a list. Pick one to check it.",
   "A transmitter's power and its harmonics, through an attenuator. Clean or not, against a limit.",
-  "A test signal from the OUT port. Coming in a later version.",
+  "A test signal from the OUT port: frequency, level, AM or FM. It always starts switched off.",
   "The response of a filter, from OUT through the filter to RF. Coming in a later version.",
   "Theme, Ultra mode, touch calibration, firmware update.",
 };
@@ -1280,12 +1398,13 @@ static void model_menu(void)
   M.title = "MAIN MENU";
   for (int i = 0; i < MENU_COUNT; i++) {
     M.items[i].label = menu_label[i];
-    M.items[i].value = (i >= MENU_GEN && i <= MENU_FILTER) ? "soon" : NULL;
+    M.items[i].value = i == MENU_FILTER ? "soon" : NULL;
   }
   ez_fmt_freq(b, sc_target, 3);
   M.items[MENU_SIGNAL].value = keep(b);
   M.items[MENU_SCAN].value = bands[bs_band].name;
   M.items[MENU_TX].value = bands[tx_band].name;
+  M.items[MENU_GEN].value = gen_on ? "ON" : "off";
   M.n_items = MENU_COUNT;
   M.sel = menu_sel;
   M.note = menu_note[menu_sel];
@@ -1304,11 +1423,14 @@ static void model_soon(void)
 //------------------------------------------------------------------------------
 static void go(uint8_t screen)
 {
+  if (setting.mode == M_GENLOW && screen != EZ_SCR_GEN && screen != EZ_SCR_KEYPAD)
+    gen_stop();
   ez_screen = screen;
   dfu_armed = 0;
   if (screen == EZ_SCR_SIGNAL) sc_apply();
   else if (screen == EZ_SCR_SCAN) bs_apply();
   else if (screen == EZ_SCR_TX) tx_apply();
+  else if (screen == EZ_SCR_GEN) gen_apply();
   else if (screen != EZ_SCR_KEYPAD) sweep_off();      // nothing to measure on the other screens yet
   ez_dirty = true;
 }
@@ -1318,6 +1440,7 @@ static void menu_open(int i)
   if (i == MENU_SIGNAL) go(EZ_SCR_SIGNAL);
   else if (i == MENU_SCAN) go(EZ_SCR_SCAN);
   else if (i == MENU_TX) go(EZ_SCR_TX);
+  else if (i == MENU_GEN) { gen_on = false; go(EZ_SCR_GEN); }
   else if (i == MENU_SETTINGS) { go(EZ_SCR_LIST); list_open(LIST_SETTINGS, 0); }
   else { soon_title = i; go(EZ_SCR_SOON); }
 }
@@ -1395,6 +1518,7 @@ static void on_jog_move(int dir)
   case EZ_SCR_SIGNAL: sc_step(dir); break;
   case EZ_SCR_SCAN:   if (bs_n) bs_sel = (bs_sel + bs_n + dir) % bs_n; break;
   case EZ_SCR_TX:     tx_att_step(dir); break;
+  case EZ_SCR_GEN:    gen_change(dir); break;
   case EZ_SCR_KEYPAD: kp_sel = (kp_sel + 16 + dir) % 16; break;
   }
   ez_dirty = true;
@@ -1408,6 +1532,7 @@ static void on_jog_press(void)
   case EZ_SCR_SIGNAL: sc_span = (sc_span + 1) % SC_SPANS; sc_apply(); break;
   case EZ_SCR_SCAN:   bs_check(); break;
   case EZ_SCR_TX:     tx_apply(); break;          // start over
+  case EZ_SCR_GEN:    gen_field = (gen_field + 1) % 3; break;
   case EZ_SCR_KEYPAD: kp_key(ez_kp_order[kp_sel]); break;
   case EZ_SCR_SOON:   go(EZ_SCR_MENU); break;
   }
@@ -1455,6 +1580,13 @@ static void on_key(int k)
     else if (k == 2) band_list(EZ_SCR_TX, tx_band);
     else if (k == 3) go(EZ_SCR_MENU);
     break;
+  case EZ_SCR_GEN:
+    if (k == 0) gen_field = (gen_field + 1) % 3;
+    else if (k == 1) { gen_step = (gen_step + 1) % GEN_STEPS; ez_store(); }
+    else if (k == 2) kp_open();
+    else if (k == 3) { gen_on = !gen_on; gen_apply(); }
+    else if (k == 4) go(EZ_SCR_MENU);
+    break;
   case EZ_SCR_SOON:
     go(EZ_SCR_MENU);
     break;
@@ -1490,6 +1622,15 @@ static void on_touch(int x, int y)
     if (i < n) { if (i == list_sel) list_choose(i); else { list_sel = i; dfu_armed = 0; } }
   } else if (ez_screen == EZ_SCR_SIGNAL && y >= EZ_STATUS_H && y < EZ_STATUS_H + 142 && x < 250) {
     kp_open();                                    // tap the readout to type a frequency
+  } else if (ez_screen == EZ_SCR_GEN && y >= EZ_STATUS_H) {
+    if (x < 340) {
+      int f = y < EZ_STATUS_H + 112 ? 0 : y < EZ_STATUS_H + 180 ? 1 : 2;
+      if (f == 0 && gen_field == 0) kp_open();      // tap the frequency again to type it
+      gen_field = f;
+    } else if (y < EZ_STATUS_H + 16 + 96 + 16) {
+      gen_on = !gen_on;                           // the OUTPUT box
+      gen_apply();
+    }
   } else if (ez_screen == EZ_SCR_SCAN && y >= SCAN_LIST_Y) {
     int i = (y - SCAN_LIST_Y) / SCAN_ROW_H;
     if (i < bs_n) { if (i == bs_sel) bs_check(); else bs_sel = i; }
@@ -1530,6 +1671,7 @@ static void ez_redraw(void)
   case EZ_SCR_SIGNAL: model_signal(); break;
   case EZ_SCR_SCAN:   model_scan(); break;
   case EZ_SCR_TX:     model_tx(); break;
+  case EZ_SCR_GEN:    model_gen(); break;
   case EZ_SCR_KEYPAD: model_keypad(); break;
   default:            model_soon(); break;
   }
@@ -1554,8 +1696,11 @@ void ui_init(void)
   ez_recall();
   // The last session may have ended in an output mode: the generator must not stay on
   // behind the main menu
-  if (MODE_OUTPUT(setting.mode))
+  if (MODE_OUTPUT(setting.mode)) {
+    setting.mute = true;
     set_mode(M_LOW);
+    resume_once(1);                               // one pass: the hardware follows
+  }
   sweep_off();
   ez_dirty = true;
 }

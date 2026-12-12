@@ -179,9 +179,10 @@ int main(void) {
   base(&m, EZ_SCR_GEN, "SIGNAL GENERATOR");
   m.help = 1;
   m.chip[0] = "LOW OUTPUT";
-  m.gen_freq = "433.920"; m.gen_level = "-30.0"; m.gen_mod = "FM  3 kHz dev";
-  m.gen_field = 0; m.gen_on = 1; m.gen_step = "1 kHz";
-  m.note = "Push the jog for a finer step. Tap a field to type a value.";
+  m.chip[0] = "SQUARE WAVE"; m.chip_warn = 1;
+  m.gen_freq = "1234.57"; m.gen_level = "-115.0"; m.gen_mod = "FM 75 kHz";
+  m.gen_field = 1; m.gen_on = 1; m.gen_step = "100 kHz";
+  m.note = "Level -115 to -18 dBm. Above 800 MHz: square wave, level not calibrated.";
   m.keys[0] = "FIELD"; m.keys[1] = "STEP"; m.keys[2] = "TYPE"; m.keys[3] = "ON / OFF"; m.keys[4] = "MENU";
   m.main_key = 3;
   shot(&m, "generator");
