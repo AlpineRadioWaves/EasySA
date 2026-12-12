@@ -19,7 +19,7 @@
 #pragma GCC push_options
 #pragma GCC optimize ("Os")
 
-#define EZ_VERSION "0.4"
+#define EZ_VERSION "0.4.1"
 
 //==============================================================================
 // What the rest of the firmware expects from ui.c
@@ -597,6 +597,27 @@ static const char *keep(const char *s)
 
 static char *cat_str(char *p, const char *s) { while (*s) *p++ = *s++; *p = 0; return p; }
 
+// Every text a screen builds goes through a local char b[EZ_LINE]: the longest one
+// (the generator's note) is about 80 characters. The screen functions are also built
+// with a stack canary (-fstack-protector-explicit, EZ_GUARD), so an overflow stops
+// with a message instead of running on with a broken stack.
+#define EZ_LINE 128
+#define EZ_GUARD __attribute__((stack_protect))
+uint32_t __stack_chk_guard = 0x8A3E15D2;
+void __stack_chk_fail(void)
+{
+  ili9341_set_foreground(LCD_FG_COLOR);
+  ili9341_set_background(LCD_BG_COLOR);
+  ili9341_clear_screen();
+  ili9341_drawstring_7x13("EasySA: stack overflow while drawing a screen.\n"
+                          "Please report this. Switch the tinySA off and on.", 5, 5);
+  while (true) {
+#ifdef __WATCHDOG__
+    wdgReset(&WDGD1);
+#endif
+  }
+}
+
 static void sweep_on(void)  { sweep_mode |= SWEEP_ENABLE; }
 static void sweep_off(void) { sweep_mode &= ~SWEEP_ENABLE; }
 
@@ -837,9 +858,9 @@ static void chart_auto(float top)
   M.f_stop = getFrequency(sweep_points - 1);
 }
 
-static void model_signal(void)
+EZ_GUARD static void model_signal(void)
 {
-  char b[48], *e;
+  char b[EZ_LINE], *e;
   M.screen = EZ_SCR_SIGNAL;
   M.title = "SIGNAL CHECK";
   M.big_label = "LEVEL AT PEAK";
@@ -953,9 +974,9 @@ static void bs_analyze(void)
   bs_valid = true;
 }
 
-static void model_scan(void)
+EZ_GUARD static void model_scan(void)
 {
-  char b[48], *e;
+  char b[EZ_LINE], *e;
   const ezband_t *bd = &bands[bs_band];
   M.screen = EZ_SCR_SCAN;
   M.title = "BAND SCAN";
@@ -1064,9 +1085,9 @@ static void tx_analyze(void)
   tx_band_sweep();                                // next round: is it still there, same frequency?
 }
 
-static void model_tx(void)
+EZ_GUARD static void model_tx(void)
 {
-  char b[48], *e;
+  char b[EZ_LINE], *e;
   const ezband_t *bd = &bands[tx_band];
   float lim = tx_limits[tx_limit];
   M.screen = EZ_SCR_TX;
@@ -1169,6 +1190,7 @@ static void tx_att_step(int dir)
 // next pass of the sweep loop, so the sweep runs all the time on this screen.
 //------------------------------------------------------------------------------
 #define GEN_SINE_MAX 800000000ULL            // above: a square wave, the level is not calibrated
+#define GEN_MIN      10000                   // the low output starts at 10 kHz
 
 static void gen_apply(void)
 {
@@ -1176,6 +1198,7 @@ static void gen_apply(void)
     set_mode(M_GENLOW);                           // starts muted
   no_external_gain();
   gen_freq = clamp_freq(gen_freq);
+  if (gen_freq < GEN_MIN) gen_freq = GEN_MIN;
   set_sweep_frequency(ST_CW, gen_freq);
   set_level(gen_level_x10 / 10.0f);
   gen_level_x10 = (int16_t)lroundf(setting.level * 10.0f);   // as clamped by the core
@@ -1207,7 +1230,7 @@ static void gen_change(int dir)
   switch (gen_field) {
   case 0: {
     freq_t st = gen_steps[gen_step];
-    if (dir < 0 && gen_freq <= st) return;
+    if (dir < 0 && gen_freq < GEN_MIN + st) return;
     gen_freq = dir > 0 ? gen_freq + st : gen_freq - st;
     break;
   }
@@ -1217,9 +1240,9 @@ static void gen_change(int dir)
   gen_apply();
 }
 
-static void model_gen(void)
+EZ_GUARD static void model_gen(void)
 {
-  char b[48], *e;
+  char b[EZ_LINE], *e;
   M.screen = EZ_SCR_GEN;
   M.title = "SIGNAL GENERATOR";
   bool square = gen_freq > GEN_SINE_MAX;
@@ -1328,9 +1351,9 @@ static int list_count(void)
   return list_kind == LIST_SETTINGS ? SET_COUNT : list_kind == LIST_GROUPS ? (int)GROUP_COUNT : groups[list_group].count;
 }
 
-static void model_list(void)
+EZ_GUARD static void model_list(void)
 {
-  char b[32];
+  char b[EZ_LINE];
   M.screen = EZ_SCR_LIST;
   M.n_items = list_count();
   M.sel = list_sel;
@@ -1391,9 +1414,9 @@ static const char *const menu_note[MENU_COUNT] = {
 };
 static uint8_t soon_title;
 
-static void model_menu(void)
+EZ_GUARD static void model_menu(void)
 {
-  char b[24];
+  char b[EZ_LINE];
   M.screen = EZ_SCR_MENU;
   M.title = "MAIN MENU";
   for (int i = 0; i < MENU_COUNT; i++) {
@@ -1655,7 +1678,7 @@ static void flush(int y, int h, const uint16_t *buf)
   ili9341_bulk(0, y, DT_DW, h);
 }
 
-static void ez_redraw(void)
+EZ_GUARD static void ez_redraw(void)
 {
   memset(&M, 0, sizeof M);
   txt_n = 0;

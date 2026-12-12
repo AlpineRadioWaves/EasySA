@@ -300,6 +300,7 @@ UDEFS+= -DVNA_USE_LSE
 UDEFS+= -DUSB_DP_R_VDD
 ifeq ($(EASY),1)
 UDEFS+= -D__EASY__ -DDT_LANDSCAPE -DDT_MAX_PRIMS=125 -DDT_MAX_POINTS=560
+USE_OPT += -fstack-protector-explicit
 endif
 #-DCH_DBG_STATISTICS 
 else
