@@ -159,6 +159,22 @@ int main(void) {
   m.banner = "Use an attenuator: a transmitter straight into RF destroys the tinySA";
   shot(&m, "tx_check_fail");
 
+  // Transmitter Check as the firmware fills it: a 2 m radio, 6f out of range, the danger banner
+  base(&m, EZ_SCR_TX, "TRANSMITTER CHECK");
+  m.chip[0] = "2 m"; m.chip[1] = "EXT ATT 30 dB";
+  m.big_label = "FUNDAMENTAL"; m.big = "36.2"; m.big_unit = "dBm";
+  m.verdict = "CLEAN"; m.verdict_good = 1; m.sub = "4.17 W at 145.5000 MHz";
+  m.harm[0] = -64; m.harm[1] = -91; m.harm[2] = -77; m.harm[3] = -85; m.n_harm = 4;
+  m.limit = -60; m.limit_label = "limit -60 dBc";
+  m.rows[0] = (ez_item_t){"WORST", "2f  -64 dBc", 1, 0};
+  m.rows[1] = (ez_item_t){"MARGIN", "4 dB", 1, 0};
+  m.rows[2] = (ez_item_t){"EXTERNAL ATTENUATOR  (JOG)", "30 dB", 0, 0};
+  m.rows[3] = (ez_item_t){"AT THE RF INPUT", "6.2 dBm", 0, 1};
+  m.n_rows = 4;
+  m.banner = "DANGER: over 0 dBm at the RF input (max +6). Add attenuation now";
+  m.keys[0] = "ATT"; m.keys[1] = "LIMIT"; m.keys[2] = "BAND"; m.keys[3] = "MENU";
+  shot(&m, "tx_check_firmware");
+
   // Signal Generator
   base(&m, EZ_SCR_GEN, "SIGNAL GENERATOR");
   m.help = 1;

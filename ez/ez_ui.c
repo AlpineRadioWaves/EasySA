@@ -19,7 +19,7 @@
 #pragma GCC push_options
 #pragma GCC optimize ("Os")
 
-#define EZ_VERSION "0.2"
+#define EZ_VERSION "0.3"
 
 //==============================================================================
 // What the rest of the firmware expects from ui.c
@@ -672,8 +672,8 @@ static char *fmt_range(char *p, const ezband_t *b)
 // first USED_BACKUP_SIZE of them for the last sweep; EasySA takes the last three.
 // The flash config is left alone, so the calibrations are never at risk.
 //------------------------------------------------------------------------------
-#if USED_BACKUP_SIZE > 13 || MAX_BACKUP_SIZE < 16
-#error "EasySA needs backup registers 13 to 15"
+#if USED_BACKUP_SIZE > 12 || MAX_BACKUP_SIZE < 16
+#error "EasySA needs backup registers 12 to 15"
 #endif
 #define EZ_BKP   ((volatile uint32_t *)&backup)
 #define EZ_MAGIC 0xE5u
@@ -683,12 +683,19 @@ static const uint32_t sc_spans[] = {50000, 200000, 1000000, 5000000, 20000000};
 static freq_t sc_target = 433920000;
 static uint8_t sc_span = 2;
 static uint8_t bs_band = 10;                     // 2 m
+static const int8_t tx_limits[] = {-40, -43, -50, -60, -70};   // dBc
+#define TX_LIMITS (sizeof tx_limits / sizeof tx_limits[0])
+#define TX_ATT_MAX 70
+static uint8_t tx_band = 4;                      // 20 m
+static uint8_t tx_att = 40;                      // dB, external attenuator
+static uint8_t tx_limit = 1;                     // -43 dBc
 
 static void ez_store(void)
 {
   EZ_BKP[13] = (uint32_t)sc_target;
   EZ_BKP[14] = (uint32_t)(sc_target >> 32);
   EZ_BKP[15] = (EZ_MAGIC << 24) | ((uint32_t)bs_band << 16) | ((uint32_t)sc_span << 8) | ez_theme;
+  EZ_BKP[12] = (EZ_MAGIC << 24) | ((uint32_t)tx_band << 16) | ((uint32_t)tx_limit << 8) | tx_att;
 }
 
 static void ez_recall(void)
@@ -700,6 +707,17 @@ static void ez_recall(void)
   if (((f >> 16) & 0xff) < BAND_COUNT)    bs_band = (f >> 16) & 0xff;
   freq_t t = ((freq_t)EZ_BKP[14] << 32) | EZ_BKP[13];
   if (t > 0 && t <= 10000000000ULL) sc_target = t;
+  f = EZ_BKP[12];
+  if ((f >> 24) != EZ_MAGIC) return;
+  if ((f & 0xff) <= TX_ATT_MAX && (f & 0xff) % 10 == 0) tx_att = f & 0xff;
+  if (((f >> 8) & 0xff) < TX_LIMITS)      tx_limit = (f >> 8) & 0xff;
+  if (((f >> 16) & 0xff) < BAND_COUNT)    tx_band = (f >> 16) & 0xff;
+}
+
+// The external attenuator only counts in the Transmitter Check
+static void no_external_gain(void)
+{
+  if (setting.external_gain != 0) set_external_gain(0);
 }
 
 //------------------------------------------------------------------------------
@@ -727,6 +745,7 @@ static void sc_apply(void)
   if (setting.mode != M_LOW)
     set_mode(M_LOW);
   set_average(TRACE_ACTUAL, AV_OFF);
+  no_external_gain();
   sc_target = clamp_freq(sc_target);
   set_sweep_frequency(ST_CENTER, sc_target);
   set_sweep_frequency(ST_SPAN, sc_spans[sc_span]);
@@ -875,6 +894,7 @@ static void bs_apply(void)
     set_mode(M_LOW);
   bs_valid = false;
   bs_n = bs_sel = 0;
+  no_external_gain();
   bs_out_of_range = (freq_t)b->hi * 1000 > maxFreq;
   if (bs_out_of_range) { sweep_off(); ez_store(); return; }
   set_average(TRACE_ACTUAL, bs_hold ? AV_MAX_HOLD : AV_OFF);   // also clears a running hold
@@ -948,6 +968,180 @@ static void model_scan(void)
 }
 
 //------------------------------------------------------------------------------
+// Transmitter Check: a sweep of the band finds the fundamental, then one narrow
+// sweep on each multiple (1f to 6f) measures it. Round after round.
+//------------------------------------------------------------------------------
+#define TX_HARM 6                    // 1f .. 6f
+static uint8_t tx_stage;             // 0: band sweep, k: sweep on k * f0
+static freq_t tx_f0;
+static float tx_cur[TX_HARM];        // this round, dBm (after the attenuator)
+static float tx_res[TX_HARM];        // last full round
+static uint8_t tx_n;                 // harmonics in tx_res, 0: no full round yet
+static uint8_t tx_kmax;              // highest multiple below the top of the mode
+static bool tx_found;                // the fundamental is there
+static float tx_input = -150;        // dBm at the RF input in the last sweep: the safety check
+
+static freq_t tx_span(void) { return tx_f0 < 60000000 ? 200000 : 1000000; }
+
+static void tx_band_sweep(void)
+{
+  const ezband_t *b = &bands[tx_band];
+  tx_stage = 0;
+  set_sweep_frequency(ST_START, clamp_freq((freq_t)b->lo * 1000));
+  set_sweep_frequency(ST_STOP, clamp_freq((freq_t)b->hi * 1000));
+}
+
+static void tx_zoom(int k)
+{
+  tx_stage = k;
+  set_sweep_frequency(ST_CENTER, tx_f0 * k);
+  set_sweep_frequency(ST_SPAN, tx_span());
+  set_sweep_frequency(ST_CENTER, tx_f0 * k);
+}
+
+static void tx_apply(void)
+{
+  if (setting.mode != M_LOW)
+    set_mode(M_LOW);
+  set_average(TRACE_ACTUAL, AV_OFF);
+  set_external_gain(-(float)tx_att);
+  tx_n = 0;
+  tx_found = false;
+  tx_input = -150;
+  tx_band_sweep();
+  sweep_on();
+  ez_store();
+}
+
+static void tx_analyze(void)
+{
+  int n = sweep_points, best = 0;
+  if (n < 2) return;
+  for (int i = 1; i < n; i++)
+    if (actual_t[i] > actual_t[best]) best = i;
+  float top = actual_t[best];
+  tx_input = top - (float)tx_att;                 // what the tinySA itself gets
+  if (tx_stage == 0) {
+    tx_found = top - noise_floor() >= 20.0f;
+    if (!tx_found) return;                        // sweep the band again
+    tx_f0 = getFrequency(best);
+    tx_kmax = 1;
+    while (tx_kmax < TX_HARM && tx_f0 * (tx_kmax + 1) <= maxFreq) tx_kmax++;
+    tx_zoom(1);
+    return;
+  }
+  tx_cur[tx_stage - 1] = top;
+  if (tx_stage == 1) {
+    if (top - noise_floor() < 20.0f) { tx_found = false; tx_band_sweep(); return; }   // gone
+    tx_f0 = getFrequency(best);                   // finer than the band sweep
+  }
+  if (tx_stage < tx_kmax) { tx_zoom(tx_stage + 1); return; }
+  memcpy(tx_res, tx_cur, sizeof tx_res);
+  tx_n = tx_kmax;
+  tx_band_sweep();                                // next round: is it still there, same frequency?
+}
+
+static void model_tx(void)
+{
+  char b[48], *e;
+  const ezband_t *bd = &bands[tx_band];
+  float lim = tx_limits[tx_limit];
+  M.screen = EZ_SCR_TX;
+  M.title = "TRANSMITTER CHECK";
+  M.chip[0] = bd->name;
+  if (tx_att) {
+    e = cat_str(b, "EXT ATT ");
+    e = ez_fmt_uint(e, tx_att);
+    cat_str(e, " dB");
+    M.chip[1] = keep(b);
+  } else {
+    M.chip[1] = "NO EXT ATT";
+    M.chip_warn = 2;
+  }
+  M.keys[0] = "ATT"; M.keys[1] = "LIMIT"; M.keys[2] = "BAND"; M.keys[3] = "MENU";
+  M.big_label = "FUNDAMENTAL";
+  M.big_unit = "dBm";
+  M.limit = lim;
+  e = cat_str(b, "limit ");
+  e = ez_fmt_fixed(e, lim, 0);
+  cat_str(e, " dBc");
+  M.limit_label = keep(b);
+  // rows that do not need a measurement
+  e = ez_fmt_uint(b, tx_att);
+  cat_str(e, " dB");
+  M.rows[2] = (ez_item_t){"EXTERNAL ATTENUATOR  (JOG)", keep(b), 0, tx_att == 0};
+  if (tx_input > -149) {
+    e = ez_fmt_fixed(b, tx_input, 1);
+    cat_str(e, " dBm");
+    M.rows[3] = (ez_item_t){"AT THE RF INPUT", keep(b), tx_input <= -10.0f, tx_input > -10.0f};
+  } else M.rows[3] = (ez_item_t){"AT THE RF INPUT", "-", 0, 0};
+  M.rows[0] = (ez_item_t){"WORST", "-", 0, 0};
+  M.rows[1] = (ez_item_t){"MARGIN", "-", 0, 0};
+  M.n_rows = 4;
+  // safety first: the input level, whatever else is going on
+  if (tx_input > 0.0f)
+    M.banner = "DANGER: over 0 dBm at the RF input (max +6). Add attenuation now";
+  else if (tx_input > -10.0f)
+    M.banner = "Over -10 dBm at the input: the tinySA adds harmonics. Add attenuation";
+  if (!tx_n) {
+    M.verdict = tx_found ? "MEASURING" : "NO SIGNAL";
+    M.verdict_warn = !tx_found;
+    if (!tx_found) {
+      e = cat_str(b, "Key the transmitter on ");
+      e = cat_str(e, bd->name);
+      M.sub = keep(b);
+    } else {
+      e = cat_str(b, "Harmonic ");
+      e = ez_fmt_uint(e, tx_stage ? tx_stage : 1);
+      e = cat_str(e, " of ");
+      ez_fmt_uint(e, tx_kmax);
+      M.sub = keep(b);
+    }
+    return;
+  }
+  float p0 = tx_res[0];
+  ez_fmt_fixed(b, p0, 1);
+  M.big = keep(b);
+  e = fmt_power(b, p0);
+  e = cat_str(e, " at ");
+  ez_fmt_freq(e, tx_f0, 4);
+  M.sub = keep(b);
+  int worst = -1;
+  float wdbc = -200;
+  M.n_harm = tx_n - 1;
+  for (int k = 1; k < tx_n; k++) {
+    float dbc = tx_res[k] - p0;
+    M.harm[k - 1] = dbc;
+    if (dbc > wdbc) { wdbc = dbc; worst = k; }
+  }
+  bool clean = worst < 0 || wdbc <= lim;
+  M.verdict = clean ? "CLEAN" : "HARMONICS HIGH";
+  M.verdict_good = clean;
+  M.verdict_warn = !clean;
+  if (!tx_found) M.verdict = "NO SIGNAL NOW", M.verdict_good = 0, M.verdict_warn = 1;
+  // Over -10 dBm the tinySA makes harmonics of its own: no verdict from these numbers
+  if (tx_input > -10.0f) M.verdict = "INPUT TOO STRONG", M.verdict_good = 0, M.verdict_warn = 1;
+  if (worst > 0) {
+    e = ez_fmt_uint(b, worst + 1);
+    e = cat_str(e, "f  ");
+    e = ez_fmt_fixed(e, wdbc, 0);
+    cat_str(e, " dBc");
+    M.rows[0] = (ez_item_t){"WORST", keep(b), clean, !clean};
+    e = ez_fmt_fixed(b, lim - wdbc, 0);
+    cat_str(e, " dB");
+    M.rows[1] = (ez_item_t){"MARGIN", keep(b), clean, !clean};
+  }
+}
+
+static void tx_att_step(int dir)
+{
+  int a = tx_att + dir * 10;
+  if (a < 0 || a > TX_ATT_MAX) return;
+  tx_att = a;
+  tx_apply();
+}
+
+//------------------------------------------------------------------------------
 // Keypad
 //------------------------------------------------------------------------------
 static uint8_t kp_sel, kp_return;
@@ -1007,7 +1201,7 @@ static void model_keypad(void)
 // Lists: Settings, band groups, bands
 //------------------------------------------------------------------------------
 enum { LIST_SETTINGS, LIST_GROUPS, LIST_BANDS };
-static uint8_t list_kind, list_sel, list_group;
+static uint8_t list_kind, list_sel, list_group, list_owner = EZ_SCR_SCAN;
 
 enum { SET_THEME, SET_ULTRA, SET_TOUCH_CAL, SET_TOUCH_TEST, SET_DFU, SET_ABOUT, SET_COUNT };
 
@@ -1036,7 +1230,7 @@ static void model_list(void)
   }
   M.keys[2] = "OPEN";
   if (list_kind == LIST_GROUPS) {
-    M.title = "BAND SCAN: GROUP";
+    M.title = list_owner == EZ_SCR_TX ? "TRANSMITTER CHECK: GROUP" : "BAND SCAN: GROUP";
     for (unsigned i = 0; i < GROUP_COUNT; i++) {
       const ezgroup_t *g = &groups[i];
       char *e = cat_str(b, bands[g->first].name);
@@ -1046,7 +1240,7 @@ static void model_list(void)
     }
     return;
   }
-  M.title = "BAND SCAN: BAND";
+  M.title = list_owner == EZ_SCR_TX ? "TRANSMITTER CHECK: BAND" : "BAND SCAN: BAND";
   const ezgroup_t *g = &groups[list_group];
   for (int i = 0; i < g->count; i++) {
     const ezband_t *bd = &bands[g->first + i];
@@ -1072,7 +1266,7 @@ static const char *const menu_label[MENU_COUNT] = {
 static const char *const menu_note[MENU_COUNT] = {
   "How strong is a signal, and is it on the right frequency? Pick a frequency, read the level.",
   "Which signals are in a band? The strongest ones, in a list. Pick one to check it.",
-  "A transmitter's power and harmonics, through an attenuator. Coming in a later version.",
+  "A transmitter's power and its harmonics, through an attenuator. Clean or not, against a limit.",
   "A test signal from the OUT port. Coming in a later version.",
   "The response of a filter, from OUT through the filter to RF. Coming in a later version.",
   "Theme, Ultra mode, touch calibration, firmware update.",
@@ -1086,11 +1280,12 @@ static void model_menu(void)
   M.title = "MAIN MENU";
   for (int i = 0; i < MENU_COUNT; i++) {
     M.items[i].label = menu_label[i];
-    M.items[i].value = (i >= MENU_TX && i <= MENU_FILTER) ? "soon" : NULL;
+    M.items[i].value = (i >= MENU_GEN && i <= MENU_FILTER) ? "soon" : NULL;
   }
   ez_fmt_freq(b, sc_target, 3);
   M.items[MENU_SIGNAL].value = keep(b);
   M.items[MENU_SCAN].value = bands[bs_band].name;
+  M.items[MENU_TX].value = bands[tx_band].name;
   M.n_items = MENU_COUNT;
   M.sel = menu_sel;
   M.note = menu_note[menu_sel];
@@ -1113,6 +1308,7 @@ static void go(uint8_t screen)
   dfu_armed = 0;
   if (screen == EZ_SCR_SIGNAL) sc_apply();
   else if (screen == EZ_SCR_SCAN) bs_apply();
+  else if (screen == EZ_SCR_TX) tx_apply();
   else if (screen != EZ_SCR_KEYPAD) sweep_off();      // nothing to measure on the other screens yet
   ez_dirty = true;
 }
@@ -1121,6 +1317,7 @@ static void menu_open(int i)
 {
   if (i == MENU_SIGNAL) go(EZ_SCR_SIGNAL);
   else if (i == MENU_SCAN) go(EZ_SCR_SCAN);
+  else if (i == MENU_TX) go(EZ_SCR_TX);
   else if (i == MENU_SETTINGS) { go(EZ_SCR_LIST); list_open(LIST_SETTINGS, 0); }
   else { soon_title = i; go(EZ_SCR_SOON); }
 }
@@ -1157,8 +1354,9 @@ static void list_choose(int i)
     list_open(LIST_BANDS, 0);
     break;
   case LIST_BANDS:
-    bs_band = groups[list_group].first + i;
-    go(EZ_SCR_SCAN);
+    if (list_owner == EZ_SCR_TX) tx_band = groups[list_group].first + i;
+    else bs_band = groups[list_group].first + i;
+    go(list_owner);
     break;
   }
   ez_dirty = true;
@@ -1167,18 +1365,20 @@ static void list_choose(int i)
 static void list_back(void)
 {
   if (list_kind == LIST_BANDS) list_open(LIST_GROUPS, list_group);
-  else if (list_kind == LIST_GROUPS) go(EZ_SCR_SCAN);
+  else if (list_kind == LIST_GROUPS) go(list_owner);
   else go(EZ_SCR_MENU);
 }
 
-// The band list opens on the group and band in use
-static void bs_band_list(void)
+// The band list opens on the group and band in use; owner: the screen it chooses for
+static void band_list(uint8_t owner, uint8_t band)
 {
   unsigned g = 0;
-  while (g + 1 < GROUP_COUNT && bs_band >= groups[g + 1].first) g++;
+  while (g + 1 < GROUP_COUNT && band >= groups[g + 1].first) g++;
   list_group = g;
+  list_owner = owner;
   sweep_off();
-  list_open(LIST_BANDS, bs_band - groups[g].first);
+  no_external_gain();
+  list_open(LIST_BANDS, band - groups[g].first);
 }
 
 // Jog: up / down move, a press is the main action, a long press goes back
@@ -1194,6 +1394,7 @@ static void on_jog_move(int dir)
   }
   case EZ_SCR_SIGNAL: sc_step(dir); break;
   case EZ_SCR_SCAN:   if (bs_n) bs_sel = (bs_sel + bs_n + dir) % bs_n; break;
+  case EZ_SCR_TX:     tx_att_step(dir); break;
   case EZ_SCR_KEYPAD: kp_sel = (kp_sel + 16 + dir) % 16; break;
   }
   ez_dirty = true;
@@ -1206,6 +1407,7 @@ static void on_jog_press(void)
   case EZ_SCR_LIST:   list_choose(list_sel); break;
   case EZ_SCR_SIGNAL: sc_span = (sc_span + 1) % SC_SPANS; sc_apply(); break;
   case EZ_SCR_SCAN:   bs_check(); break;
+  case EZ_SCR_TX:     tx_apply(); break;          // start over
   case EZ_SCR_KEYPAD: kp_key(ez_kp_order[kp_sel]); break;
   case EZ_SCR_SOON:   go(EZ_SCR_MENU); break;
   }
@@ -1242,9 +1444,15 @@ static void on_key(int k)
     else if (k == 4) go(EZ_SCR_MENU);
     break;
   case EZ_SCR_SCAN:
-    if (k == 0) bs_band_list();
+    if (k == 0) band_list(EZ_SCR_SCAN, bs_band);
     else if (k == 1) { bs_hold = !bs_hold; bs_apply(); }
     else if (k == 2) bs_check();
+    else if (k == 3) go(EZ_SCR_MENU);
+    break;
+  case EZ_SCR_TX:
+    if (k == 0) { tx_att = tx_att >= TX_ATT_MAX ? 0 : tx_att + 10; tx_apply(); }
+    else if (k == 1) { tx_limit = (tx_limit + 1) % TX_LIMITS; ez_store(); }
+    else if (k == 2) band_list(EZ_SCR_TX, tx_band);
     else if (k == 3) go(EZ_SCR_MENU);
     break;
   case EZ_SCR_SOON:
@@ -1321,6 +1529,7 @@ static void ez_redraw(void)
   case EZ_SCR_LIST:   model_list(); break;
   case EZ_SCR_SIGNAL: model_signal(); break;
   case EZ_SCR_SCAN:   model_scan(); break;
+  case EZ_SCR_TX:     model_tx(); break;
   case EZ_SCR_KEYPAD: model_keypad(); break;
   default:            model_soon(); break;
   }
@@ -1357,6 +1566,7 @@ void ui_process(void)
   if (completed && (sweep_mode & SWEEP_ENABLE)) {
     if (ez_screen == EZ_SCR_SIGNAL) { sc_analyze(); ez_dirty = true; }
     else if (ez_screen == EZ_SCR_SCAN) { bs_analyze(); ez_dirty = true; }
+    else if (ez_screen == EZ_SCR_TX) { tx_analyze(); ez_dirty = true; }
   }
 #ifdef __UI_OFF__
   bool wake = false;

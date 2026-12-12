@@ -404,6 +404,7 @@ static void build_readout_chart(const ez_model_t *m, bool bars) {
     int x = b.x + ax + i * pitch + (pitch - bw) / 2;
     int top = b.y + (int)(-dbc / range * (b.h - 1));
     if (top < b.y) top = b.y;
+    if (top > b.y + b.h - 3) top = b.y + b.h - 3;   // below -80 dBc: a stub, still visible
     bool high = i && dbc > m->limit;
     dt_rect(x, top, bw, b.y + b.h - top, i == 0 ? T->accent : high ? T->warn : T->good);
     char *p = ez_fmt_uint(buf, i + 1); cat(p, "f");
