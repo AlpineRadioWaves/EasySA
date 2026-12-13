@@ -649,7 +649,7 @@ The self test does not change your settings or your calibration.
 EasySA keeps these over power off, in the same small memory the original
 firmware uses to remember its last settings:
 
-- the theme and the IARU region;
+- the theme, the IARU region and whether the greeting is on;
 - Signal Check: the target frequency and the span;
 - Band Scan: the band;
 - Transmitter Check: the band, the external attenuator and the limit;
@@ -746,7 +746,7 @@ waits for it. It also works with the original tinySA firmware.
 | **0.19** | The greeting types twice as fast |
 | 0.18 | A greeting at power on (Settings: Greeting at power on) |
 | 0.17 | SAVE BMP and SAVE CSV in the status bar: pictures and measurements to the SD card |
-| tool | EasySA Screen Capture: the tinySA screen live on the computer (section 16) |
+| (tool) | EasySA Screen Capture: the tinySA screen live on the computer (section 16) |
 | 0.16 | Band Scan: a tap on a power value explains it (7.59e-5 mW = 0.0000759 mW) |
 | 0.15 | Band Scan: the power always in mW (small values as 7.59e-5) |
 | 0.14 | Band Scan shows the power next to dBm; larger text under the verdict; long headings in the main menu on two lines |

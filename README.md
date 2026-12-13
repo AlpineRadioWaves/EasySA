@@ -28,7 +28,7 @@ GitHub) or as [PDF](doc/EasySA-User-Manual.pdf) to download and print.
 **Hardware:** the tinySA Ultra (tinySA4, STM32F303, 4" screen). Not for the
 tinySA Basic. Other tinySA4 models have not been tried.
 
-**Status:** 0.19. 0.18 was tested on a real tinySA Ultra; 0.19 types the greeting twice as fast. A hobby project: use it at your
+**Status:** 0.19, tested on a real tinySA Ultra. A hobby project: use it at your
 own risk, and keep a backup of your unit (see *Install*).
 
 ## The screens
@@ -72,14 +72,17 @@ own risk, and keep a backup of your unit (see *Install*).
   -40 dB width and shape factor for a band pass, the corner for a low or high
   pass, and the insertion loss. How deep it can see depends on how far the noise
   source is above the tinySA's noise floor.
-- **Settings**: theme (orange, blue, night, day, phosphor), Ultra mode (for the
-  bands above 800 MHz), the **self test** (the original firmware's 14 tests,
-  CAL to RF with the short cable, shown as a list with pass / fail and the
-  cause), touch calibration with five points, firmware update (DFU).
+- **Settings**: theme (orange, blue, night, day, phosphor), IARU region, Ultra
+  mode (for the bands above 800 MHz), the **self test** (the original firmware's
+  14 tests, CAL to RF with the short cable, shown as a list with pass / fail and
+  the cause), touch calibration with five points, the greeting at power on
+  (a nod to a 1983 film), firmware update (DFU).
+- **SAVE BMP / SAVE CSV** in the status bar: the screen as a picture, the
+  measurement as a table, on the microSD card.
 
 Kept over power off (battery backed registers, the flash with your calibration
-is not touched): theme, the frequencies and bands of every screen, attenuator,
-limit and the generator's settings.
+is not touched): theme, IARU region, greeting on/off, the frequencies and bands
+of every screen, attenuator, limit and the generator's settings.
 
 **Controls:** the jog moves (frequency, list, value), a short press does the
 main thing of the screen, a long press goes back to the main menu. The keys
