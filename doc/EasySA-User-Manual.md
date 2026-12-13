@@ -1,6 +1,6 @@
 # EasySA User Manual
 
-**Task screens for the tinySA Ultra. Version 0.7. By OE4JHW.**
+**Task screens for the tinySA Ultra. Version 0.8. By OE4JHW.**
 
 EasySA replaces the menus of the tinySA Ultra with five task screens. Each one
 answers one question with a big number and a verdict: how strong is this signal,
@@ -58,7 +58,7 @@ firmware (see [section 15](#15-going-back-to-the-original-firmware)).
 
 ## 2. Installing EasySA
 
-You need the firmware file `EasySA-0.7-tinySA-Ultra.bin` from the
+You need the firmware file `EasySA-0.8-tinySA-Ultra.bin` from the
 [Releases](https://github.com/AlpineRadioWaves/EasySA/releases) page and the
 program **dfu-util**:
 
@@ -90,7 +90,7 @@ Keep `tinysa-backup.bin` somewhere safe.
 **Step 3: flash EasySA.**
 
 ```
-dfu-util -d 0483:df11 -a 0 -s 0x08000000:leave -D EasySA-0.7-tinySA-Ultra.bin
+dfu-util -d 0483:df11 -a 0 -s 0x08000000:leave -D EasySA-0.8-tinySA-Ultra.bin
 ```
 
 The tinySA restarts with the EasySA main menu. Your calibration is kept.
@@ -329,8 +329,9 @@ over by itself. Changing the attenuator or the band also clears them.
 ![Harmonics](manual/07c-harmonics.png)
 
 A tap on the bars, or a press of the jog, opens every harmonic on the whole
-screen: its **frequency**, its **level** in dBm, its **dBc** and a long bar, with
-the limit as a dashed red line. Under the list: the verdict, the worst harmonic
+screen: its **frequency**, its **level** (the fundamental 1H in **dBm**, the
+harmonics 2H to 6H in **dBc**, that is below the fundamental) and a long bar,
+with the limit as a dashed red line. Under the list: the verdict, the worst harmonic
 and the margin. The measurement goes on and the view updates. A tap on the list,
 **BACK** or a long press returns; **RESET** clears the values.
 
@@ -477,12 +478,18 @@ The reference is dropped when you leave the Filter Test.
 | **Theme** | Next colour theme: ORANGE, BLUE, NIGHT (red, for the dark), DAY (white, for sunlight), PHOSPHOR (green) |
 | **Ultra mode (above 800 MHz)** | Switches Ultra mode on or off. Needed above 800 MHz (900 MHz on some hardware versions). Saved in the tinySA. |
 | **Self test** | Opens the [self test](#12-self-test). On the right: the result of the last run. |
-| **Touch calibration** | Touch the two marks (upper left, lower right). Saved in the tinySA. |
-| **Touch test** | Draw on the screen to check the touch; press the jog to finish. |
+| **Touch calibration** | Touch the five crosses one after the other: the four corners, then the middle. Saved in the tinySA (see below). |
 | **Firmware update (DFU)** | Press once: *press again* appears. Press again: the tinySA goes into update mode for a new firmware. |
-| **EasySA 0.7** | The version, and on the right the exact build. |
+| **EasySA 0.8** | The version, and on the right the exact build. |
 
 **BACK** or a long press returns to the main menu.
+
+**About the touch calibration.** Touch each cross with a stylus or a fingernail,
+as exactly as you can, and let go: the point counts when you lift. From the five
+points EasySA works out the best fit and shows the largest error left, in
+pixels. If one touch landed more than 12 pixels away from its cross, nothing is
+saved and the old calibration stays: just run it again. The result is stored in
+the same form as the original firmware's, so it also works there.
 
 **About Ultra mode.** Ultra mode extends the tinySA beyond 800 MHz. The higher
 you go, the less sensitive and accurate it becomes. The tinySA wiki describes
@@ -546,7 +553,7 @@ saved in the tinySA's flash instead, together with its calibration.
 
 | What you see | What to do |
 |---|---|
-| Touches land in the wrong place | Settings → Touch calibration. If the touch is too far off to get there, use the jog. |
+| Touches land in the wrong place | Settings → Touch calibration (five crosses). If the touch is too far off to get there, use the jog. |
 | Band Scan: *This band is above 800 MHz* | Settings → Ultra mode ON. |
 | Signal Check: *NO SIGNAL* | Nothing 6 dB above the noise in the span: check the frequency, widen the span, check the antenna. |
 | Transmitter Check: *NO SIGNAL* | Is the transmitter keyed, on the selected band? Is the attenuator connected? |

@@ -28,7 +28,7 @@ GitHub) or as [PDF](doc/EasySA-User-Manual.pdf) to download and print.
 **Hardware:** the tinySA Ultra (tinySA4, STM32F303, 4" screen). Not for the
 tinySA Basic. Other tinySA4 models have not been tried.
 
-**Status:** 0.7. Up to 0.6 tested on a real tinySA Ultra; the Transmitter Check changes of 0.7 not yet. A hobby project: use it at your
+**Status:** 0.8. Versions up to 0.6 confirmed on a real tinySA Ultra; 0.7 and 0.8 not yet. A hobby project: use it at your
 own risk, and keep a backup of your unit (see *Install*).
 
 ## The screens
@@ -51,7 +51,8 @@ own risk, and keep a backup of your unit (see *Install*).
   shows the level at the tinySA's own input: over -10 dBm it says INPUT TOO
   STRONG (the tinySA would add harmonics of its own), over 0 dBm it warns in red.
   The values stay when you release the PTT (HELD) until RESET; a tap on the bars
-  opens every harmonic with its frequency, level and dBc on the whole screen.
+  opens every harmonic with its frequency on the whole screen (1H in dBm, 2H to
+  6H in dBc).
   **Always put enough attenuation before the RF input first** (about 50 to 60 dB
   for 10 W, 60 to 70 dB for 100 W): the absolute maximum of the tinySA Ultra is
   +6 dBm.
@@ -68,7 +69,7 @@ own risk, and keep a backup of your unit (see *Install*).
 - **Settings**: theme (orange, blue, night, day, phosphor), Ultra mode (for the
   bands above 800 MHz), the **self test** (the original firmware's 14 tests,
   CAL to RF with the short cable, shown as a list with pass / fail and the
-  cause), touch calibration and test, firmware update (DFU).
+  cause), touch calibration with five points, firmware update (DFU).
 
 Kept over power off (battery backed registers, the flash with your calibration
 is not touched): theme, the frequencies and bands of every screen, attenuator,
@@ -122,6 +123,7 @@ Needs `arm-none-eabi-gcc` (tested with 13.2).
 | File | What it does |
 |---|---|
 | `ez/ez_ui.c` | EasySA in place of `ui.c`: jog and touch (from `ui.c`), the screens' logic and measurements, settings kept in the backup registers |
+| `ez/ez_touchcal.c` | Touch calibration from five points: a least squares line per axis, stored in the firmware's own form (tests: `tools/sim/ez_touchcal_test.c`) |
 | `ez/ez_screens.c` | Draws each screen from a plain data model (`ez_model_t`), themes |
 | `ez/dt_gfx.c` | Display list rendered in strips, anti-aliased text (from DipStick, landscape added) |
 | `ez/dt_fonts.c` | Font bitmaps (from DipStick, see `ez/FONTS-LICENSE.md`) |

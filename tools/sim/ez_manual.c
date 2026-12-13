@@ -1,6 +1,6 @@
 /*
  * Screenshots for the user manual (doc/manual/): every EasySA screen, filled the way
- * the firmware (ez_ui.c, EasySA 0.6) fills it, with made-up measurements.
+ * the firmware (ez_ui.c, EasySA 0.8) fills it, with made-up measurements.
  *
  *   cd tools/sim
  *   gcc -m32 -O1 -DDT_LANDSCAPE -DDT_MAX_PRIMS=125 -DDT_MAX_POINTS=560 -I../../ez -o ez_manual \
@@ -239,11 +239,10 @@ int main(void) {
   m.items[0] = (ez_item_t){"Theme", "ORANGE"};
   m.items[1] = (ez_item_t){"Ultra mode (above 800 MHz)", "ON", 1, 0};
   m.items[2] = (ez_item_t){"Self test", "pass", 1, 0};
-  m.items[3] = (ez_item_t){"Touch calibration", NULL};
-  m.items[4] = (ez_item_t){"Touch test", NULL};
-  m.items[5] = (ez_item_t){"Firmware update (DFU)", NULL};
-  m.items[6] = (ez_item_t){"EasySA 0.7", "EasySA4_85c9d64"};
-  m.n_items = 7; m.sel = 0;
+  m.items[3] = (ez_item_t){"Touch calibration", "5 points"};
+  m.items[4] = (ez_item_t){"Firmware update (DFU)", NULL};
+  m.items[5] = (ez_item_t){"EasySA 0.8", "EasySA4_564371d"};
+  m.n_items = 6; m.sel = 0;
   list_keys(&m, "CHANGE");
   shot(&m, "12-settings");
 
