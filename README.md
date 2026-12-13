@@ -28,7 +28,7 @@ GitHub) or as [PDF](doc/EasySA-User-Manual.pdf) to download and print.
 **Hardware:** the tinySA Ultra (tinySA4, STM32F303, 4" screen). Not for the
 tinySA Basic. Other tinySA4 models have not been tried.
 
-**Status:** 0.6, tested on a real tinySA Ultra. A hobby project: use it at your
+**Status:** 0.7. Up to 0.6 tested on a real tinySA Ultra; the Transmitter Check changes of 0.7 not yet. A hobby project: use it at your
 own risk, and keep a backup of your unit (see *Install*).
 
 ## The screens
@@ -45,11 +45,13 @@ own risk, and keep a backup of your unit (see *Install*).
   PMR446, ISM 433, SRD 868, LTE 800, GSM 900, DAB+, WiFi 2.4. HOLD keeps the
   peaks, for signals that come and go. CHECK opens Signal Check on the selected
   signal.
-- **Transmitter Check**: a transmitter's power and its harmonics 2f to 6f in dBc,
+- **Transmitter Check**: a transmitter's power and its harmonics 2H to 6H in dBc,
   against a limit you choose (-40 to -70 dBc), through an external attenuator
   (0 to 70 dB, set with the jog; the reading is corrected for it). It always
   shows the level at the tinySA's own input: over -10 dBm it says INPUT TOO
   STRONG (the tinySA would add harmonics of its own), over 0 dBm it warns in red.
+  The values stay when you release the PTT (HELD) until RESET; a tap on the bars
+  opens every harmonic with its frequency, level and dBc on the whole screen.
   **Always put enough attenuation before the RF input first** (about 50 to 60 dB
   for 10 W, 60 to 70 dB for 100 W): the absolute maximum of the tinySA Ultra is
   +6 dBm.

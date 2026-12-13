@@ -1,6 +1,6 @@
 # EasySA User Manual
 
-**Task screens for the tinySA Ultra. Version 0.6. By OE4JHW.**
+**Task screens for the tinySA Ultra. Version 0.7. By OE4JHW.**
 
 EasySA replaces the menus of the tinySA Ultra with five task screens. Each one
 answers one question with a big number and a verdict: how strong is this signal,
@@ -58,7 +58,7 @@ firmware (see [section 15](#15-going-back-to-the-original-firmware)).
 
 ## 2. Installing EasySA
 
-You need the firmware file `EasySA-0.6-tinySA-Ultra.bin` from the
+You need the firmware file `EasySA-0.7-tinySA-Ultra.bin` from the
 [Releases](https://github.com/AlpineRadioWaves/EasySA/releases) page and the
 program **dfu-util**:
 
@@ -90,7 +90,7 @@ Keep `tinysa-backup.bin` somewhere safe.
 **Step 3: flash EasySA.**
 
 ```
-dfu-util -d 0483:df11 -a 0 -s 0x08000000:leave -D EasySA-0.6-tinySA-Ultra.bin
+dfu-util -d 0483:df11 -a 0 -s 0x08000000:leave -D EasySA-0.7-tinySA-Ultra.bin
 ```
 
 The tinySA restarts with the EasySA main menu. Your calibration is kept.
@@ -173,7 +173,7 @@ Signal Check sweeps a small span around a **target** frequency and shows the
 
 **Controls**
 
-| | |
+| Control | What it does |
 |---|---|
 | Jog up / down, ◀ / ▶ | Move the target by a tenth of the span |
 | Jog press, **SPAN** | Next span: 50 kHz, 200 kHz, 1 MHz, 5 MHz, 20 MHz |
@@ -230,7 +230,7 @@ counts if it is at least 10 dB above the noise.
 
 **Controls**
 
-| | |
+| Control | What it does |
 |---|---|
 | Jog up / down | Select a signal |
 | Jog press, **CHECK**, or tap the selected row | Open [Signal Check](#5-signal-check) on that signal |
@@ -289,10 +289,15 @@ instead of measuring.
 5. Key the transmitter.
 
 **How it measures.** EasySA sweeps the band and finds the strongest signal: the
-fundamental. It then measures the fundamental and each harmonic (2f, 3f, ... up
-to 6f) with a narrow sweep of its own, and starts again. Harmonics above the
-frequency limit of the tinySA are left out (without Ultra mode: above 800 or
-900 MHz, depending on the hardware).
+fundamental, **1H**. It then measures 1H and each harmonic (**2H**, **3H**, ... up
+to **6H**) with a narrow sweep of its own, and starts again. Each value is shown
+as soon as it is measured. Harmonics above the frequency limit of the tinySA are
+left out (without Ultra mode: above 800 or 900 MHz, depending on the hardware).
+
+**Held values.** When you release the PTT, the values stay on the screen and the
+status bar shows **HELD**. Key again and they are measured afresh. **RESET**
+clears them. If the transmitter comes back on another frequency, EasySA starts
+over by itself. Changing the attenuator or the band also clears them.
 
 **What you see**
 
@@ -305,18 +310,33 @@ frequency limit of the tinySA are left out (without Ultra mode: above 800 or
   | CLEAN | Every harmonic is at or below the limit |
   | HARMONICS HIGH | At least one harmonic is above the limit |
   | INPUT TOO STRONG | More than -10 dBm reaches the tinySA: no verdict, see below |
-  | MEASURING | The first round is still running |
-  | NO SIGNAL | No signal 20 dB above the noise in the band |
-  | NO SIGNAL NOW | The transmitter stopped; the last round is still shown |
+  | MEASURING | Not every harmonic is measured yet: keep transmitting |
+  | INCOMPLETE | The PTT was released before every harmonic was measured: key longer |
+  | NO SIGNAL | Nothing yet: no signal 20 dB above the noise in the band |
 
-- **The bars**: the fundamental (0 dBc) and each harmonic in dBc, with the limit
-  as a dashed line. Green bars are below the limit, red ones above.
+- **The bars**: the fundamental 1H (0 dBc) and each harmonic 2H to 6H in dBc,
+  with the limit as a dashed line. Green bars are below the limit, red ones
+  above. **Tap the bars** (or press the jog) for the big harmonics view.
 - **WORST**: the highest harmonic. **MARGIN**: how far it is below the limit.
 - **EXTERNAL ATTENUATOR**: the value you set.
 - **AT THE RF INPUT**: what really reaches the tinySA, whatever the attenuator
-  setting.
+  setting, while the shown fundamental was measured.
+
+![Held values](manual/07b-transmitter-check-held.png)
+
+**The harmonics view**
+
+![Harmonics](manual/07c-harmonics.png)
+
+A tap on the bars, or a press of the jog, opens every harmonic on the whole
+screen: its **frequency**, its **level** in dBm, its **dBc** and a long bar, with
+the limit as a dashed red line. Under the list: the verdict, the worst harmonic
+and the margin. The measurement goes on and the view updates. A tap on the list,
+**BACK** or a long press returns; **RESET** clears the values.
 
 **Too much at the input**
+
+The warnings below follow every sweep, held values or not.
 
 ![Input too strong](manual/08-transmitter-check-too-strong.png)
 
@@ -330,13 +350,14 @@ Above that it makes harmonics of its own, and the numbers would be wrong:
 
 **Controls**
 
-| | |
+| Control | What it does |
 |---|---|
 | Jog up / down | External attenuator ±10 dB |
 | **ATT** | External attenuator +10 dB (after 70: back to 0) |
 | **LIMIT** | Next limit |
-| Jog press | Start the measurement again |
 | **BAND** | Choose the band |
+| **RESET** | Clear the measured values and start again |
+| Jog press, tap on the bars | The harmonics view |
 | **MENU**, long press | Main menu |
 
 The external attenuator only counts in Transmitter Check. The other screens
@@ -363,7 +384,7 @@ The generator sends a signal of the frequency and level you set from the
 
 **Controls**
 
-| | |
+| Control | What it does |
 |---|---|
 | Jog press, **FIELD**, or tap a field | Next field |
 | **STEP** | Next jog step for the frequency |
@@ -425,7 +446,7 @@ filter's response.
 
 **Controls**
 
-| | |
+| Control | What it does |
 |---|---|
 | **START** / **STOP** | Set the range (a new range needs a new reference) |
 | **REFERENCE** | Measure the reference again |
@@ -459,7 +480,7 @@ The reference is dropped when you leave the Filter Test.
 | **Touch calibration** | Touch the two marks (upper left, lower right). Saved in the tinySA. |
 | **Touch test** | Draw on the screen to check the touch; press the jog to finish. |
 | **Firmware update (DFU)** | Press once: *press again* appears. Press again: the tinySA goes into update mode for a new firmware. |
-| **EasySA 0.6** | The version, and on the right the exact build. |
+| **EasySA 0.7** | The version, and on the right the exact build. |
 
 **BACK** or a long press returns to the main menu.
 

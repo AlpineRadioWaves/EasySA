@@ -152,23 +152,42 @@ int main(void) {
   // Transmitter Check: clean
   base(&m, EZ_SCR_TX, "TRANSMITTER CHECK");
   m.chip[0] = "20 m"; m.chip[1] = "EXT ATT 40 dB";
-  m.big_label = "FUNDAMENTAL"; m.big = "27.0"; m.big_unit = "dBm";
+  m.big_label = "FUNDAMENTAL  (1H)"; m.big = "27.0"; m.big_unit = "dBm";
   m.verdict = "CLEAN"; m.verdict_good = 1; m.sub = "0.50 W at 14.2003 MHz";
   m.harm[0] = -52; m.harm[1] = -61; m.harm[2] = -67; m.harm[3] = -74; m.harm[4] = -78; m.n_harm = 5;
   m.limit = -43; m.limit_label = "limit -43 dBc";
-  m.rows[0] = (ez_item_t){"WORST", "2f  -52 dBc", 1, 0};
+  m.rows[0] = (ez_item_t){"WORST", "2H  -52 dBc", 1, 0};
   m.rows[1] = (ez_item_t){"MARGIN", "9 dB", 1, 0};
   m.rows[2] = (ez_item_t){"EXTERNAL ATTENUATOR  (JOG)", "40 dB"};
   m.rows[3] = (ez_item_t){"AT THE RF INPUT", "-13.0 dBm", 1, 0};
   m.n_rows = 4;
-  m.keys[0] = "ATT"; m.keys[1] = "LIMIT"; m.keys[2] = "BAND"; m.keys[3] = "MENU";
+  m.keys[0] = "ATT"; m.keys[1] = "LIMIT"; m.keys[2] = "BAND"; m.keys[3] = "RESET"; m.keys[4] = "MENU";
   shot(&m, "07-transmitter-check");
+
+  // The same, PTT released: held
+  m.chip[2] = "HELD";
+  shot(&m, "07b-transmitter-check-held");
+
+  // Full screen harmonics
+  {
+    ez_model_t d = m;
+    d.screen = EZ_SCR_TXDETAIL; d.title = "HARMONICS";
+    memset(d.keys, 0, sizeof d.keys);
+    d.keys[0] = "RESET"; d.keys[1] = "BACK"; d.main_key = 1;
+    float lv[] = {27.0f, -25.0f, -34.0f, -40.0f, -47.0f, -51.0f};
+    ez_freq_t f0 = 14200300;
+    d.hn = 6;
+    for (int k = 0; k < 6; k++) { d.hval[k] = 1; d.hf[k] = f0 * (k + 1); d.hdbm[k] = lv[k]; }
+    d.sub = "worst 2H  -52 dBc,  margin 9 dB";
+    shot(&d, "07c-harmonics");
+  }
+  m.chip[2] = NULL;
 
   // Transmitter Check: too much at the input
   m.big = "33.5"; m.sub = "2.24 W at 14.2003 MHz";
   m.verdict = "INPUT TOO STRONG"; m.verdict_good = 0; m.verdict_warn = 1;
   m.harm[0] = -45; m.harm[1] = -55;
-  m.rows[0] = (ez_item_t){"WORST", "2f  -45 dBc", 1, 0};
+  m.rows[0] = (ez_item_t){"WORST", "2H  -45 dBc", 1, 0};
   m.rows[1] = (ez_item_t){"MARGIN", "2 dB", 1, 0};
   m.rows[3] = (ez_item_t){"AT THE RF INPUT", "-6.5 dBm", 0, 1};
   m.banner = "Over -10 dBm at the input: the tinySA adds harmonics. Add attenuation";
@@ -223,7 +242,7 @@ int main(void) {
   m.items[3] = (ez_item_t){"Touch calibration", NULL};
   m.items[4] = (ez_item_t){"Touch test", NULL};
   m.items[5] = (ez_item_t){"Firmware update (DFU)", NULL};
-  m.items[6] = (ez_item_t){"EasySA 0.6", "EasySA4_c4e4b90"};
+  m.items[6] = (ez_item_t){"EasySA 0.7", "EasySA4_85c9d64"};
   m.n_items = 7; m.sel = 0;
   list_keys(&m, "CHANGE");
   shot(&m, "12-settings");
