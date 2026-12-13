@@ -325,7 +325,6 @@ ULIBS = -lm
 
 RULESPATH = $(CHIBIOS)/os/common/startup/ARMCMx/compilers/GCC
 include $(RULESPATH)/rules.mk
-
 #include $(CHIBIOS)/memory.mk
 
 $(OBJS): $(VERSION_FILE)

@@ -28,7 +28,7 @@ GitHub) or as [PDF](doc/EasySA-User-Manual.pdf) to download and print.
 **Hardware:** the tinySA Ultra (tinySA4, STM32F303, 4" screen). Not for the
 tinySA Basic. Other tinySA4 models have not been tried.
 
-**Status:** 0.8.1. Versions up to 0.6 confirmed on a real tinySA Ultra; 0.7 and 0.8.1 not yet. A hobby project: use it at your
+**Status:** 0.8. Versions up to 0.6 confirmed on a real tinySA Ultra; 0.7 and 0.8 not yet. A hobby project: use it at your
 own risk, and keep a backup of your unit (see *Install*).
 
 ## The screens
@@ -100,10 +100,9 @@ does not do, flash the original firmware again: your calibration stays.
    dfu-util -d 0483:df11 -a 0 -s 0x08000000:leave -D EasySA-x.y-tinySA-Ultra.bin
    ```
 
-**Use dfu-util, not STM32CubeProgrammer.** STM32CubeProgrammer refuses files
-bigger than the flash size the chip *reports* ("Error: Operation exceeds memory
-limits"), and some of these chips report less than they have. dfu-util has no
-such limit.
+**STM32CubeProgrammer** works too: version 2.20.0 flashes EasySA over USB (DFU),
+address `0x08000000`; version 2.24.0 refuses it with "Error: Operation exceeds
+memory limits". Then use 2.20.0 or dfu-util.
 
 To go back, flash your backup or the original firmware the same way.
 

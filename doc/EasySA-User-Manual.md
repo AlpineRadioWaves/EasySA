@@ -1,6 +1,6 @@
 # EasySA User Manual
 
-**Task screens for the tinySA Ultra. Version 0.8.1. By OE4JHW.**
+**Task screens for the tinySA Ultra. Version 0.8. By OE4JHW.**
 
 EasySA replaces the menus of the tinySA Ultra with five task screens. Each one
 answers one question with a big number and a verdict: how strong is this signal,
@@ -58,7 +58,7 @@ firmware (see [section 15](#15-going-back-to-the-original-firmware)).
 
 ## 2. Installing EasySA
 
-You need the firmware file `EasySA-0.8.1-tinySA-Ultra.bin` from the
+You need the firmware file `EasySA-0.8-tinySA-Ultra.bin` from the
 [Releases](https://github.com/AlpineRadioWaves/EasySA/releases) page and the
 program **dfu-util**:
 
@@ -70,10 +70,10 @@ program **dfu-util**:
 
 Use a USB cable that carries data, not a charge-only cable.
 
-**Use dfu-util, not STM32CubeProgrammer.** STM32CubeProgrammer refuses any file
-bigger than the flash size the chip *reports*, with *Error: Operation exceeds
-memory limits*, and some of these chips report less flash than they have.
-dfu-util has no such limit.
+**STM32CubeProgrammer** works too: version **2.20.0** flashes EasySA over USB
+(DFU), start address `0x08000000`. Version 2.24.0 refuses it with *Error:
+Operation exceeds memory limits*. If you get that message, go back to 2.20.0 or
+use dfu-util.
 
 **Step 1: update mode.** Put the tinySA in update (DFU) mode in one of these ways:
 
@@ -95,7 +95,7 @@ Keep `tinysa-backup.bin` somewhere safe.
 **Step 3: flash EasySA.**
 
 ```
-dfu-util -d 0483:df11 -a 0 -s 0x08000000:leave -D EasySA-0.8.1-tinySA-Ultra.bin
+dfu-util -d 0483:df11 -a 0 -s 0x08000000:leave -D EasySA-0.8-tinySA-Ultra.bin
 ```
 
 The tinySA restarts with the EasySA main menu. Your calibration is kept.
@@ -485,7 +485,7 @@ The reference is dropped when you leave the Filter Test.
 | **Self test** | Opens the [self test](#12-self-test). On the right: the result of the last run. |
 | **Touch calibration** | Touch the five crosses one after the other: the four corners, then the middle. Saved in the tinySA (see below). |
 | **Firmware update (DFU)** | Press once: *press again* appears. Press again: the tinySA goes into update mode for a new firmware. |
-| **EasySA 0.8.1** | The version, and on the right the exact build. |
+| **EasySA 0.8** | The version, and on the right the exact build. |
 
 **BACK** or a long press returns to the main menu.
 
@@ -567,7 +567,7 @@ saved in the tinySA's flash instead, together with its calibration.
 | Filter Test: *FLAT* | No edge in the range: widen START / STOP, or check the filter is connected. |
 | Self test: *Cable connected?* | Connect CAL to RF with the short cable. |
 | *EasySA: stack overflow while drawing a screen* | A bug in EasySA. Switch the tinySA off and on, and please report it (see below). |
-| STM32CubeProgrammer: *Operation exceeds memory limits* | Flash with dfu-util instead (section 2). |
+| STM32CubeProgrammer: *Operation exceeds memory limits* | Use STM32CubeProgrammer 2.20.0, or dfu-util (section 2). |
 | The tinySA does not start, or the screen stays dark | Hold the jog in while switching on: update mode. Flash EasySA or your backup again. |
 
 **Reporting a problem.** Please open an issue on
