@@ -17,7 +17,7 @@
 #include "ez_screens.h"
 
 #ifndef EZ_DOC_VERSION
-#define EZ_DOC_VERSION "0.17"
+#define EZ_DOC_VERSION "0.18"
 #endif
 #ifndef EZ_DOC_HASH
 #define EZ_DOC_HASH "0000000"
@@ -38,8 +38,7 @@ static void flush(int y, int h, const uint16_t *buf) {
     }
 }
 
-static void shot(const ez_model_t *m, const char *name) {
-  ez_build(m);
+static void shot_built(const char *name) {
   dt_gfx_render(0, DT_H, band, sizeof band / 2, flush);
   if (dt_gfx_overflow()) printf("WARNING: %s overflowed the display list\n", name);
   char path[128];
@@ -50,6 +49,11 @@ static void shot(const ez_model_t *m, const char *name) {
   fwrite(fb, 1, sizeof fb, f);
   fclose(f);
   printf("%-28s %3d prims\n", name, dt_gfx_prim_count());
+}
+
+static void shot(const ez_model_t *m, const char *name) {
+  ez_build(m);
+  shot_built(name);
 }
 
 static float trace_buf[450];
@@ -96,6 +100,9 @@ int main(void) {
   srand(7);
 
   // Main menu
+  // the greeting at power on (a frame of its own, not a model)
+  ez_build_greeting(0, "GREETINGS PROFESSOR FALKEN.", 27, "SHALL WE PLAY A GAME?", 21, 1);
+  shot_built("00-greeting");
   base(&m, EZ_SCR_MENU, "MAIN MENU");
   const char *menu[][2] = {{"Signal Check", "433.920 MHz"}, {"Band Scan", "2 m"}, {"Transmitter Check", "20 m"},
                            {"Signal Generator", "off"}, {"Filter Test", "1 MHz - 30 MHz"}, {"Settings", NULL}};
@@ -320,9 +327,10 @@ int main(void) {
   m.items[2] = (ez_item_t){"Ultra mode (above 800 MHz)", "ON", 1, 0};
   m.items[3] = (ez_item_t){"Self test", "pass", 1, 0};
   m.items[4] = (ez_item_t){"Touch calibration", "5 points"};
-  m.items[5] = (ez_item_t){"Firmware update (DFU)", NULL};
-  m.items[6] = (ez_item_t){"EasySA " EZ_DOC_VERSION, "EasySA4_" EZ_DOC_HASH};
-  m.n_items = 7; m.sel = 1;
+  m.items[5] = (ez_item_t){"Greeting at power on", "ON"};
+  m.items[6] = (ez_item_t){"Firmware update (DFU)", NULL};
+  m.items[7] = (ez_item_t){"EasySA " EZ_DOC_VERSION, "EasySA4_" EZ_DOC_HASH};
+  m.n_items = 8; m.sel = 1;
   list_keys(&m, "CHANGE");
   shot(&m, "12-settings");
 

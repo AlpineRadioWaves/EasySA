@@ -144,6 +144,8 @@ extern const uint8_t ez_kp_order[16];         // key at grid position (row by ro
 int  ez_keypad_at(int x, int y);              // grid position under a touch, -1 none
 
 void ez_build(const ez_model_t *m);           // fill the display list for this screen
+// the greeting at power on: the first n0 / n1 letters of two lines, a cursor on line cur (-1 none)
+void ez_build_greeting(int theme, const char *l0, int n0, const char *l1, int n1, int cur);
 int  ez_key_at(const ez_model_t *m, int x);   // soft key under a touch at x, -1 none
 enum { EZ_SAVE_BMP, EZ_SAVE_CSV };
 int  ez_status_key_at(int x);                  // status bar key at x (last screen built), -1 none

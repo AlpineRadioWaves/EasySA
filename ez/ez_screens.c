@@ -786,6 +786,27 @@ static void build_info(const ez_model_t *m) {
   if (m->info2) wrap(x, y, DT_W - 2 * x, &dt_font_body, T->para, m->info2, 19);
 }
 
+// The greeting at power on: two lines in a box, the first n0 / n1 letters, a cursor
+// after the text of line cur (-1: none)
+void ez_build_greeting(int theme, const char *l0, int n0, const char *l1, int n1, int cur) {
+  T = &ez_themes[theme < EZ_THEME_COUNT ? theme : 0];
+  dt_gfx_begin(T->bg);
+  int w = 420, h = 120, x = (DT_W - w) / 2, y = (DT_H - h) / 2;
+  dt_rect(x, y, w, h, T->panel);
+  dt_frame(x, y, w, h, 2, T->accent);
+  const char *l[2] = {l0, l1};
+  int n[2] = {n0, n1};
+  char b[48];
+  for (int i = 0; i < 2; i++) {
+    int k = n[i] < (int)sizeof b - 1 ? n[i] : (int)sizeof b - 1;
+    memcpy(b, l[i], k);
+    b[k] = 0;
+    int ty = y + 26 + i * 40;
+    if (k) dt_text(x + 24, ty, &dt_font_big, T->accent_text, DT_LEFT, dt_strdup(b));
+    if (cur == i) dt_rect(x + 24 + (k ? dt_text_width(&dt_font_big, b) + 3 : 0), ty + 2, 12, 20, T->accent);
+  }
+}
+
 void ez_build(const ez_model_t *m) {
   T = &ez_themes[m->theme < EZ_THEME_COUNT ? m->theme : 0];
   dt_gfx_begin(T->bg);

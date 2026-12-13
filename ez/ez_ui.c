@@ -20,7 +20,7 @@
 #pragma GCC push_options
 #pragma GCC optimize ("Os")
 
-#define EZ_VERSION "0.17"
+#define EZ_VERSION "0.18"
 
 //==============================================================================
 // What the rest of the firmware expects from ui.c
@@ -732,6 +732,7 @@ static const ezband_t bands[] = {
 static const char *const group_name[GROUP_COUNT] = {"Amateur HF", "Amateur VHF / UHF", "Radio and devices"};
 
 static uint8_t ez_region;            // 0, 1, 2: IARU Region 1, 2, 3
+static uint8_t ez_greet_off;         // 1: no greeting at power on
 static const char *const region_name[3] = {"1 Europe, Africa", "2 Americas", "3 Asia, Pacific"};
 
 static bool band_ok(int b)       { return b >= 0 && b < (int)BAND_COUNT && (bands[b].regions >> ez_region) & 1; }
@@ -875,7 +876,7 @@ static void ez_store(void)
 {
   EZ_BKP[13] = (uint32_t)sc_target;
   EZ_BKP[14] = (uint32_t)(sc_target >> 32);
-  EZ_BKP[15] = (EZ_MAGIC << 24) | ((uint32_t)bs_band << 16) | ((uint32_t)sc_span << 8) | (ez_region << 4) | ez_theme;
+  EZ_BKP[15] = (EZ_MAGIC << 24) | ((uint32_t)bs_band << 16) | ((uint32_t)sc_span << 8) | ((uint32_t)ez_greet_off << 7) | (ez_region << 4) | ez_theme;
   EZ_BKP[12] = (EZ_MAGIC << 24) | ((uint32_t)tx_band << 16) | ((uint32_t)tx_limit << 8) | tx_att;
   EZ_BKP[10] = (uint32_t)gen_freq;
   EZ_BKP[11] = (uint32_t)(gen_freq >> 32);
@@ -889,7 +890,8 @@ static void ez_recall(void)
   uint32_t f = EZ_BKP[15];
   if ((f >> 24) != EZ_MAGIC) return;
   if ((f & 0x0f) < EZ_THEME_COUNT)        ez_theme = f & 0x0f;
-  if (((f >> 4) & 0x0f) < 3)             ez_region = (f >> 4) & 0x0f;
+  if (((f >> 4) & 0x03) < 3)             ez_region = (f >> 4) & 0x03;
+  ez_greet_off = (f >> 7) & 1;
   if (((f >> 8) & 0xff) < SC_SPANS)       sc_span = (f >> 8) & 0xff;
   if (((f >> 16) & 0xff) < BAND_COUNT)    bs_band = (f >> 16) & 0xff;
   freq_t t = ((freq_t)EZ_BKP[14] << 32) | EZ_BKP[13];
@@ -2060,7 +2062,7 @@ static void model_keypad(void)
 enum { LIST_SETTINGS, LIST_GROUPS, LIST_BANDS };
 static uint8_t list_kind, list_sel, list_group, list_owner = EZ_SCR_SCAN;
 
-enum { SET_THEME, SET_REGION, SET_ULTRA, SET_SELFTEST, SET_TOUCH_CAL, SET_DFU, SET_ABOUT, SET_COUNT };
+enum { SET_THEME, SET_REGION, SET_ULTRA, SET_SELFTEST, SET_TOUCH_CAL, SET_GREETING, SET_DFU, SET_ABOUT, SET_COUNT };
 
 static int list_count(void)
 {
@@ -2082,6 +2084,7 @@ EZ_GUARD static void model_list(void)
     M.items[SET_ULTRA]      = (ez_item_t){"Ultra mode (above 800 MHz)", config.ultra ? "ON" : "OFF", config.ultra, 0};
     M.items[SET_SELFTEST]   = (ez_item_t){"Self test", st_result, st_failed == 0 && st_result, st_failed > 0};
     M.items[SET_TOUCH_CAL]  = (ez_item_t){"Touch calibration", "5 points", 0, 0};
+    M.items[SET_GREETING]   = (ez_item_t){"Greeting at power on", ez_greet_off ? "OFF" : "ON", 0, 0};
     M.items[SET_DFU]        = (ez_item_t){"Firmware update (DFU)", dfu_armed ? "press again" : NULL, 0, dfu_armed};
     M.items[SET_ABOUT]      = (ez_item_t){"EasySA " EZ_VERSION, VERSION, 0, 0};
     return;
@@ -2225,6 +2228,7 @@ static void list_choose(int i)
       break;
     case SET_SELFTEST:   st_phase = ST_IDLE; go(EZ_SCR_SELFTEST); break;
     case SET_TOUCH_CAL:  touch_cal_exec(); break;
+    case SET_GREETING:   ez_greet_off = !ez_greet_off; ez_store(); break;
     case SET_DFU:
       if (dfu_armed) enter_dfu();
       dfu_armed = 1;
@@ -2591,6 +2595,51 @@ static void flush(int y, int h, const uint16_t *buf)
   ili9341_bulk(0, y, DT_DW, h);
 }
 
+//------------------------------------------------------------------------------
+// The greeting at power on, typed out like on an old terminal. A touch or the jog
+// skips it; Settings switches it off.
+//------------------------------------------------------------------------------
+static const char *const greet_line[2] = {"GREETINGS PROFESSOR FALKEN.", "SHALL WE PLAY A GAME?"};
+
+static bool greet_skip(void)
+{
+  if (!(operation_requested & (OP_TOUCH | OP_LEVER))) return false;
+  if (operation_requested & OP_TOUCH) touch_wait_release();
+  while (READ_PORT() & BUTTON_MASK) chThdSleepMilliseconds(10);
+  chSysLock();
+  operation_requested &= ~(OP_TOUCH | OP_LEVER);
+  chSysUnlock();
+  return true;
+}
+
+static void greet_draw(int n0, int n1, int cur)
+{
+  ez_build_greeting(ez_theme, greet_line[0], n0, greet_line[1], n1, cur);
+  dt_gfx_render(0, DT_H, spi_buffer, SPI_BUFFER_SIZE, flush);
+}
+
+static void greeting(void)
+{
+  int len[2] = {(int)strlen(greet_line[0]), (int)strlen(greet_line[1])};
+  chThdSleepMilliseconds(300);
+  for (int l = 0; l < 2; l++) {
+    for (int n = 0; n <= len[l]; n++) {
+      greet_draw(l ? len[0] : n, l ? n : 0, l);
+      chThdSleepMilliseconds(greet_line[l][n ? n - 1 : 0] == ' ' ? 40 : 70);
+      if (greet_skip()) return;
+    }
+    for (int t = 0; t < 8; t++) {                 // a pause after the line, the cursor blinks
+      greet_draw(len[0], l ? len[1] : 0, t & 1 ? -1 : l);
+      chThdSleepMilliseconds(150);
+      if (greet_skip()) return;
+    }
+  }
+  for (int t = 0; t < 20; t++) {                  // 3 s to read it
+    chThdSleepMilliseconds(150);
+    if (greet_skip()) return;
+  }
+}
+
 EZ_GUARD static void ez_redraw(void)
 {
   memset(&M, 0, sizeof M);
@@ -2650,6 +2699,12 @@ void ui_init(void)
 
 void ui_process(void)
 {
+  static bool greeted;
+  if (!greeted) {
+    greeted = true;
+    if (!ez_greet_off) greeting();
+    ez_dirty = true;
+  }
   // the self test has ended (ui_process does not run while it runs)
   if (st_phase == ST_RUNNING && !(sweep_mode & SWEEP_SELFTEST)) {
     st_finish();
