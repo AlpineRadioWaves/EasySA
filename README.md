@@ -25,7 +25,7 @@ code as the firmware; the numbers in them are made up.
 **Hardware:** the tinySA Ultra (tinySA4, STM32F303, 4" screen). Not for the
 tinySA Basic. Other tinySA4 models have not been tried.
 
-**Status:** 0.6. Up to 0.5.1 tested on a real tinySA Ultra; the self test in 0.6 not yet. A hobby project: use it at your
+**Status:** 0.6, tested on a real tinySA Ultra. A hobby project: use it at your
 own risk, and keep a backup of your unit (see *Install*).
 
 ## The screens
