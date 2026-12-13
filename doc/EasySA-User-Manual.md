@@ -1,6 +1,6 @@
 # EasySA User Manual
 
-**Task screens for the tinySA Ultra. Version 0.8. By OE4JHW.**
+**Task screens for the tinySA Ultra. Version 0.9. By OE4JHW.**
 
 EasySA replaces the menus of the tinySA Ultra with five task screens. Each one
 answers one question with a big number and a verdict: how strong is this signal,
@@ -58,7 +58,7 @@ firmware (see [section 15](#15-going-back-to-the-original-firmware)).
 
 ## 2. Installing EasySA
 
-You need the firmware file `EasySA-0.8-tinySA-Ultra.bin` from the
+You need the firmware file `EasySA-0.9-tinySA-Ultra.bin` from the
 [Releases](https://github.com/AlpineRadioWaves/EasySA/releases) page and the
 program **dfu-util**:
 
@@ -95,7 +95,7 @@ Keep `tinysa-backup.bin` somewhere safe.
 **Step 3: flash EasySA.**
 
 ```
-dfu-util -d 0483:df11 -a 0 -s 0x08000000:leave -D EasySA-0.8-tinySA-Ultra.bin
+dfu-util -d 0483:df11 -a 0 -s 0x08000000:leave -D EasySA-0.9-tinySA-Ultra.bin
 ```
 
 The tinySA restarts with the EasySA main menu. Your calibration is kept.
@@ -251,8 +251,10 @@ on the chart. The status bar shows MAX HOLD.
 
 ![Band groups](manual/05-band-groups.png) ![Band list](manual/06-band-list.png)
 
-BAND opens the bands of the current group. **BACK** goes up to the groups, and
-BACK again returns to the scan.
+**BAND** first shows the three groups, with the one in use marked. Choose a
+group to see its bands, then choose the band: the scan starts on it. **BACK** in
+the bands returns to the groups, and **BACK** in the groups returns to the scan
+without a change. The Transmitter Check chooses its band the same way.
 
 | Group | Bands |
 |---|---|
@@ -361,7 +363,7 @@ Above that it makes harmonics of its own, and the numbers would be wrong:
 | Jog up / down | External attenuator ±10 dB |
 | **ATT** | External attenuator +10 dB (after 70: back to 0) |
 | **LIMIT** | Next limit |
-| **BAND** | Choose the band |
+| **BAND** | Choose the band: first the group, then the band ([as in Band Scan](#7-band-scan)) |
 | **RESET** | Clear the measured values and start again |
 | Jog press, tap on the bars | The harmonics view |
 | **MENU**, long press | Main menu |
@@ -485,7 +487,7 @@ The reference is dropped when you leave the Filter Test.
 | **Self test** | Opens the [self test](#12-self-test). On the right: the result of the last run. |
 | **Touch calibration** | Touch the five crosses one after the other: the four corners, then the middle. Saved in the tinySA (see below). |
 | **Firmware update (DFU)** | Press once: *press again* appears. Press again: the tinySA goes into update mode for a new firmware. |
-| **EasySA 0.8** | The version, and on the right the exact build. |
+| **EasySA 0.9** | The version, and on the right the exact build. |
 
 **BACK** or a long press returns to the main menu.
 
