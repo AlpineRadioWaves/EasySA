@@ -28,7 +28,7 @@ GitHub) or as [PDF](doc/EasySA-User-Manual.pdf) to download and print.
 **Hardware:** the tinySA Ultra (tinySA4, STM32F303, 4" screen). Not for the
 tinySA Basic. Other tinySA4 models have not been tried.
 
-**Status:** 0.9, tested on a real tinySA Ultra. A hobby project: use it at your
+**Status:** 0.10. 0.9 was tested on a real tinySA Ultra; 0.10 adds the IARU region. A hobby project: use it at your
 own risk, and keep a backup of your unit (see *Install*).
 
 ## The screens
@@ -41,7 +41,8 @@ own risk, and keep a backup of your unit (see *Install*).
   need an attenuator.
 - **Band Scan**: the four strongest signals in a band, with what usually sits on
   that frequency (FT8, APRS, calling frequencies, repeaters, LoRaWAN, PMR446 ...).
-  23 bands: amateur 160 m to 23 cm (IARU Region 1), CB, FM radio, airband,
+  amateur 160 m to 23 cm with the limits of IARU Region 1, 2 or 3 (chosen in
+  Settings; Region 2 adds 1.25 m and 33 cm), CB, FM radio, airband,
   PMR446, ISM 433, SRD 868, LTE 800, GSM 900, DAB+, WiFi 2.4. HOLD keeps the
   peaks, for signals that come and go. CHECK opens Signal Check on the selected
   signal.

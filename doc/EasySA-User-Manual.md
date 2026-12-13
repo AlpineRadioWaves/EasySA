@@ -1,6 +1,6 @@
 # EasySA User Manual
 
-**Task screens for the tinySA Ultra. Version 0.9. By OE4JHW.**
+**Task screens for the tinySA Ultra. Version 0.10. By OE4JHW.**
 
 EasySA replaces the menus of the tinySA Ultra with five task screens. Each one
 answers one question with a big number and a verdict: how strong is this signal,
@@ -58,7 +58,7 @@ firmware (see [section 15](#15-going-back-to-the-original-firmware)).
 
 ## 2. Installing EasySA
 
-You need the firmware file `EasySA-0.9-tinySA-Ultra.bin` from the
+You need the firmware file `EasySA-0.10-tinySA-Ultra.bin` from the
 [Releases](https://github.com/AlpineRadioWaves/EasySA/releases) page and the
 program **dfu-util**:
 
@@ -95,7 +95,7 @@ Keep `tinysa-backup.bin` somewhere safe.
 **Step 3: flash EasySA.**
 
 ```
-dfu-util -d 0483:df11 -a 0 -s 0x08000000:leave -D EasySA-0.9-tinySA-Ultra.bin
+dfu-util -d 0483:df11 -a 0 -s 0x08000000:leave -D EasySA-0.10-tinySA-Ultra.bin
 ```
 
 The tinySA restarts with the EasySA main menu. Your calibration is kept.
@@ -259,10 +259,32 @@ without a change. The Transmitter Check chooses its band the same way.
 | Group | Bands |
 |---|---|
 | Amateur HF | 160 m, 80 m, 40 m, 30 m, 20 m, 17 m, 15 m, 12 m, 10 m |
-| Amateur VHF / UHF | 6 m, 2 m, 70 cm, 23 cm |
-| Radio and devices | CB, FM radio, Airband, PMR446, ISM 433, SRD 868, LTE 800, GSM 900, DAB+, WiFi 2.4 |
+| Amateur VHF / UHF | 6 m, 2 m, 70 cm, 23 cm; in Region 2 also 1.25 m and 33 cm |
+| Radio and devices | CB, FM radio, Airband, DAB+, ISM 433, PMR446, LTE 800, SRD 868, GSM 900, WiFi 2.4 |
 
-The amateur bands follow the IARU Region 1 band plan.
+The lists are sorted by frequency and show each band's exact limits.
+
+**IARU region.** The amateur bands are not the same everywhere. Choose your
+region once in [Settings](#11-settings) (*IARU region*); the band limits, and
+the names Band Scan gives to calling, APRS and repeater frequencies, follow it.
+Region 1 is the default.
+
+| Band | Region 1 (Europe, Africa, Middle East) | Region 2 (Americas) | Region 3 (Asia, Pacific) |
+|---|---|---|---|
+| 160 m | 1810-2000 kHz | 1800-2000 kHz | 1800-2000 kHz |
+| 80 m | 3500-3800 kHz | 3500-4000 kHz | 3500-3900 kHz |
+| 40 m | 7000-7200 kHz | 7000-7300 kHz | 7000-7200 kHz |
+| 6 m | 50-52 MHz | 50-54 MHz | 50-54 MHz |
+| 2 m | 144-146 MHz | 144-148 MHz | 144-148 MHz |
+| 1.25 m | - | 222-225 MHz | - |
+| 70 cm | 430-440 MHz | 420-450 MHz | 430-440 MHz |
+| 33 cm | - | 902-928 MHz | - |
+
+30 m to 10 m and 23 cm are the same in all regions. These are the region's
+limits: your country's licence may allow less (or, on 6 m in Region 1, more or
+less than 50-52 MHz).
+
+![Band list in Region 2](manual/06b-band-list-region2.png)
 
 **Bands above the normal range** need **Ultra mode** (see
 [Settings](#11-settings)). Without Ultra mode the tinySA Ultra goes up to
@@ -483,11 +505,12 @@ The reference is dropped when you leave the Filter Test.
 | Line | What it does (jog press, CHANGE, or tap twice) |
 |---|---|
 | **Theme** | Next colour theme: ORANGE, BLUE, NIGHT (red, for the dark), DAY (white, for sunlight), PHOSPHOR (green) |
+| **IARU region (band limits)** | Next region: 1 Europe, Africa; 2 Americas; 3 Asia, Pacific. Sets the amateur band limits (see [Band Scan](#7-band-scan)). If the band in use does not exist in the new region, Band Scan goes back to 2 m and the Transmitter Check to 20 m. |
 | **Ultra mode (above 800 MHz)** | Switches Ultra mode on or off. Needed above 800 MHz (900 MHz on some hardware versions). Saved in the tinySA. |
 | **Self test** | Opens the [self test](#12-self-test). On the right: the result of the last run. |
 | **Touch calibration** | Touch the five crosses one after the other: the four corners, then the middle. Saved in the tinySA (see below). |
 | **Firmware update (DFU)** | Press once: *press again* appears. Press again: the tinySA goes into update mode for a new firmware. |
-| **EasySA 0.9** | The version, and on the right the exact build. |
+| **EasySA 0.10** | The version, and on the right the exact build. |
 
 **BACK** or a long press returns to the main menu.
 
@@ -542,7 +565,7 @@ The self test does not change your settings or your calibration.
 EasySA keeps these over power off, in the same small memory the original
 firmware uses to remember its last settings:
 
-- the theme;
+- the theme and the IARU region;
 - Signal Check: the target frequency and the span;
 - Band Scan: the band;
 - Transmitter Check: the band, the external attenuator and the limit;
