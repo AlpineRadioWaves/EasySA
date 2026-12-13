@@ -28,7 +28,7 @@ GitHub) or as [PDF](doc/EasySA-User-Manual.pdf) to download and print.
 **Hardware:** the tinySA Ultra (tinySA4, STM32F303, 4" screen). Not for the
 tinySA Basic. Other tinySA4 models have not been tried.
 
-**Status:** 0.19, tested on a real tinySA Ultra. A hobby project: use it at your
+**Status:** 0.20. 0.19 was tested on a real tinySA Ultra; 0.20 adds Date and time in Settings. A hobby project: use it at your
 own risk, and keep a backup of your unit (see *Install*).
 
 ## The screens
@@ -72,7 +72,8 @@ own risk, and keep a backup of your unit (see *Install*).
   -40 dB width and shape factor for a band pass, the corner for a low or high
   pass, and the insertion loss. How deep it can see depends on how far the noise
   source is above the tinySA's noise floor.
-- **Settings**: theme (orange, blue, night, day, phosphor), IARU region, Ultra
+- **Settings**: theme (orange, blue, night, day, phosphor), IARU region, date and
+  time (the clock that names the files on the SD card), Ultra
   mode (for the bands above 800 MHz), the **self test** (the original firmware's
   14 tests, CAL to RF with the short cable, shown as a list with pass / fail and
   the cause), touch calibration with five points, the greeting at power on
