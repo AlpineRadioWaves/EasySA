@@ -25,7 +25,7 @@ code as the firmware; the numbers in them are made up.
 **Hardware:** the tinySA Ultra (tinySA4, STM32F303, 4" screen). Not for the
 tinySA Basic. Other tinySA4 models have not been tried.
 
-**Status:** 0.5, tested on a real tinySA Ultra. A hobby project: use it at your
+**Status:** 0.6. Up to 0.5.1 tested on a real tinySA Ultra; the self test in 0.6 not yet. A hobby project: use it at your
 own risk, and keep a backup of your unit (see *Install*).
 
 ## The screens
@@ -50,7 +50,7 @@ own risk, and keep a backup of your unit (see *Install*).
   **Always put enough attenuation before the RF input first** (about 50 to 60 dB
   for 10 W, 60 to 70 dB for 100 W): the absolute maximum of the tinySA Ultra is
   +6 dBm.
-- **Signal Generator**: the low output, 10 kHz up; sine to 800 MHz, a square wave
+- **Signal Generator**: from the CAL port, 10 kHz up; sine to 800 MHz, a square wave
   above (marked, level not calibrated). Frequency, level and AM / FM modulation
   with a 1 kHz tone. The output always starts switched off, and switches off when
   you leave the screen.
@@ -61,7 +61,9 @@ own risk, and keep a backup of your unit (see *Install*).
   pass, and the insertion loss. How deep it can see depends on how far the noise
   source is above the tinySA's noise floor.
 - **Settings**: theme (orange, blue, night, day, phosphor), Ultra mode (for the
-  bands above 800 MHz), touch calibration and test, firmware update (DFU).
+  bands above 800 MHz), the **self test** (the original firmware's 14 tests,
+  CAL to RF with the short cable, shown as a list with pass / fail and the
+  cause), touch calibration and test, firmware update (DFU).
 
 Kept over power off (battery backed registers, the flash with your calibration
 is not touched): theme, the frequencies and bands of every screen, attenuator,
@@ -72,7 +74,7 @@ main thing of the screen, a long press goes back to the main menu. The keys
 along the bottom and the list rows also work by touch.
 
 **What is gone compared with the original firmware:** its menus and graph
-screens, level calibration, self test, saving to the SD card. The USB console
+screens, level calibration, saving to the SD card. The USB console
 still works, so PC programs can still drive the tinySA. For anything EasySA
 does not do, flash the original firmware again: your calibration stays.
 
