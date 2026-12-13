@@ -1,6 +1,6 @@
 # EasySA User Manual
 
-**Task screens for the tinySA Ultra. Version 0.18. By OE4JHW.**
+**Task screens for the tinySA Ultra. Version 0.19. By OE4JHW.**
 
 EasySA replaces the menus of the tinySA Ultra with five task screens. Each one
 answers one question with a big number and a verdict: how strong is this signal,
@@ -60,7 +60,7 @@ firmware (see [section 15](#15-going-back-to-the-original-firmware)).
 
 ## 2. Installing EasySA
 
-You need the firmware file `EasySA-0.18-tinySA-Ultra.bin` from the
+You need the firmware file `EasySA-0.19-tinySA-Ultra.bin` from the
 [Releases](https://github.com/AlpineRadioWaves/EasySA/releases) page and the
 program **dfu-util**:
 
@@ -97,7 +97,7 @@ Keep `tinysa-backup.bin` somewhere safe.
 **Step 3: flash EasySA.**
 
 ```
-dfu-util -d 0483:df11 -a 0 -s 0x08000000:leave -D EasySA-0.18-tinySA-Ultra.bin
+dfu-util -d 0483:df11 -a 0 -s 0x08000000:leave -D EasySA-0.19-tinySA-Ultra.bin
 ```
 
 The tinySA restarts with the EasySA main menu. Your calibration is kept.
@@ -592,7 +592,7 @@ The reference is dropped when you leave the Filter Test.
 | **Touch calibration** | Touch the five crosses one after the other: the four corners, then the middle. Saved in the tinySA (see below). |
 | **Greeting at power on** | ON / OFF. At power on, EasySA greets you like an old computer terminal in a 1983 film. A touch or the jog skips it. |
 | **Firmware update (DFU)** | Press once: *press again* appears. Press again: the tinySA goes into update mode for a new firmware. |
-| **EasySA 0.18** | The version, and on the right the exact build. |
+| **EasySA 0.19** | The version, and on the right the exact build. |
 
 **BACK** or a long press returns to the main menu.
 
@@ -743,7 +743,8 @@ waits for it. It also works with the original tinySA firmware.
 
 | Version | What changed |
 |---|---|
-| **0.18** | A greeting at power on (Settings: Greeting at power on) |
+| **0.19** | The greeting types twice as fast |
+| 0.18 | A greeting at power on (Settings: Greeting at power on) |
 | 0.17 | SAVE BMP and SAVE CSV in the status bar: pictures and measurements to the SD card |
 | tool | EasySA Screen Capture: the tinySA screen live on the computer (section 16) |
 | 0.16 | Band Scan: a tap on a power value explains it (7.59e-5 mW = 0.0000759 mW) |
