@@ -1,6 +1,6 @@
 /*
  * Screenshots for the user manual (doc/manual/): every EasySA screen, filled the way
- * the firmware (ez_ui.c, EasySA 0.8) fills it, with made-up measurements.
+ * the firmware (ez_ui.c) fills it, with made-up measurements.
  *
  *   cd tools/sim
  *   gcc -m32 -O1 -DDT_LANDSCAPE -DDT_MAX_PRIMS=125 -DDT_MAX_POINTS=560 -I../../ez -o ez_manual \
@@ -15,6 +15,13 @@
 #include <string.h>
 #include <math.h>
 #include "ez_screens.h"
+
+#ifndef EZ_DOC_VERSION
+#define EZ_DOC_VERSION "0.10"
+#endif
+#ifndef EZ_DOC_HASH
+#define EZ_DOC_HASH "0000000"
+#endif
 
 static uint8_t fb[DT_DH][DT_DW][3];
 static uint16_t band[DT_DW * 32];
@@ -148,6 +155,17 @@ int main(void) {
   m.n_items = 4; m.sel = 1;
   list_keys(&m, "OPEN");
   shot(&m, "06-band-list");
+  // The same group with IARU Region 2 chosen in Settings
+  base(&m, EZ_SCR_LIST, "BAND SCAN: BAND");
+  m.items[0] = (ez_item_t){"6 m", "50-54 MHz"};
+  m.items[1] = (ez_item_t){"2 m", "144-148 MHz"};
+  m.items[2] = (ez_item_t){"1.25 m", "222-225 MHz"};
+  m.items[3] = (ez_item_t){"70 cm", "420-450 MHz"};
+  m.items[4] = (ez_item_t){"33 cm", "902-928 MHz"};
+  m.items[5] = (ez_item_t){"23 cm", "1240-1300 MHz"};
+  m.n_items = 6; m.sel = 1;
+  list_keys(&m, "OPEN");
+  shot(&m, "06b-band-list-region2");
 
   // Transmitter Check: clean
   base(&m, EZ_SCR_TX, "TRANSMITTER CHECK");
@@ -237,12 +255,13 @@ int main(void) {
   // Settings
   base(&m, EZ_SCR_LIST, "SETTINGS");
   m.items[0] = (ez_item_t){"Theme", "ORANGE"};
-  m.items[1] = (ez_item_t){"Ultra mode (above 800 MHz)", "ON", 1, 0};
-  m.items[2] = (ez_item_t){"Self test", "pass", 1, 0};
-  m.items[3] = (ez_item_t){"Touch calibration", "5 points"};
-  m.items[4] = (ez_item_t){"Firmware update (DFU)", NULL};
-  m.items[5] = (ez_item_t){"EasySA 0.9", "EasySA4_61315db"};
-  m.n_items = 6; m.sel = 0;
+  m.items[1] = (ez_item_t){"IARU region (band limits)", "1 Europe, Africa"};
+  m.items[2] = (ez_item_t){"Ultra mode (above 800 MHz)", "ON", 1, 0};
+  m.items[3] = (ez_item_t){"Self test", "pass", 1, 0};
+  m.items[4] = (ez_item_t){"Touch calibration", "5 points"};
+  m.items[5] = (ez_item_t){"Firmware update (DFU)", NULL};
+  m.items[6] = (ez_item_t){"EasySA " EZ_DOC_VERSION, "EasySA4_" EZ_DOC_HASH};
+  m.n_items = 7; m.sel = 1;
   list_keys(&m, "CHANGE");
   shot(&m, "12-settings");
 

@@ -20,7 +20,7 @@
 #pragma GCC push_options
 #pragma GCC optimize ("Os")
 
-#define EZ_VERSION "0.9"
+#define EZ_VERSION "0.10"
 
 //==============================================================================
 // What the rest of the firmware expects from ui.c
@@ -668,63 +668,152 @@ static freq_t clamp_freq(freq_t f)
 }
 
 //------------------------------------------------------------------------------
-// Bands (kHz, so the table stays small), grouped for the band lists
+// Bands (kHz, so the table stays small), grouped for the band lists. The amateur
+// bands have their limits per ITU / IARU region (ITU Radio Regulations, as tabled
+// in 47 CFR 97.301 and by the ARRL); a band may exist in some regions only. The
+// lists show a group's bands of the region in use, by frequency. New bands go at
+// the end: the index of a band is kept over power off.
 //------------------------------------------------------------------------------
-typedef struct { const char *name; uint32_t lo, hi; } ezband_t;
+enum { GRP_HF, GRP_VHF, GRP_DEV, GROUP_COUNT };
+#define R1 1
+#define R2 2
+#define R3 4
+#define RALL (R1 | R2 | R3)
+typedef struct { const char *name; uint8_t group, regions; uint32_t lo[3], hi[3]; } ezband_t;
+#define SAME(lo, hi) {lo, lo, lo}, {hi, hi, hi}
 static const ezband_t bands[] = {
-  // Amateur HF (IARU Region 1)
-  {"160 m",   1810,    2000}, {"80 m",    3500,    3800}, {"40 m",    7000,    7200},
-  {"30 m",   10100,   10150}, {"20 m",   14000,   14350}, {"17 m",   18068,   18168},
-  {"15 m",   21000,   21450}, {"12 m",   24890,   24990}, {"10 m",   28000,   29700},
-  // Amateur VHF / UHF
-  {"6 m",    50000,   52000}, {"2 m",   144000,  146000}, {"70 cm", 430000,  440000},
-  {"23 cm", 1240000, 1300000},
+  // Amateur HF
+  {"160 m", GRP_HF, RALL, {1810, 1800, 1800}, {2000, 2000, 2000}},
+  {"80 m",  GRP_HF, RALL, {3500, 3500, 3500}, {3800, 4000, 3900}},
+  {"40 m",  GRP_HF, RALL, {7000, 7000, 7000}, {7200, 7300, 7200}},
+  {"30 m",  GRP_HF, RALL, SAME(10100, 10150)},
+  {"20 m",  GRP_HF, RALL, SAME(14000, 14350)},
+  {"17 m",  GRP_HF, RALL, SAME(18068, 18168)},
+  {"15 m",  GRP_HF, RALL, SAME(21000, 21450)},
+  {"12 m",  GRP_HF, RALL, SAME(24890, 24990)},
+  {"10 m",  GRP_HF, RALL, SAME(28000, 29700)},
+  // Amateur VHF / UHF (6 m in Region 1: 50-52 MHz, as in most of its countries)
+  {"6 m",   GRP_VHF, RALL, {50000, 50000, 50000}, {52000, 54000, 54000}},
+  {"2 m",   GRP_VHF, RALL, {144000, 144000, 144000}, {146000, 148000, 148000}},
+  {"70 cm", GRP_VHF, RALL, {430000, 420000, 430000}, {440000, 450000, 440000}},
+  {"23 cm", GRP_VHF, RALL, SAME(1240000, 1300000)},
   // Radio and devices
-  {"CB",       26965,   27405}, {"FM radio",  87500,  108000}, {"Airband",  118000,  137000},
-  {"PMR446",  446000,  446200}, {"ISM 433",  433050,  434790}, {"SRD 868",  863000,  870000},
-  {"LTE 800", 791000,  821000}, {"GSM 900",  925000,  960000}, {"DAB+",     174000,  240000},
-  {"WiFi 2.4", 2400000, 2483500},
+  {"CB",       GRP_DEV, RALL, SAME(26965, 27405)},
+  {"FM radio", GRP_DEV, RALL, SAME(87500, 108000)},
+  {"Airband",  GRP_DEV, RALL, SAME(118000, 137000)},
+  {"PMR446",   GRP_DEV, RALL, SAME(446000, 446200)},
+  {"ISM 433",  GRP_DEV, RALL, SAME(433050, 434790)},
+  {"SRD 868",  GRP_DEV, RALL, SAME(863000, 870000)},
+  {"LTE 800",  GRP_DEV, RALL, SAME(791000, 821000)},
+  {"GSM 900",  GRP_DEV, RALL, SAME(925000, 960000)},
+  {"DAB+",     GRP_DEV, RALL, SAME(174000, 240000)},
+  {"WiFi 2.4", GRP_DEV, RALL, SAME(2400000, 2483500)},
+  // Amateur bands of Region 2 only
+  {"1.25 m", GRP_VHF, R2, SAME(222000, 225000)},
+  {"33 cm",  GRP_VHF, R2, SAME(902000, 928000)},
 };
 #define BAND_COUNT (sizeof bands / sizeof bands[0])
-typedef struct { const char *name; uint8_t first, count; } ezgroup_t;
-static const ezgroup_t groups[] = {
-  {"Amateur HF", 0, 9}, {"Amateur VHF / UHF", 9, 4}, {"Radio and devices", 13, 10} };
-#define GROUP_COUNT (sizeof groups / sizeof groups[0])
+#define BAND_2M  10
+#define BAND_20M 4
+static const char *const group_name[GROUP_COUNT] = {"Amateur HF", "Amateur VHF / UHF", "Radio and devices"};
 
-// What usually sits at a frequency (kHz ranges, the first match wins)
-typedef struct { uint32_t lo, hi; const char *name; } ezusual_t;
+static uint8_t ez_region;            // 0, 1, 2: IARU Region 1, 2, 3
+static const char *const region_name[3] = {"1 Europe, Africa", "2 Americas", "3 Asia, Pacific"};
+
+static bool band_ok(int b)       { return b >= 0 && b < (int)BAND_COUNT && (bands[b].regions >> ez_region) & 1; }
+static uint32_t band_lo(int b)   { return bands[b].lo[ez_region]; }   // kHz
+static uint32_t band_hi(int b)   { return bands[b].hi[ez_region]; }
+
+// The n-th band of a group in the region in use, lowest first; -1 none
+static int group_band(int g, int n)
+{
+  uint32_t after = 0;
+  int found = -1;
+  for (int k = 0; k <= n; k++) {
+    found = -1;
+    for (int b = 0; b < (int)BAND_COUNT; b++)
+      if (bands[b].group == g && band_ok(b) && band_lo(b) > after &&
+          (found < 0 || band_lo(b) < band_lo(found)))
+        found = b;
+    if (found < 0) return -1;
+    after = band_lo(found);
+  }
+  return found;
+}
+
+static int group_count(int g)
+{
+  int n = 0;
+  while (group_band(g, n) >= 0) n++;
+  return n;
+}
+
+// Position of a band in its group's list, -1 if it is not there in this region
+static int band_pos(int b)
+{
+  for (int n = 0; ; n++) {
+    int k = group_band(bands[b].group, n);
+    if (k < 0) return -1;
+    if (k == b) return n;
+  }
+}
+
+// What usually sits at a frequency (kHz ranges, the first match wins, per region).
+// FT8 dial frequencies are the same everywhere; calling frequencies, APRS and
+// repeaters follow the IARU Region 1 band plans and, for Region 2, the ARRL / RAC
+// ones; Region 3 has no common ones.
+typedef struct { uint32_t lo, hi; const char *name; uint8_t regions; } ezusual_t;
 static const ezusual_t usual[] = {
-  {1840, 1843, "FT8"}, {3573, 3576, "FT8"}, {7074, 7077, "FT8"}, {10136, 10139, "FT8"},
-  {14074, 14077, "FT8"}, {18100, 18103, "FT8"}, {21074, 21077, "FT8"}, {24915, 24918, "FT8"},
-  {28074, 28077, "FT8"}, {50313, 50316, "FT8"},
-  {121495, 121505, "Emergency"},
-  {144295, 144305, "SSB calling"}, {144795, 144805, "APRS"}, {145495, 145505, "FM calling"},
-  {145594, 145800, "Repeater"},
-  {432195, 432205, "SSB calling"}, {433495, 433505, "FM calling"}, {438640, 439430, "Repeater"},
-  {433050, 434790, "ISM device"}, {446000, 446200, "PMR446"},
-  {868095, 868105, "LoRaWAN"}, {868295, 868305, "LoRaWAN"}, {868495, 868505, "LoRaWAN"},
+  {1840, 1843, "FT8", RALL}, {3573, 3576, "FT8", RALL}, {7074, 7077, "FT8", RALL},
+  {10136, 10139, "FT8", RALL}, {14074, 14077, "FT8", RALL}, {18100, 18103, "FT8", RALL},
+  {21074, 21077, "FT8", RALL}, {24915, 24918, "FT8", RALL}, {28074, 28077, "FT8", RALL},
+  {50313, 50316, "FT8", RALL},
+  {121495, 121505, "Emergency", RALL},
+  // Region 1
+  {144295, 144305, "SSB calling", R1}, {144795, 144805, "APRS", R1}, {145495, 145505, "FM calling", R1},
+  {145594, 145800, "Repeater", R1},
+  {432195, 432205, "SSB calling", R1}, {433495, 433505, "FM calling", R1}, {438640, 439430, "Repeater", R1},
+  {433050, 434790, "ISM device", R1}, {446000, 446200, "PMR446", R1},
+  {868095, 868105, "LoRaWAN", R1}, {868295, 868305, "LoRaWAN", R1}, {868495, 868505, "LoRaWAN", R1},
+  // Region 2
+  {144195, 144205, "SSB calling", R2}, {144385, 144395, "APRS", R2}, {146515, 146525, "FM calling", R2},
+  {145100, 145500, "Repeater", R2}, {146605, 147395, "Repeater", R2},
+  {432095, 432105, "SSB calling", R2}, {445995, 446005, "FM calling", R2},
 };
 
 static const char *usual_name(freq_t f)
 {
   uint32_t k = (uint32_t)(f / 1000);
   for (unsigned i = 0; i < sizeof usual / sizeof usual[0]; i++)
-    if (k >= usual[i].lo && k <= usual[i].hi) return usual[i].name;
+    if ((usual[i].regions >> ez_region) & 1 && k >= usual[i].lo && k <= usual[i].hi) return usual[i].name;
   return NULL;
 }
 
-// "144-146 MHz", "1810-2000 kHz"
-static char *fmt_range(char *p, const ezband_t *b)
+// kHz as MHz with only the decimals it needs: 144, 87.5, 433.05, 18.068
+static char *fmt_khz_mhz(char *p, uint32_t khz)
 {
-  bool mhz = b->hi >= 10000;
-  uint32_t lo = mhz ? b->lo / 1000 : b->lo, hi = mhz ? b->hi / 1000 : b->hi;
-  if (mhz && b->lo % 1000) {                      // 87.5, 433.05: one decimal is enough here
-    p = ez_fmt_fixed(p, b->lo / 1000.0f, 1);
-  } else p = ez_fmt_uint(p, lo);
+  p = ez_fmt_uint(p, khz / 1000);
+  uint32_t r = khz % 1000;
+  if (r) {
+    *p++ = '.';
+    for (uint32_t d = 100; r; d /= 10) { *p++ = '0' + r / d; r %= d; }
+    *p = 0;
+  }
+  return p;
+}
+
+// The exact band limits: "144-146 MHz", "18.068-18.168 MHz", "1810-2000 kHz"
+static char *fmt_range(char *p, int band)
+{
+  uint32_t lo = band_lo(band), hi = band_hi(band);
+  if (hi < 10000) {
+    p = ez_fmt_uint(p, lo);
+    *p++ = '-';
+    return cat_str(ez_fmt_uint(p, hi), " kHz");
+  }
+  p = fmt_khz_mhz(p, lo);
   *p++ = '-';
-  if (mhz && b->hi % 1000 >= 100) p = ez_fmt_fixed(p, b->hi / 1000.0f, 1);
-  else p = ez_fmt_uint(p, hi);
-  return cat_str(p, mhz ? " MHz" : " kHz");
+  return cat_str(fmt_khz_mhz(p, hi), " MHz");
 }
 
 //------------------------------------------------------------------------------
@@ -742,11 +831,11 @@ static const uint32_t sc_spans[] = {50000, 200000, 1000000, 5000000, 20000000};
 #define SC_SPANS (sizeof sc_spans / sizeof sc_spans[0])
 static freq_t sc_target = 433920000;
 static uint8_t sc_span = 2;
-static uint8_t bs_band = 10;                     // 2 m
+static uint8_t bs_band = BAND_2M;
 static const int8_t tx_limits[] = {-40, -43, -50, -60, -70};   // dBc
 #define TX_LIMITS (sizeof tx_limits / sizeof tx_limits[0])
 #define TX_ATT_MAX 70
-static uint8_t tx_band = 4;                      // 20 m
+static uint8_t tx_band = BAND_20M;
 static uint8_t tx_att = 40;                      // dB, external attenuator
 static uint8_t tx_limit = 1;                     // -43 dBc
 // Signal Generator
@@ -768,7 +857,7 @@ static void ez_store(void)
 {
   EZ_BKP[13] = (uint32_t)sc_target;
   EZ_BKP[14] = (uint32_t)(sc_target >> 32);
-  EZ_BKP[15] = (EZ_MAGIC << 24) | ((uint32_t)bs_band << 16) | ((uint32_t)sc_span << 8) | ez_theme;
+  EZ_BKP[15] = (EZ_MAGIC << 24) | ((uint32_t)bs_band << 16) | ((uint32_t)sc_span << 8) | (ez_region << 4) | ez_theme;
   EZ_BKP[12] = (EZ_MAGIC << 24) | ((uint32_t)tx_band << 16) | ((uint32_t)tx_limit << 8) | tx_att;
   EZ_BKP[10] = (uint32_t)gen_freq;
   EZ_BKP[11] = (uint32_t)(gen_freq >> 32);
@@ -781,7 +870,8 @@ static void ez_recall(void)
 {
   uint32_t f = EZ_BKP[15];
   if ((f >> 24) != EZ_MAGIC) return;
-  if ((f & 0xff) < EZ_THEME_COUNT)        ez_theme = f & 0xff;
+  if ((f & 0x0f) < EZ_THEME_COUNT)        ez_theme = f & 0x0f;
+  if (((f >> 4) & 0x0f) < 3)             ez_region = (f >> 4) & 0x0f;
   if (((f >> 8) & 0xff) < SC_SPANS)       sc_span = (f >> 8) & 0xff;
   if (((f >> 16) & 0xff) < BAND_COUNT)    bs_band = (f >> 16) & 0xff;
   freq_t t = ((freq_t)EZ_BKP[14] << 32) | EZ_BKP[13];
@@ -800,6 +890,13 @@ static void ez_recall(void)
   t = ((freq_t)EZ_BKP[11] << 32) | EZ_BKP[10];
   if (t > 0 && t <= 10000000000ULL) gen_freq = t;
   if (EZ_BKP[6] < EZ_BKP[7] && EZ_BKP[7] <= 10000000) { filt_start = EZ_BKP[6]; filt_stop = EZ_BKP[7]; }
+}
+
+// After a change of region, or an old saved band: only bands of the region
+static void bands_check(void)
+{
+  if (!band_ok(bs_band)) bs_band = BAND_2M;
+  if (!band_ok(tx_band)) tx_band = BAND_20M;
 }
 
 // The external attenuator only counts in the Transmitter Check, and only the Filter
@@ -983,17 +1080,16 @@ static int16_t bs_idx[BS_PEAKS];
 
 static void bs_apply(void)
 {
-  const ezband_t *b = &bands[bs_band];
   if (setting.mode != M_LOW)
     set_mode(M_LOW);
   bs_valid = false;
   bs_n = bs_sel = 0;
   no_external_gain();
-  bs_out_of_range = (freq_t)b->hi * 1000 > maxFreq;
+  bs_out_of_range = (freq_t)band_hi(bs_band) * 1000 > maxFreq;
   if (bs_out_of_range) { sweep_off(); ez_store(); return; }
   set_average(TRACE_ACTUAL, bs_hold ? AV_MAX_HOLD : AV_OFF);   // also clears a running hold
-  set_sweep_frequency(ST_START, (freq_t)b->lo * 1000);
-  set_sweep_frequency(ST_STOP, (freq_t)b->hi * 1000);
+  set_sweep_frequency(ST_START, (freq_t)band_lo(bs_band) * 1000);
+  set_sweep_frequency(ST_STOP, (freq_t)band_hi(bs_band) * 1000);
   sweep_on();
   ez_store();
 }
@@ -1033,15 +1129,15 @@ EZ_GUARD static void model_scan(void)
   M.help = 0;
   e = cat_str(b, bd->name);
   e = cat_str(e, "  ");
-  fmt_range(e, bd);
+  fmt_range(e, bs_band);
   M.chip[0] = keep(b);
   if (actual_rbw_x10 && !bs_out_of_range) { fmt_rbw(b); M.chip[1] = keep(b); }
   if (bs_hold) M.chip[2] = "MAX HOLD";
   M.keys[0] = "BAND"; M.keys[1] = bs_hold ? "LIVE" : "HOLD"; M.keys[2] = "CHECK"; M.keys[3] = "MENU";
   M.main_key = bs_n ? 2 : -1;
   M.sel = bs_sel;
-  M.f_start = (freq_t)bd->lo * 1000;
-  M.f_stop = (freq_t)bd->hi * 1000;
+  M.f_start = (freq_t)band_lo(bs_band) * 1000;
+  M.f_stop = (freq_t)band_hi(bs_band) * 1000;
   M.ref = -20; M.range = 100;
   if (bs_out_of_range) {
     M.note = "Turn on Ultra mode in Settings to scan this band";
@@ -1081,10 +1177,9 @@ static freq_t tx_span(void) { return tx_f0 < 60000000 ? 200000 : 1000000; }
 
 static void tx_band_sweep(void)
 {
-  const ezband_t *b = &bands[tx_band];
   tx_stage = 0;
-  set_sweep_frequency(ST_START, clamp_freq((freq_t)b->lo * 1000));
-  set_sweep_frequency(ST_STOP, clamp_freq((freq_t)b->hi * 1000));
+  set_sweep_frequency(ST_START, clamp_freq((freq_t)band_lo(tx_band) * 1000));
+  set_sweep_frequency(ST_STOP, clamp_freq((freq_t)band_hi(tx_band) * 1000));
 }
 
 static void tx_zoom(int k)
@@ -1781,11 +1876,11 @@ static void model_keypad(void)
 enum { LIST_SETTINGS, LIST_GROUPS, LIST_BANDS };
 static uint8_t list_kind, list_sel, list_group, list_owner = EZ_SCR_SCAN;
 
-enum { SET_THEME, SET_ULTRA, SET_SELFTEST, SET_TOUCH_CAL, SET_DFU, SET_ABOUT, SET_COUNT };
+enum { SET_THEME, SET_REGION, SET_ULTRA, SET_SELFTEST, SET_TOUCH_CAL, SET_DFU, SET_ABOUT, SET_COUNT };
 
 static int list_count(void)
 {
-  return list_kind == LIST_SETTINGS ? SET_COUNT : list_kind == LIST_GROUPS ? (int)GROUP_COUNT : groups[list_group].count;
+  return list_kind == LIST_SETTINGS ? SET_COUNT : list_kind == LIST_GROUPS ? (int)GROUP_COUNT : group_count(list_group);
 }
 
 EZ_GUARD static void model_list(void)
@@ -1799,6 +1894,7 @@ EZ_GUARD static void model_list(void)
     M.title = "SETTINGS";
     M.keys[2] = "CHANGE";
     M.items[SET_THEME]      = (ez_item_t){"Theme", ez_themes[ez_theme].name, 0, 0};
+    M.items[SET_REGION]     = (ez_item_t){"IARU region (band limits)", region_name[ez_region], 0, 0};
     M.items[SET_ULTRA]      = (ez_item_t){"Ultra mode (above 800 MHz)", config.ultra ? "ON" : "OFF", config.ultra, 0};
     M.items[SET_SELFTEST]   = (ez_item_t){"Self test", st_result, st_failed == 0 && st_result, st_failed > 0};
     M.items[SET_TOUCH_CAL]  = (ez_item_t){"Touch calibration", "5 points", 0, 0};
@@ -1809,22 +1905,21 @@ EZ_GUARD static void model_list(void)
   M.keys[2] = "OPEN";
   if (list_kind == LIST_GROUPS) {
     M.title = list_owner == EZ_SCR_TX ? "TRANSMITTER CHECK: GROUP" : "BAND SCAN: GROUP";
-    for (unsigned i = 0; i < GROUP_COUNT; i++) {
-      const ezgroup_t *g = &groups[i];
-      char *e = cat_str(b, bands[g->first].name);
+    for (int i = 0; i < GROUP_COUNT; i++) {
+      char *e = cat_str(b, bands[group_band(i, 0)].name);
       e = cat_str(e, " to ");
-      cat_str(e, bands[g->first + g->count - 1].name);
-      M.items[i] = (ez_item_t){g->name, keep(b), 0, 0};
+      cat_str(e, bands[group_band(i, group_count(i) - 1)].name);
+      M.items[i] = (ez_item_t){group_name[i], keep(b), 0, 0};
     }
     return;
   }
   M.title = list_owner == EZ_SCR_TX ? "TRANSMITTER CHECK: BAND" : "BAND SCAN: BAND";
-  const ezgroup_t *g = &groups[list_group];
-  for (int i = 0; i < g->count; i++) {
-    const ezband_t *bd = &bands[g->first + i];
-    fmt_range(b, bd);
-    bool high = (freq_t)bd->hi * 1000 > maxFreq;
-    M.items[i] = (ez_item_t){bd->name, keep(b), 0, high};
+  int n = group_count(list_group);
+  for (int i = 0; i < n && i < EZ_LIST_MAX; i++) {
+    int k = group_band(list_group, i);
+    fmt_range(b, k);
+    bool high = (freq_t)band_hi(k) * 1000 > maxFreq;
+    M.items[i] = (ez_item_t){bands[k].name, keep(b), 0, high};
   }
 }
 
@@ -1936,6 +2031,7 @@ static void list_choose(int i)
   case LIST_SETTINGS:
     switch (i) {
     case SET_THEME:      ez_theme = (ez_theme + 1) % EZ_THEME_COUNT; ez_store(); break;
+    case SET_REGION:     ez_region = (ez_region + 1) % 3; bands_check(); ez_store(); break;
     case SET_ULTRA:
       config.ultra = !config.ultra;
       update_min_max_freq();
@@ -1952,13 +2048,13 @@ static void list_choose(int i)
   case LIST_GROUPS: {
     list_group = i;
     // the band in use, if it is in this group
-    int cur = (list_owner == EZ_SCR_TX ? tx_band : bs_band) - groups[i].first;
-    list_open(LIST_BANDS, cur >= 0 && cur < groups[i].count ? cur : 0);
+    int in_use = list_owner == EZ_SCR_TX ? tx_band : bs_band;
+    list_open(LIST_BANDS, bands[in_use].group == i && band_pos(in_use) >= 0 ? band_pos(in_use) : 0);
     break;
   }
   case LIST_BANDS:
-    if (list_owner == EZ_SCR_TX) tx_band = groups[list_group].first + i;
-    else bs_band = groups[list_group].first + i;
+    if (list_owner == EZ_SCR_TX) tx_band = group_band(list_group, i);
+    else bs_band = group_band(list_group, i);
     go(list_owner);
     break;
   }
@@ -1977,8 +2073,7 @@ static void list_back(void)
 // screen the band is chosen for.
 static void band_list(uint8_t owner, uint8_t band)
 {
-  unsigned g = 0;
-  while (g + 1 < GROUP_COUNT && band >= groups[g + 1].first) g++;
+  unsigned g = bands[band].group;
   list_group = g;
   list_owner = owner;
   sweep_off();
@@ -2207,6 +2302,7 @@ void ui_init(void)
     ili9341_drawstring_7x13("EasySA: display list memory too small (DT_MAX_PRIMS / DT_MAX_POINTS)", 5, 5);
   }
   ez_recall();
+  bands_check();
   // The last session may have ended in an output mode: the generator must not stay on
   // behind the main menu
   if (MODE_OUTPUT(setting.mode)) {
