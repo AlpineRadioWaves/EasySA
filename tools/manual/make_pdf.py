@@ -51,7 +51,7 @@ html = markdown.markdown(md, extensions=['tables', 'fenced_code', 'toc', 'sane_l
 html = re.sub(r'<h2 id="(\d+-[^"]*)">', r'<h2 class="newpage" id="\1">', html)
 cover = """<div class="cover">
 <h1>EasySA</h1>
-<div class="sub">User Manual &mdash; task screens for the tinySA Ultra<br>Version 0.14</div>
+<div class="sub">User Manual &mdash; task screens for the tinySA Ultra<br>Version 0.15</div>
 <img src="manual/01-main-menu.png">
 <div class="by">by OE4JHW</div>
 </div>"""
@@ -69,7 +69,7 @@ try:
         page.pdf(path=OUT, format='A4', print_background=True, display_header_footer=True,
                  header_template='<span></span>',
                  footer_template='<div style="font-size:8pt;color:#888;width:100%;text-align:center;">'
-                                 'EasySA 0.14 User Manual &middot; <span class="pageNumber"></span> / <span class="totalPages"></span></div>',
+                                 'EasySA 0.15 User Manual &middot; <span class="pageNumber"></span> / <span class="totalPages"></span></div>',
                  margin={'top': '18mm', 'bottom': '20mm', 'left': '17mm', 'right': '17mm'})
         b.close()
 finally:

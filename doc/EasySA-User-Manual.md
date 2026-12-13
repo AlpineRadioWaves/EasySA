@@ -1,6 +1,6 @@
 # EasySA User Manual
 
-**Task screens for the tinySA Ultra. Version 0.14. By OE4JHW.**
+**Task screens for the tinySA Ultra. Version 0.15. By OE4JHW.**
 
 EasySA replaces the menus of the tinySA Ultra with five task screens. Each one
 answers one question with a big number and a verdict: how strong is this signal,
@@ -59,7 +59,7 @@ firmware (see [section 15](#15-going-back-to-the-original-firmware)).
 
 ## 2. Installing EasySA
 
-You need the firmware file `EasySA-0.14-tinySA-Ultra.bin` from the
+You need the firmware file `EasySA-0.15-tinySA-Ultra.bin` from the
 [Releases](https://github.com/AlpineRadioWaves/EasySA/releases) page and the
 program **dfu-util**:
 
@@ -96,7 +96,7 @@ Keep `tinysa-backup.bin` somewhere safe.
 **Step 3: flash EasySA.**
 
 ```
-dfu-util -d 0483:df11 -a 0 -s 0x08000000:leave -D EasySA-0.14-tinySA-Ultra.bin
+dfu-util -d 0483:df11 -a 0 -s 0x08000000:leave -D EasySA-0.15-tinySA-Ultra.bin
 ```
 
 The tinySA restarts with the EasySA main menu. Your calibration is kept.
@@ -228,9 +228,9 @@ counts if it is at least 10 dB above the noise.
 **What you see**
 
 - The chart of the band, with the signals numbered. The selected one is marked.
-- The list: frequency, level in dBm, the same as **power** (with a unit that fits:
-  W, mW, uW (microwatt), nW, pW; for example -41.2 dBm = 75.9 nW), a strength bar
-  (from -120 to -20 dBm) and, where
+- The list: frequency, level in dBm, the same as **power in mW** (milliwatt;
+  below 0.1 mW with a power of ten: 7.59e-5 means 0.0000759 mW, that is
+  -41.2 dBm), a strength bar (from -120 to -20 dBm) and, where
   the frequency is a known one, what **usually** sits there: FT8, APRS, the FM and
   SSB calling frequencies, repeaters, ISM devices, PMR446, LoRaWAN, the airband
   emergency frequency; in Region 2 also NOAA WX, FRS/GMRS and MURS, in Region 3
@@ -568,7 +568,7 @@ The reference is dropped when you leave the Filter Test.
 | **Self test** | Opens the [self test](#12-self-test). On the right: the result of the last run. |
 | **Touch calibration** | Touch the five crosses one after the other: the four corners, then the middle. Saved in the tinySA (see below). |
 | **Firmware update (DFU)** | Press once: *press again* appears. Press again: the tinySA goes into update mode for a new firmware. |
-| **EasySA 0.14** | The version, and on the right the exact build. |
+| **EasySA 0.15** | The version, and on the right the exact build. |
 
 **BACK** or a long press returns to the main menu.
 
@@ -682,7 +682,8 @@ that talk to the tinySA over USB can still be used.
 
 | Version | What changed |
 |---|---|
-| **0.14** | Band Scan shows the power (mW, uW, nW ...) next to dBm; larger text under the verdict; long headings in the main menu on two lines |
+| **0.15** | Band Scan: the power always in mW (small values as 7.59e-5) |
+| 0.14 | Band Scan shows the power next to dBm; larger text under the verdict; long headings in the main menu on two lines |
 | 0.13 | ATT TEST in the Transmitter Check: tells the transmitter's harmonics from the tinySA's own |
 | 0.12 | ISM 868 (was SRD 868); ISM 915 (902-928 MHz) in every region; lists up to 12 lines |
 | 0.11 | Radio and device bands per IARU region |
