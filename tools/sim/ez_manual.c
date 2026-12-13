@@ -241,7 +241,7 @@ int main(void) {
   m.items[2] = (ez_item_t){"Self test", "pass", 1, 0};
   m.items[3] = (ez_item_t){"Touch calibration", "5 points"};
   m.items[4] = (ez_item_t){"Firmware update (DFU)", NULL};
-  m.items[5] = (ez_item_t){"EasySA 0.8", "EasySA4_564371d"};
+  m.items[5] = (ez_item_t){"EasySA 0.8.1", "EasySA4_8e69b5f"};
   m.n_items = 6; m.sel = 0;
   list_keys(&m, "CHANGE");
   shot(&m, "12-settings");
