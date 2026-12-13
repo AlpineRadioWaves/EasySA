@@ -20,7 +20,7 @@
 #pragma GCC push_options
 #pragma GCC optimize ("Os")
 
-#define EZ_VERSION "0.13"
+#define EZ_VERSION "0.14"
 
 //==============================================================================
 // What the rest of the firmware expects from ui.c
@@ -978,16 +978,7 @@ static void sc_analyze(void)
 }
 
 // "4.6 uW" from dBm
-static char *fmt_power(char *p, float dbm)
-{
-  static const char *const unit[] = {"W", "mW", "uW", "nW", "pW", "fW"};
-  float w = powf(10.0f, dbm / 10.0f) / 1000.0f;   // watts
-  int u = 0;
-  while (w < 1.0f && u < 5) { w *= 1000.0f; u++; }
-  p = ez_fmt_fixed(p, w, w < 10 ? 2 : w < 100 ? 1 : 0);
-  *p++ = ' ';
-  return cat_str(p, unit[u]);
-}
+static char *fmt_power(char *p, float dbm) { return ez_fmt_power(p, dbm); }
 
 // "S9+50": HF S9 = -73 dBm, above 30 MHz S9 = -93 dBm
 static char *fmt_smeter(char *p, float dbm, freq_t f)

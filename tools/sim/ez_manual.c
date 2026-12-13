@@ -17,7 +17,7 @@
 #include "ez_screens.h"
 
 #ifndef EZ_DOC_VERSION
-#define EZ_DOC_VERSION "0.13"
+#define EZ_DOC_VERSION "0.14"
 #endif
 #ifndef EZ_DOC_HASH
 #define EZ_DOC_HASH "0000000"
@@ -99,6 +99,10 @@ int main(void) {
   m.note = "How strong is a signal, and is it on the right frequency? Pick a frequency, read the level.";
   m.keys[0] = "UP"; m.keys[1] = "DOWN"; m.keys[2] = "OPEN"; m.main_key = 2;
   shot(&m, "01-main-menu");
+  m.sel = 2;
+  m.note = "A transmitter's power and its harmonics 2H to 6H, through an attenuator. Clean or not, against a limit.";
+  shot(&m, "01b-main-menu-transmitter");
+  m.sel = 0;
 
   // Signal Check
   base(&m, EZ_SCR_SIGNAL, "SIGNAL CHECK");

@@ -67,6 +67,20 @@ char *ez_fmt_fixed(char *p, float v, int decimals) {
   return p;
 }
 
+// A level as power with a fitting unit: "2.24 W", "15.8 mW", "501 pW"
+char *ez_fmt_power(char *p, float dbm) {
+  static const char *const unit[] = {"W", "mW", "uW", "nW", "pW", "fW", "aW"};
+  float w = powf(10.0f, dbm / 10.0f) / 1000.0f;   // watts
+  int u = 0;
+  while (w < 0.9995f && u < 6) { w *= 1000.0f; u++; }
+  p = ez_fmt_fixed(p, w, w < 9.995f ? 2 : w < 99.95f ? 1 : 0);
+  *p++ = ' ';
+  const char *s = unit[u];
+  while (*s) *p++ = *s++;
+  *p = 0;
+  return p;
+}
+
 static char *cat(char *p, const char *s) { while (*s) *p++ = *s++; *p = 0; return p; }
 
 // Integer arithmetic: a float keeps only 7 digits, not enough for 5.3 GHz to the Hz
@@ -253,7 +267,10 @@ static int readout(const ez_model_t *m, int x0, int x1, int y) {
     dt_text(x0 + 16, vy, &dt_font_big, m->verdict_good ? T->good : m->verdict_warn ? T->warn : T->text,
             DT_LEFT, m->verdict);
   if (m->rating) rating(x1 - 14, vy + 5, 13, m->rating);
-  if (m->sub) dt_text(x0 + 16, vy + 24, &dt_font_small, T->muted, DT_LEFT, m->sub);
+  if (m->sub) {                                   // the bigger font where it fits
+    const dt_font_t *f = dt_text_width(&dt_font_body, m->sub) <= x1 - x0 - 28 ? &dt_font_body : &dt_font_small;
+    dt_text(x0 + 16, vy + 23, f, T->muted, DT_LEFT, m->sub);
+  }
   return y + h;
 }
 
@@ -377,8 +394,12 @@ static void build_menu(const ez_model_t *m) {
   // note panel
   dt_vline(lw, EZ_STATUS_H, EZ_KEYS_Y - EZ_STATUS_H, 1, T->border);
   int nx = lw + 18, nw = DT_W - nx - 14;
-  if (m->n_items) dt_text(nx, EZ_STATUS_H + 12, &dt_font_big, T->accent_text, DT_LEFT, m->items[m->sel].label);
-  if (m->note) wrap(nx, EZ_STATUS_H + 46, nw, &dt_font_body, T->para, m->note, 19);
+  // the heading; too wide for the panel ("Transmitter Check"): on two lines
+  int ny = EZ_STATUS_H + 46;
+  if (m->n_items) {
+    ny = EZ_STATUS_H + 12 + wrap(nx, EZ_STATUS_H + 12, nw, &dt_font_big, T->accent_text, m->items[m->sel].label, 25) + 9;
+  }
+  if (m->note) wrap(nx, ny, nw, &dt_font_body, T->para, m->note, 19);
 }
 
 static void build_list(const ez_model_t *m) {
@@ -457,8 +478,9 @@ static void build_scan(const ez_model_t *m) {
   dt_hline(0, y - 1, DT_W, 1, T->border);
   dt_text(20, y + 3, &dt_font_small, T->muted, DT_LEFT, "#");
   dt_text(48, y + 3, &dt_font_small, T->muted, DT_LEFT, "FREQUENCY");
-  dt_text(240, y + 3, &dt_font_small, T->muted, DT_RIGHT, "LEVEL");
-  dt_text(270, y + 3, &dt_font_small, T->muted, DT_LEFT, "STRENGTH");
+  dt_text(222, y + 3, &dt_font_small, T->muted, DT_RIGHT, "LEVEL");
+  dt_text(298, y + 3, &dt_font_small, T->muted, DT_RIGHT, "POWER");
+  dt_text(312, y + 3, &dt_font_small, T->muted, DT_LEFT, "STRENGTH");
   dt_text(DT_W - 16, y + 3, &dt_font_small, T->muted, DT_RIGHT, "USUALLY");
   y += 20;
   if (!m->n_peaks)
@@ -477,13 +499,15 @@ static void build_scan(const ez_model_t *m) {
     ez_fmt_freq(buf, p->freq, 4);
     dt_text(48, ty, &dt_font_bodyb, sel ? T->accent_text : T->strong, DT_LEFT, dt_strdup(buf));
     char *e = ez_fmt_fixed(buf, p->level, 1); cat(e, " dBm");
-    dt_text(240, ty, &dt_font_body, T->text, DT_RIGHT, dt_strdup(buf));
+    dt_text(222, ty, &dt_font_body, T->text, DT_RIGHT, dt_strdup(buf));
+    ez_fmt_power(buf, p->level);
+    dt_text(298, ty, &dt_font_body, T->text, DT_RIGHT, dt_strdup(buf));
     // strength bar from -120 to -20 dBm
     float t = (p->level + 120.0f) / 100.0f;
     if (t < 0) t = 0;
     if (t > 1) t = 1;
-    dt_rect(270, y + 7, 100, 7, T->border);
-    dt_rect(270, y + 7, (int)(t * 100), 7, T->accent);
+    dt_rect(312, y + 7, 60, 7, T->border);
+    dt_rect(312, y + 7, (int)(t * 60), 7, T->accent);
     if (p->name) dt_text(DT_W - 16, ty, &dt_font_body, T->muted, DT_RIGHT, p->name);
     dt_hline(0, y + rh - 1, DT_W, 1, T->rule);
   }
