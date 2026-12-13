@@ -7,6 +7,8 @@
 #include <math.h>
 #include "ez_screens.h"
 
+#pragma GCC optimize ("Os")             // EasySA: size over speed, the flash is nearly full
+
 //------------------------------------------------------------------------------
 // Themes: one accent, green and orange only for good / act
 //------------------------------------------------------------------------------
@@ -504,8 +506,8 @@ static void gen_field(int y, int h, const char *label, const char *value, const 
 static void build_gen(const ez_model_t *m) {
   int y = EZ_STATUS_H;
   gen_field(y, 112, "FREQUENCY", m->gen_freq, &dt_font_huge, "MHz", m->gen_field == 0);
-  gen_field(y + 112, 68, "LEVEL", m->gen_level, &dt_font_title, "dBm", m->gen_field == 1);
-  gen_field(y + 180, 68, "MODULATION", m->gen_mod, &dt_font_title, NULL, m->gen_field == 2);
+  gen_field(y + 112, 68, "LEVEL", m->gen_level, &dt_font_big, "dBm", m->gen_field == 1);
+  gen_field(y + 180, 68, "MODULATION", m->gen_mod, &dt_font_big, NULL, m->gen_field == 2);
   // output state
   int x0 = GEN_W;
   dt_vline(x0, EZ_STATUS_H, EZ_KEYS_Y - EZ_STATUS_H, 1, T->border);
@@ -513,7 +515,7 @@ static void build_gen(const ez_model_t *m) {
   if (m->gen_on) dt_rect(bx, by, bw, bh, T->good);
   else dt_frame(bx, by, bw, bh, 2, T->border);
   dt_text(bx + bw / 2, by + 14, &dt_font_small, m->gen_on ? T->on_accent : T->muted, DT_CENTER, "OUTPUT");
-  dt_text(bx + bw / 2, by + 36, &dt_font_title, m->gen_on ? T->on_accent : T->muted, DT_CENTER, m->gen_on ? "ON" : "OFF");
+  dt_text(bx + bw / 2, by + 36, &dt_font_big, m->gen_on ? T->on_accent : T->muted, DT_CENTER, m->gen_on ? "ON" : "OFF");
   if (m->gen_step) {
     dt_text(bx, by + bh + 16, &dt_font_small, T->muted, DT_LEFT, "JOG STEP");
     dt_text(bx + bw, by + bh + 14, &dt_font_bodyb, T->accent_text, DT_RIGHT, m->gen_step);
@@ -531,7 +533,7 @@ static void port_box(int x, int y, const char *name, const char *sub) {
 // Filter Test reference: the noise source straight into RF. m->verdict: progress line
 static void build_normalize(const ez_model_t *m) {
   int y = EZ_STATUS_H + 20;
-  dt_text(24, y, &dt_font_title, T->strong, DT_LEFT, "Noise source straight to RF");
+  dt_text(24, y, &dt_font_big, T->strong, DT_LEFT, "Noise source straight to RF");
   int ax = 60, bx = 300, py = y + 52;
   port_box(ax, py, "NOISE", "source");
   port_box(bx, py, "RF", "tinySA input");
@@ -553,7 +555,7 @@ static void build_normalize(const ez_model_t *m) {
 static void build_selftest(const ez_model_t *m) {
   if (!m->st_n) {
     int y = EZ_STATUS_H + 20;
-    dt_text(24, y, &dt_font_title, T->strong, DT_LEFT, "Connect CAL to RF");
+    dt_text(24, y, &dt_font_big, T->strong, DT_LEFT, "Connect CAL to RF");
     int ax = 60, bx = 300, py = y + 52;
     port_box(ax, py, "CAL", "output");
     port_box(bx, py, "RF", "input");
@@ -675,7 +677,7 @@ static void build_keypad(const ez_model_t *m) {
   dt_text(20, y + 10, &dt_font_small, T->muted, DT_LEFT, "TYPE THE FREQUENCY, THEN ITS UNIT");
   dt_rect(14, y + 30, DT_W - 28, 40, T->panel);
   dt_frame(14, y + 30, DT_W - 28, 40, 1, T->accent);
-  dt_text(DT_W - 26, y + 36, &dt_font_title, T->strong, DT_RIGHT, m->kp_value && m->kp_value[0] ? m->kp_value : "0");
+  dt_text(DT_W - 26, y + 36, &dt_font_big, T->strong, DT_RIGHT, m->kp_value && m->kp_value[0] ? m->kp_value : "0");
   for (int i = 0; i < 16; i++) {
     int k = ez_kp_order[i];
     int x = (i % 4) * KP_W, ky = KP_Y + (i / 4) * KP_H;
@@ -684,7 +686,7 @@ static void build_keypad(const ez_model_t *m) {
     int bx = x + 3, by = ky + 3, bw = KP_W - 6, bh = KP_H - 6;
     if (sel) dt_rect(bx, by, bw, bh, T->accent);
     else { dt_rect(bx, by, bw, bh, T->panel); dt_frame(bx, by, bw, bh, 1, unit ? T->accent : T->border); }
-    const dt_font_t *f = k <= EZ_KP_DOT ? &dt_font_title : &dt_font_bodyb;
+    const dt_font_t *f = k <= EZ_KP_DOT ? &dt_font_big : &dt_font_bodyb;
     if (k == EZ_KP_GHZ || k == EZ_KP_MHZ || k == EZ_KP_KHZ) f = &dt_font_big;
     dt_text(x + KP_W / 2, ky + (KP_H - f->height) / 2, f, sel ? T->on_accent : unit ? T->accent_text : T->text,
             DT_CENTER, kp_label[k]);
@@ -692,7 +694,7 @@ static void build_keypad(const ez_model_t *m) {
 }
 
 static void build_soon(const ez_model_t *m) {
-  dt_text(DT_W / 2, 110, &dt_font_title, T->strong, DT_CENTER, m->title);
+  dt_text(DT_W / 2, 110, &dt_font_big, T->strong, DT_CENTER, m->title);
   dt_text(DT_W / 2, 160, &dt_font_body, T->para, DT_CENTER, "This screen comes in a later EasySA version.");
 }
 

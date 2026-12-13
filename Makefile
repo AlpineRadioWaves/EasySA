@@ -325,6 +325,18 @@ ULIBS = -lm
 
 RULESPATH = $(CHIBIOS)/os/common/startup/ARMCMx/compilers/GCC
 include $(RULESPATH)/rules.mk
+
+ifeq ($(EASY),1)
+# STM32CubeProgrammer refuses to flash the tinySA Ultra over DFU above about 220 KB
+# ("Operation exceeds memory limits"), although the chip has 256 KB: keep EasySA under it.
+EZ_MAX_BIN = 225280
+POST_MAKE_ALL_RULE_HOOK: $(BUILDDIR)/$(PROJECT).bin
+	@size=$$(stat -c %s $(BUILDDIR)/$(PROJECT).bin); \
+	if [ $$size -gt $(EZ_MAX_BIN) ]; then \
+	  echo "EasySA: $(PROJECT).bin is $$size bytes, over the $(EZ_MAX_BIN) STM32CubeProgrammer flashes"; \
+	  rm -f $(BUILDDIR)/$(PROJECT).bin; exit 1; \
+	else echo "EasySA: $(PROJECT).bin $$size bytes, $$(( $(EZ_MAX_BIN) - $$size )) below the limit"; fi
+endif
 #include $(CHIBIOS)/memory.mk
 
 $(OBJS): $(VERSION_FILE)

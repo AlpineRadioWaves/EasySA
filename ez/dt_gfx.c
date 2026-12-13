@@ -5,6 +5,8 @@
 #include <string.h>
 #include "dt_gfx.h"
 
+#pragma GCC optimize ("Os")             // EasySA: size over speed, the flash is nearly full
+
 #ifndef DT_MAX_PRIMS
 #define DT_MAX_PRIMS   150
 #endif
