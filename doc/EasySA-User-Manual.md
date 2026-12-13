@@ -70,10 +70,10 @@ program **dfu-util**:
 
 Use a USB cable that carries data, not a charge-only cable.
 
-**STM32CubeProgrammer** works too, instead of dfu-util: connect with **USB**
-(port USB1, the tinySA in update mode), open the `.bin`, start address
-`0x08000000`, then *Start Programming*. Over DFU it refuses files larger than
-about 220 KB with *Operation exceeds memory limits*; EasySA stays below that.
+**Use dfu-util, not STM32CubeProgrammer.** STM32CubeProgrammer refuses any file
+bigger than the flash size the chip *reports*, with *Error: Operation exceeds
+memory limits*, and some of these chips report less flash than they have.
+dfu-util has no such limit.
 
 **Step 1: update mode.** Put the tinySA in update (DFU) mode in one of these ways:
 
@@ -567,6 +567,7 @@ saved in the tinySA's flash instead, together with its calibration.
 | Filter Test: *FLAT* | No edge in the range: widen START / STOP, or check the filter is connected. |
 | Self test: *Cable connected?* | Connect CAL to RF with the short cable. |
 | *EasySA: stack overflow while drawing a screen* | A bug in EasySA. Switch the tinySA off and on, and please report it (see below). |
+| STM32CubeProgrammer: *Operation exceeds memory limits* | Flash with dfu-util instead (section 2). |
 | The tinySA does not start, or the screen stays dark | Hold the jog in while switching on: update mode. Flash EasySA or your backup again. |
 
 **Reporting a problem.** Please open an issue on

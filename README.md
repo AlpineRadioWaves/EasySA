@@ -100,9 +100,10 @@ does not do, flash the original firmware again: your calibration stays.
    dfu-util -d 0483:df11 -a 0 -s 0x08000000:leave -D EasySA-x.y-tinySA-Ultra.bin
    ```
 
-STM32CubeProgrammer works too (USB / DFU, address `0x08000000`). It refuses
-files over about 220 KB over DFU ("Operation exceeds memory limits"), so the
-EasySA build stops if `EasySA4.bin` grows past 225280 bytes.
+**Use dfu-util, not STM32CubeProgrammer.** STM32CubeProgrammer refuses files
+bigger than the flash size the chip *reports* ("Error: Operation exceeds memory
+limits"), and some of these chips report less than they have. dfu-util has no
+such limit.
 
 To go back, flash your backup or the original firmware the same way.
 
