@@ -739,13 +739,14 @@ int ez_keypad_at(int x, int y) {
 
 static void build_keypad(const ez_model_t *m) {
   int y = EZ_STATUS_H;
-  dt_text(20, y + 10, &dt_font_small, T->muted, DT_LEFT, "TYPE THE FREQUENCY, THEN ITS UNIT");
+  dt_text(20, y + 10, &dt_font_small, T->muted, DT_LEFT, m->kp_hint ? m->kp_hint : "TYPE THE FREQUENCY, THEN ITS UNIT");
   dt_rect(14, y + 30, DT_W - 28, 40, T->panel);
   dt_frame(14, y + 30, DT_W - 28, 40, 1, T->accent);
   dt_text(DT_W - 26, y + 36, &dt_font_title, T->strong, DT_RIGHT, m->kp_value && m->kp_value[0] ? m->kp_value : "0");
   for (int i = 0; i < 16; i++) {
     int k = ez_kp_order[i];
     int x = (i % 4) * KP_W, ky = KP_Y + (i / 4) * KP_H;
+    if (m->kp_plain && (k == EZ_KP_DOT || k == EZ_KP_GHZ || k == EZ_KP_KHZ)) continue;   // not used
     bool unit = (k == EZ_KP_GHZ || k == EZ_KP_MHZ || k == EZ_KP_KHZ);
     bool sel = (i == m->kp_sel);
     int bx = x + 3, by = ky + 3, bw = KP_W - 6, bh = KP_H - 6;
@@ -754,7 +755,7 @@ static void build_keypad(const ez_model_t *m) {
     const dt_font_t *f = k <= EZ_KP_DOT ? &dt_font_title : &dt_font_bodyb;
     if (k == EZ_KP_GHZ || k == EZ_KP_MHZ || k == EZ_KP_KHZ) f = &dt_font_big;
     dt_text(x + KP_W / 2, ky + (KP_H - f->height) / 2, f, sel ? T->on_accent : unit ? T->accent_text : T->text,
-            DT_CENTER, kp_label[k]);
+            DT_CENTER, m->kp_plain && k == EZ_KP_MHZ ? "OK" : kp_label[k]);
   }
 }
 

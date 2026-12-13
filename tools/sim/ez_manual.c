@@ -17,7 +17,7 @@
 #include "ez_screens.h"
 
 #ifndef EZ_DOC_VERSION
-#define EZ_DOC_VERSION "0.19"
+#define EZ_DOC_VERSION "0.20"
 #endif
 #ifndef EZ_DOC_HASH
 #define EZ_DOC_HASH "0000000"
@@ -324,15 +324,20 @@ int main(void) {
   base(&m, EZ_SCR_LIST, "SETTINGS");
   m.items[0] = (ez_item_t){"Theme", "ORANGE"};
   m.items[1] = (ez_item_t){"IARU region (band limits)", "1 Europe, Africa"};
-  m.items[2] = (ez_item_t){"Ultra mode (above 800 MHz)", "ON", 1, 0};
-  m.items[3] = (ez_item_t){"Self test", "pass", 1, 0};
-  m.items[4] = (ez_item_t){"Touch calibration", "5 points"};
-  m.items[5] = (ez_item_t){"Greeting at power on", "ON"};
-  m.items[6] = (ez_item_t){"Firmware update (DFU)", NULL};
-  m.items[7] = (ez_item_t){"EasySA " EZ_DOC_VERSION, "EasySA4_" EZ_DOC_HASH};
-  m.n_items = 8; m.sel = 1;
+  m.items[2] = (ez_item_t){"Date and time", "2026-12-13 20:27"};
+  m.items[3] = (ez_item_t){"Ultra mode (above 800 MHz)", "ON", 1, 0};
+  m.items[4] = (ez_item_t){"Self test", "pass", 1, 0};
+  m.items[5] = (ez_item_t){"Touch calibration", "5 points"};
+  m.items[6] = (ez_item_t){"Greeting at power on", "ON"};
+  m.items[7] = (ez_item_t){"Firmware update (DFU)", NULL};
+  m.items[8] = (ez_item_t){"EasySA " EZ_DOC_VERSION, "EasySA4_" EZ_DOC_HASH};
+  m.n_items = 9; m.sel = 2;
   list_keys(&m, "CHANGE");
   shot(&m, "12-settings");
+  base(&m, EZ_SCR_KEYPAD, "DATE");
+  m.kp_value = "2026-12-1"; m.kp_sel = 11; m.kp_plain = true;
+  m.kp_hint = "TYPE THE DATE: YYYYMMDD, THEN OK.  NOW 2026-12-13 20:27";
+  shot(&m, "12b-date");
 
   // Self test
   base(&m, EZ_SCR_SELFTEST, "SELF TEST");

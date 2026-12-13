@@ -20,7 +20,7 @@
 #pragma GCC push_options
 #pragma GCC optimize ("Os")
 
-#define EZ_VERSION "0.19"
+#define EZ_VERSION "0.20"
 
 //==============================================================================
 // What the rest of the firmware expects from ui.c
@@ -1989,6 +1989,9 @@ EZ_GUARD static void model_selftest(void)
 // Keypad
 //------------------------------------------------------------------------------
 static uint8_t kp_sel, kp_return, kp_target;   // target: 0 the screen's frequency, 1 start, 2 stop
+enum { KP_FREQ, KP_DATE, KP_TIME };              // what the keypad is for
+static uint8_t kp_mode;
+static void note(const char *text);
 static const char *kp_title = "FREQUENCY";
 static char kp_text[16];
 
@@ -2014,14 +2017,88 @@ static void kp_open_for(uint8_t target, const char *title)
   kp_title = title;
   kp_return = ez_screen;
   kp_text[0] = 0;
+  kp_mode = KP_FREQ;
   kp_sel = 11;                 // MHz
   ez_screen = EZ_SCR_KEYPAD;
 }
 static void kp_open(void) { kp_open_for(0, "FREQUENCY"); }
 
+//------------------------------------------------------------------------------
+// Date and time (Settings): the keypad as a plain number, first the date
+// (YYYYMMDD), then the time (HHMM); then the clock of the tinySA is set. The
+// clock runs on the battery while the tinySA is off; it names the files on the
+// SD card.
+//------------------------------------------------------------------------------
+static int atoi_n(const char *s, int n)
+{
+  int v = 0;
+  while (n--) v = v * 10 + (*s++ - '0');
+  return v;
+}
+static uint32_t kp_date_bcd;                      // the date typed, as the RTC wants it
+
+static uint32_t to_bcd(uint32_t v) { return (v / 10) << 4 | v % 10; }
+static uint32_t from_bcd(uint32_t v) { return (v >> 4) * 10 + (v & 15); }
+
+// "2026-12-13 20:27" from the clock
+static char *fmt_clock(char *p)
+{
+  uint32_t tr = rtc_get_tr_bcd();                 // TR first, then DR
+  uint32_t dr = rtc_get_dr_bcd();
+  return p + plot_printf(p, 20, "20%02d-%02d-%02d %02d:%02d", from_bcd(dr >> 16 & 0xff),
+                         from_bcd(dr >> 8 & 0x1f), from_bcd(dr & 0x3f),
+                         from_bcd(tr >> 16 & 0x3f), from_bcd(tr >> 8 & 0x7f));
+}
+
+static void kp_open_clock(uint8_t mode)
+{
+  kp_open_for(0, mode == KP_DATE ? "DATE" : "TIME");
+  kp_return = EZ_SCR_LIST;
+  kp_mode = mode;
+}
+
+static void kp_clock_ok(void)
+{
+  const char *t = kp_text;
+  int n = strlen(t), v[3];
+  if (kp_mode == KP_DATE) {
+    static const uint8_t mdays[12] = {31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+    if (n != 8) { note("Type 8 digits: YYYYMMDD"); return; }
+    v[0] = atoi_n(t, 4); v[1] = atoi_n(t + 4, 2); v[2] = atoi_n(t + 6, 2);
+    bool leap = v[0] % 4 == 0;
+    if (v[0] < 2000 || v[0] > 2099 || v[1] < 1 || v[1] > 12 || v[2] < 1 ||
+        v[2] > mdays[v[1] - 1] - (v[1] == 2 && !leap)) {
+      note("Not a valid date");
+      kp_text[0] = 0;
+      return;
+    }
+    // the weekday, 1 Monday ... 7 Sunday (Sakamoto)
+    static const uint8_t mo[12] = {0, 3, 2, 5, 0, 3, 5, 1, 4, 6, 2, 4};
+    int y = v[0] - (v[1] < 3);
+    int wd = (y + y / 4 - y / 100 + y / 400 + mo[v[1] - 1] + v[2]) % 7;   // 0 Sunday
+    kp_date_bcd = to_bcd(v[0] - 2000) << 16 | (uint32_t)(wd ? wd : 7) << 13 | to_bcd(v[1]) << 8 | to_bcd(v[2]);
+    kp_open_clock(KP_TIME);
+    return;
+  }
+  if (n != 4) { note("Type 4 digits: HHMM"); return; }
+  v[0] = atoi_n(t, 2); v[1] = atoi_n(t + 2, 2);
+  if (v[0] > 23 || v[1] > 59) { note("Not a valid time"); kp_text[0] = 0; return; }
+  rtc_set_time(kp_date_bcd, to_bcd(v[0]) << 16 | to_bcd(v[1]) << 8);
+  kp_mode = KP_FREQ;
+  ez_screen = EZ_SCR_LIST;
+  note("The clock is set");
+}
+
 static void kp_key(int k)
 {
   int n = strlen(kp_text);
+  if (kp_mode != KP_FREQ) {                       // date or time: digits, DEL, OK, CANCEL
+    if (k <= EZ_KP_9 && n < (kp_mode == KP_DATE ? 8 : 4)) { kp_text[n] = '0' + k; kp_text[n + 1] = 0; }
+    else if (k == EZ_KP_BACK) { if (n) kp_text[n - 1] = 0; }
+    else if (k == EZ_KP_CANCEL) { kp_mode = KP_FREQ; ez_screen = kp_return; }
+    else if (k == EZ_KP_MHZ) kp_clock_ok();
+    return;
+  }
   if (k <= EZ_KP_9 || k == EZ_KP_DOT) {
     if (n < (int)sizeof kp_text - 1) { kp_text[n] = k == EZ_KP_DOT ? '.' : '0' + k; kp_text[n + 1] = 0; }
     return;
@@ -2048,12 +2125,25 @@ static void kp_key(int k)
   }
 }
 
-static void model_keypad(void)
+EZ_GUARD static void model_keypad(void)
 {
   M.screen = EZ_SCR_KEYPAD;
   M.title = kp_title;
   M.kp_value = kp_text;
   M.kp_sel = kp_sel;
+  if (kp_mode == KP_FREQ) return;
+  // date or time: "2026-12-13", "20:27" as it is typed
+  char b[EZ_LINE], *e = b;
+  for (int i = 0; kp_text[i]; i++) {
+    if (kp_mode == KP_DATE ? i == 4 || i == 6 : i == 2) *e++ = kp_mode == KP_DATE ? '-' : ':';
+    *e++ = kp_text[i];
+  }
+  *e = 0;
+  M.kp_value = keep(b);
+  e = cat_str(b, kp_mode == KP_DATE ? "TYPE THE DATE: YYYYMMDD, THEN OK.  NOW " : "TYPE THE TIME: HHMM, THEN OK.  NOW ");
+  fmt_clock(e);
+  M.kp_hint = keep(b);
+  M.kp_plain = true;
 }
 
 //------------------------------------------------------------------------------
@@ -2062,7 +2152,7 @@ static void model_keypad(void)
 enum { LIST_SETTINGS, LIST_GROUPS, LIST_BANDS };
 static uint8_t list_kind, list_sel, list_group, list_owner = EZ_SCR_SCAN;
 
-enum { SET_THEME, SET_REGION, SET_ULTRA, SET_SELFTEST, SET_TOUCH_CAL, SET_GREETING, SET_DFU, SET_ABOUT, SET_COUNT };
+enum { SET_THEME, SET_REGION, SET_CLOCK, SET_ULTRA, SET_SELFTEST, SET_TOUCH_CAL, SET_GREETING, SET_DFU, SET_ABOUT, SET_COUNT };
 
 static int list_count(void)
 {
@@ -2081,6 +2171,8 @@ EZ_GUARD static void model_list(void)
     M.keys[2] = "CHANGE";
     M.items[SET_THEME]      = (ez_item_t){"Theme", ez_themes[ez_theme].name, 0, 0};
     M.items[SET_REGION]     = (ez_item_t){"IARU region (band limits)", region_name[ez_region], 0, 0};
+    fmt_clock(b);
+    M.items[SET_CLOCK]      = (ez_item_t){"Date and time", keep(b), 0, 0};
     M.items[SET_ULTRA]      = (ez_item_t){"Ultra mode (above 800 MHz)", config.ultra ? "ON" : "OFF", config.ultra, 0};
     M.items[SET_SELFTEST]   = (ez_item_t){"Self test", st_result, st_failed == 0 && st_result, st_failed > 0};
     M.items[SET_TOUCH_CAL]  = (ez_item_t){"Touch calibration", "5 points", 0, 0};
@@ -2221,6 +2313,7 @@ static void list_choose(int i)
     switch (i) {
     case SET_THEME:      ez_theme = (ez_theme + 1) % EZ_THEME_COUNT; ez_store(); break;
     case SET_REGION:     ez_region = (ez_region + 1) % 3; bands_check(); ez_store(); break;
+    case SET_CLOCK:      kp_open_clock(KP_DATE); break;
     case SET_ULTRA:
       config.ultra = !config.ultra;
       update_min_max_freq();
@@ -2289,7 +2382,11 @@ static void on_jog_move(int dir)
   case EZ_SCR_TX:
   case EZ_SCR_TXDETAIL: tx_att_step(dir); break;
   case EZ_SCR_GEN:    gen_change(dir); break;
-  case EZ_SCR_KEYPAD: kp_sel = (kp_sel + 16 + dir) % 16; break;
+  case EZ_SCR_KEYPAD:
+    do kp_sel = (kp_sel + 16 + dir) % 16;          // date and time: skip the keys not shown
+    while (kp_mode != KP_FREQ && (ez_kp_order[kp_sel] == EZ_KP_DOT || ez_kp_order[kp_sel] == EZ_KP_GHZ ||
+                                  ez_kp_order[kp_sel] == EZ_KP_KHZ));
+    break;
   }
   ez_dirty = true;
 }

@@ -121,6 +121,8 @@ typedef struct {
   const char *gen_step;
   // keypad: the text typed so far and the key the jog is on
   const char *kp_value;
+  const char *kp_hint;           // the line above the value, NULL: for a frequency
+  bool kp_plain;                 // a plain number: no dot, the MHz key says OK, no GHz / kHz
   uint8_t kp_sel;
   // message over the screen, NULL none
   const char *msg;
