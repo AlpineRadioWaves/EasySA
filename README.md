@@ -28,7 +28,7 @@ GitHub) or as [PDF](doc/EasySA-User-Manual.pdf) to download and print.
 **Hardware:** the tinySA Ultra (tinySA4, STM32F303, 4" screen). Not for the
 tinySA Basic. Other tinySA4 models have not been tried.
 
-**Status:** 0.10, tested on a real tinySA Ultra. A hobby project: use it at your
+**Status:** 0.11. 0.10 was tested on a real tinySA Ultra; 0.11 adds the radio and device bands per region. A hobby project: use it at your
 own risk, and keep a backup of your unit (see *Install*).
 
 ## The screens
@@ -41,9 +41,11 @@ own risk, and keep a backup of your unit (see *Install*).
   need an attenuator.
 - **Band Scan**: the four strongest signals in a band, with what usually sits on
   that frequency (FT8, APRS, calling frequencies, repeaters, LoRaWAN, PMR446 ...).
-  amateur 160 m to 23 cm with the limits of IARU Region 1, 2 or 3 (chosen in
-  Settings; Region 2 adds 1.25 m and 33 cm), CB, FM radio, airband,
-  PMR446, ISM 433, SRD 868, LTE 800, GSM 900, DAB+, WiFi 2.4. HOLD keeps the
+  The IARU region chosen in Settings (1, 2 or 3) sets the bands: amateur 160 m
+  to 23 cm with the region's limits (Region 2 adds 1.25 m and 33 cm), and the
+  radio and device bands of the region, e.g. PMR446, SRD 868, DAB+ in Region 1;
+  FRS/GMRS, MURS, NOAA WX, ISM 915 in Region 2; UHF CB, ISM 920 in Region 3.
+  HOLD keeps the
   peaks, for signals that come and go. CHECK opens Signal Check on the selected
   signal.
 - **Transmitter Check**: a transmitter's power and its harmonics 2H to 6H in dBc,

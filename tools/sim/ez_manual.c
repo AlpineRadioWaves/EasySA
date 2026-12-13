@@ -17,7 +17,7 @@
 #include "ez_screens.h"
 
 #ifndef EZ_DOC_VERSION
-#define EZ_DOC_VERSION "0.10"
+#define EZ_DOC_VERSION "0.11"
 #endif
 #ifndef EZ_DOC_HASH
 #define EZ_DOC_HASH "0000000"
@@ -166,6 +166,20 @@ int main(void) {
   m.n_items = 6; m.sel = 1;
   list_keys(&m, "OPEN");
   shot(&m, "06b-band-list-region2");
+  base(&m, EZ_SCR_LIST, "BAND SCAN: BAND");
+  m.items[0] = (ez_item_t){"CB", "26.965-27.405 MHz"};
+  m.items[1] = (ez_item_t){"FM radio", "88-108 MHz"};
+  m.items[2] = (ez_item_t){"Airband", "118-137 MHz"};
+  m.items[3] = (ez_item_t){"MURS", "151.82-154.6 MHz"};
+  m.items[4] = (ez_item_t){"NOAA WX", "162.4-162.55 MHz"};
+  m.items[5] = (ez_item_t){"FRS/GMRS", "462.55-467.725 MHz"};
+  m.items[6] = (ez_item_t){"LTE 700", "729-756 MHz"};
+  m.items[7] = (ez_item_t){"Cell 850", "869-894 MHz"};
+  m.items[8] = (ez_item_t){"ISM 915", "902-928 MHz"};
+  m.items[9] = (ez_item_t){"WiFi 2.4", "2400-2483.5 MHz"};
+  m.n_items = 10; m.sel = 5;
+  list_keys(&m, "OPEN");
+  shot(&m, "06c-devices-region2");
 
   // Transmitter Check: clean
   base(&m, EZ_SCR_TX, "TRANSMITTER CHECK");

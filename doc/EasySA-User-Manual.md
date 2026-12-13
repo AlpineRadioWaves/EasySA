@@ -1,6 +1,6 @@
 # EasySA User Manual
 
-**Task screens for the tinySA Ultra. Version 0.10. By OE4JHW.**
+**Task screens for the tinySA Ultra. Version 0.11. By OE4JHW.**
 
 EasySA replaces the menus of the tinySA Ultra with five task screens. Each one
 answers one question with a big number and a verdict: how strong is this signal,
@@ -58,7 +58,7 @@ firmware (see [section 15](#15-going-back-to-the-original-firmware)).
 
 ## 2. Installing EasySA
 
-You need the firmware file `EasySA-0.10-tinySA-Ultra.bin` from the
+You need the firmware file `EasySA-0.11-tinySA-Ultra.bin` from the
 [Releases](https://github.com/AlpineRadioWaves/EasySA/releases) page and the
 program **dfu-util**:
 
@@ -95,7 +95,7 @@ Keep `tinysa-backup.bin` somewhere safe.
 **Step 3: flash EasySA.**
 
 ```
-dfu-util -d 0483:df11 -a 0 -s 0x08000000:leave -D EasySA-0.10-tinySA-Ultra.bin
+dfu-util -d 0483:df11 -a 0 -s 0x08000000:leave -D EasySA-0.11-tinySA-Ultra.bin
 ```
 
 The tinySA restarts with the EasySA main menu. Your calibration is kept.
@@ -260,14 +260,14 @@ without a change. The Transmitter Check chooses its band the same way.
 |---|---|
 | Amateur HF | 160 m, 80 m, 40 m, 30 m, 20 m, 17 m, 15 m, 12 m, 10 m |
 | Amateur VHF / UHF | 6 m, 2 m, 70 cm, 23 cm; in Region 2 also 1.25 m and 33 cm |
-| Radio and devices | CB, FM radio, Airband, DAB+, ISM 433, PMR446, LTE 800, SRD 868, GSM 900, WiFi 2.4 |
+| Radio and devices | depends on the region, see below |
 
 The lists are sorted by frequency and show each band's exact limits.
 
 **IARU region.** The amateur bands are not the same everywhere. Choose your
 region once in [Settings](#11-settings) (*IARU region*); the band limits, and
-the names Band Scan gives to calling, APRS and repeater frequencies, follow it.
-Region 1 is the default.
+the radio and device bands, and the names Band Scan gives to calling, APRS and
+repeater frequencies, follow it. Region 1 is the default.
 
 | Band | Region 1 (Europe, Africa, Middle East) | Region 2 (Americas) | Region 3 (Asia, Pacific) |
 |---|---|---|---|
@@ -285,6 +285,21 @@ limits: your country's licence may allow less (or, on 6 m in Region 1, more or
 less than 50-52 MHz).
 
 ![Band list in Region 2](manual/06b-band-list-region2.png)
+
+**Radio and devices** differ even more, because they follow national rules.
+Region 1 has the European bands, Region 2 those of the USA and Canada, Region 3
+what is common in Asia and the Pacific:
+
+| Region | Radio and devices |
+|---|---|
+| 1 | CB, FM radio (87.5-108 MHz), Airband, DAB+, ISM 433, PMR446, LTE 800, SRD 868, GSM 900, WiFi 2.4 |
+| 2 | CB, FM radio (88-108 MHz), Airband, MURS, NOAA WX, FRS/GMRS, LTE 700, Cell 850, ISM 915, WiFi 2.4 |
+| 3 | CB, FM radio (76-108 MHz, with Japan's band), Airband, DAB+, ISM 433, UHF CB (Australia, New Zealand), LTE 700, ISM 920, GSM 900, WiFi 2.4 |
+
+The mobile phone bands (LTE, GSM, Cell) show the downlink: what the base
+stations send, which is what you can see from anywhere.
+
+![Radio and devices in Region 2](manual/06c-devices-region2.png)
 
 **Bands above the normal range** need **Ultra mode** (see
 [Settings](#11-settings)). Without Ultra mode the tinySA Ultra goes up to
@@ -510,7 +525,7 @@ The reference is dropped when you leave the Filter Test.
 | **Self test** | Opens the [self test](#12-self-test). On the right: the result of the last run. |
 | **Touch calibration** | Touch the five crosses one after the other: the four corners, then the middle. Saved in the tinySA (see below). |
 | **Firmware update (DFU)** | Press once: *press again* appears. Press again: the tinySA goes into update mode for a new firmware. |
-| **EasySA 0.10** | The version, and on the right the exact build. |
+| **EasySA 0.11** | The version, and on the right the exact build. |
 
 **BACK** or a long press returns to the main menu.
 
