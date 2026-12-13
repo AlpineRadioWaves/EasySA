@@ -426,7 +426,7 @@ static void build_readout_chart(const ez_model_t *m, bool bars) {
     if (top > b.y + b.h - 3) top = b.y + b.h - 3;   // below -80 dBc: a stub, still visible
     bool high = i && dbc > m->limit;
     dt_rect(x, top, bw, b.y + b.h - top, i == 0 ? T->accent : high ? T->warn : T->good);
-    char *p = ez_fmt_uint(buf, i + 1); cat(p, "f");
+    char *p = ez_fmt_uint(buf, i + 1); cat(p, "H");
     dt_text(x + bw / 2, b.y + b.h + 2, &dt_font_smallb, T->text, DT_CENTER, dt_strdup(buf));
     if (i) {
       ez_fmt_fixed(buf, dbc, 0);
@@ -594,6 +594,60 @@ static void build_selftest(const ez_model_t *m) {
   dt_vline(cw - 1, y - 4, rows * rh + 4, 1, T->border);
 }
 
+// Transmitter Check, full screen: one row per harmonic with frequency, level, dBc
+// and a bar for the dBc (0 to -80, longer = stronger), the limit as a dashed line.
+// m->limit: the limit in dBc; m->verdict / m->sub: the summary line under the rows.
+static void build_txdetail(const ez_model_t *m) {
+  char buf[24];
+  int y = EZ_STATUS_H + 4;
+  dt_text(14, y + 2, &dt_font_small, T->muted, DT_LEFT, "HARMONIC");
+  dt_text(96, y + 2, &dt_font_small, T->muted, DT_LEFT, "FREQUENCY");
+  dt_text(272, y + 2, &dt_font_small, T->muted, DT_RIGHT, "LEVEL");
+  dt_text(330, y + 2, &dt_font_small, T->muted, DT_RIGHT, "dBc");
+  int bx = 342, bw = DT_W - bx - 12;
+  y += 20;
+  dt_hline(0, y - 1, DT_W, 1, T->border);
+  int bottom = (m->banner ? EZ_KEYS_Y - 24 : EZ_KEYS_Y) - 28;
+  int n = m->hn ? m->hn : 1, rh = (bottom - y) / n;
+  if (rh > 34) rh = 34;
+  float lim = isnan(m->limit) ? -200 : m->limit;
+  for (int k = 0; k < m->hn; k++) {
+    int ry = y + k * rh, ty = ry + (rh - dt_font_big.height) / 2, sy = ry + (rh - dt_font_body.height) / 2;
+    char *p = ez_fmt_uint(buf, k + 1); cat(p, "H");
+    dt_text(18, ty, &dt_font_big, k ? T->strong : T->accent_text, DT_LEFT, dt_strdup(buf));
+    if (m->hf[k]) { ez_fmt_freq(buf, m->hf[k], 4); dt_text(96, sy, &dt_font_body, T->text, DT_LEFT, dt_strdup(buf)); }
+    if (!m->hval[k]) {
+      dt_text(272, sy, &dt_font_body, T->muted, DT_RIGHT, m->hf[k] ? "not measured" : "-");
+    } else {
+      float dbc = m->hdbm[k] - m->hdbm[0];
+      bool high = k && dbc > lim;
+      dt_color_t c = k == 0 ? T->accent : high ? T->warn : T->good;
+      p = ez_fmt_fixed(buf, m->hdbm[k], 1); cat(p, " dBm");
+      dt_text(272, sy, &dt_font_body, T->strong, DT_RIGHT, dt_strdup(buf));
+      ez_fmt_fixed(buf, dbc, 0);
+      dt_text(330, ty, &dt_font_big, k == 0 ? T->muted : high ? T->warn : T->good, DT_RIGHT, dt_strdup(buf));
+      float t = (dbc + 80.0f) / 80.0f;
+      if (t < 0.02f) t = 0.02f;
+      if (t > 1) t = 1;
+      dt_rect(bx, ry + 7, bw, rh - 14, T->panel);
+      dt_rect(bx, ry + 7, (int)(t * bw), rh - 14, c);
+    }
+    dt_hline(0, ry + rh - 1, DT_W, 1, T->rule);
+  }
+  // the limit across the bars
+  if (lim > -80 && lim < 0) {
+    int lx = bx + (int)((lim + 80.0f) / 80.0f * bw);
+    dt_vdash(lx, y - 2, n * rh + 2, 1, 4, 3, T->warn);
+    ez_fmt_fixed(buf, lim, 0);
+    dt_text(lx, EZ_STATUS_H + 6, &dt_font_small, T->warn, DT_CENTER, dt_strdup(buf));
+  }
+  int sy = y + n * rh + 6;
+  if (m->verdict)
+    dt_text(14, sy, &dt_font_bodyb, m->verdict_good ? T->good : m->verdict_warn ? T->warn : T->text, DT_LEFT, m->verdict);
+  if (m->sub)
+    dt_text(DT_W - 12, sy + 1, &dt_font_body, T->para, DT_RIGHT, m->sub);
+}
+
 // Keypad: 4 x 4 keys under the value
 const uint8_t ez_kp_order[16] = {
   7, 8, 9, EZ_KP_BACK,
@@ -664,6 +718,7 @@ void ez_build(const ez_model_t *m) {
   case EZ_SCR_KEYPAD:    build_keypad(m); break;
   case EZ_SCR_SOON:      build_soon(m); break;
   case EZ_SCR_SELFTEST:  build_selftest(m); break;
+  case EZ_SCR_TXDETAIL:  build_txdetail(m); break;
   }
   banner(m);
   if (m->screen != EZ_SCR_KEYPAD) soft_keys(m);

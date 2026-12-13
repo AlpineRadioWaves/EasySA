@@ -139,7 +139,7 @@ int main(void) {
   m.verdict = "CLEAN"; m.verdict_good = 1; m.sub = "5.0 W at 14.2003 MHz";
   m.harm[0] = -52; m.harm[1] = -61; m.harm[2] = -67; m.harm[3] = -74; m.harm[4] = -78; m.n_harm = 5;
   m.limit = -43; m.limit_label = "limit -43 dBc";
-  m.rows[0] = (ez_item_t){"WORST", "2f  -52 dBc", 1};
+  m.rows[0] = (ez_item_t){"WORST", "2H  -52 dBc", 1};
   m.rows[1] = (ez_item_t){"MARGIN", "9 dB", 1};
   m.rows[2] = (ez_item_t){"EXTERNAL ATTENUATOR", "40 dB"};
   m.rows[3] = (ez_item_t){"LIMIT", "-43 dBc"};
@@ -153,7 +153,7 @@ int main(void) {
   m.big = "-3.1"; m.verdict = "HARMONICS HIGH"; m.verdict_good = 0; m.verdict_warn = 1;
   m.sub = "0.49 mW at 14.2003 MHz";
   m.harm[0] = -38; m.harm[1] = -47;
-  m.rows[0] = (ez_item_t){"WORST", "2f  -38 dBc", 0, 1};
+  m.rows[0] = (ez_item_t){"WORST", "2H  -38 dBc", 0, 1};
   m.rows[1] = (ez_item_t){"MARGIN", "-5 dB", 0, 1};
   m.rows[2] = (ez_item_t){"EXTERNAL ATTENUATOR", "none", 0, 1};
   m.banner = "Use an attenuator: a transmitter straight into RF destroys the tinySA";
@@ -166,7 +166,7 @@ int main(void) {
   m.verdict = "CLEAN"; m.verdict_good = 1; m.sub = "4.17 W at 145.5000 MHz";
   m.harm[0] = -64; m.harm[1] = -91; m.harm[2] = -77; m.harm[3] = -85; m.n_harm = 4;
   m.limit = -60; m.limit_label = "limit -60 dBc";
-  m.rows[0] = (ez_item_t){"WORST", "2f  -64 dBc", 1, 0};
+  m.rows[0] = (ez_item_t){"WORST", "2H  -64 dBc", 1, 0};
   m.rows[1] = (ez_item_t){"MARGIN", "4 dB", 1, 0};
   m.rows[2] = (ez_item_t){"EXTERNAL ATTENUATOR  (JOG)", "30 dB", 0, 0};
   m.rows[3] = (ez_item_t){"AT THE RF INPUT", "6.2 dBm", 0, 1};

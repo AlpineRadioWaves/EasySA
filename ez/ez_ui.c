@@ -19,7 +19,7 @@
 #pragma GCC push_options
 #pragma GCC optimize ("Os")
 
-#define EZ_VERSION "0.6"
+#define EZ_VERSION "0.7"
 
 //==============================================================================
 // What the rest of the firmware expects from ui.c
@@ -1024,17 +1024,19 @@ EZ_GUARD static void model_scan(void)
 
 //------------------------------------------------------------------------------
 // Transmitter Check: a sweep of the band finds the fundamental, then one narrow
-// sweep on each multiple (1f to 6f) measures it. Round after round.
+// sweep on each harmonic (1H to 6H) measures it. Round after round.
+// Every value is taken over as soon as it is measured, and held when the
+// transmitter stops (PTT released), until RESET or a new signal.
 //------------------------------------------------------------------------------
-#define TX_HARM 6                    // 1f .. 6f
+#define TX_HARM 6                    // 1H .. 6H
 static uint8_t tx_stage;             // 0: band sweep, k: sweep on k * f0
 static freq_t tx_f0;
-static float tx_cur[TX_HARM];        // this round, dBm (after the attenuator)
-static float tx_res[TX_HARM];        // last full round
-static uint8_t tx_n;                 // harmonics in tx_res, 0: no full round yet
-static uint8_t tx_kmax;              // highest multiple below the top of the mode
-static bool tx_found;                // the fundamental is there
-static float tx_input = -150;        // dBm at the RF input in the last sweep: the safety check
+static float tx_res[TX_HARM];        // dBm (after the attenuator), held
+static freq_t tx_hf[TX_HARM];        // where each one was found
+static uint8_t tx_n;                 // 1H .. tx_n H are in tx_res, 0: nothing yet
+static uint8_t tx_kmax;              // highest harmonic below the top of the mode
+static bool tx_found;                // the transmitter is on now
+static float tx_input = -150;        // dBm at the RF input in the last sweep: the live safety check
 
 static freq_t tx_span(void) { return tx_f0 < 60000000 ? 200000 : 1000000; }
 
@@ -1061,7 +1063,7 @@ static void tx_apply(void)
   set_average(TRACE_ACTUAL, AV_OFF);
   no_external_gain();
   set_external_gain(-(float)tx_att);
-  tx_n = 0;
+  tx_n = 0;                                       // also RESET: the held values go
   tx_found = false;
   tx_input = -150;
   tx_band_sweep();
@@ -1086,16 +1088,23 @@ static void tx_analyze(void)
     tx_zoom(1);
     return;
   }
-  tx_cur[tx_stage - 1] = top;
   if (tx_stage == 1) {
-    if (top - noise_floor() < 20.0f) { tx_found = false; tx_band_sweep(); return; }   // gone
-    tx_f0 = getFrequency(best);                   // finer than the band sweep
+    if (top - noise_floor() < 20.0f) { tx_found = false; tx_band_sweep(); return; }   // gone: hold
+    freq_t f = getFrequency(best);                // finer than the band sweep
+    // another frequency than the held one: a new signal, the old harmonics go
+    freq_t d = f > tx_hf[0] ? f - tx_hf[0] : tx_hf[0] - f;
+    if (tx_n && d > tx_span() / 2) tx_n = 0;
+    tx_f0 = f;
   }
+  tx_res[tx_stage - 1] = top;
+  tx_hf[tx_stage - 1] = getFrequency(best);
+  if (tx_n < tx_stage) tx_n = tx_stage;
   if (tx_stage < tx_kmax) { tx_zoom(tx_stage + 1); return; }
-  memcpy(tx_res, tx_cur, sizeof tx_res);
-  tx_n = tx_kmax;
   tx_band_sweep();                                // next round: is it still there, same frequency?
 }
+
+// dBm at the RF input while the fundamental was measured (held with it)
+static float tx_held_input(void) { return tx_res[0] - (float)tx_att; }
 
 EZ_GUARD static void model_tx(void)
 {
@@ -1114,8 +1123,9 @@ EZ_GUARD static void model_tx(void)
     M.chip[1] = "NO EXT ATT";
     M.chip_warn = 2;
   }
-  M.keys[0] = "ATT"; M.keys[1] = "LIMIT"; M.keys[2] = "BAND"; M.keys[3] = "MENU";
-  M.big_label = "FUNDAMENTAL";
+  M.keys[0] = "ATT"; M.keys[1] = "LIMIT"; M.keys[2] = "BAND"; M.keys[3] = "RESET"; M.keys[4] = "MENU";
+  if (tx_n && !tx_found) M.chip[2] = "HELD";
+  M.big_label = "FUNDAMENTAL  (1H)";
   M.big_unit = "dBm";
   M.limit = lim;
   e = cat_str(b, "limit ");
@@ -1126,15 +1136,17 @@ EZ_GUARD static void model_tx(void)
   e = ez_fmt_uint(b, tx_att);
   cat_str(e, " dB");
   M.rows[2] = (ez_item_t){"EXTERNAL ATTENUATOR  (JOG)", keep(b), 0, tx_att == 0};
-  if (tx_input > -149) {
-    e = ez_fmt_fixed(b, tx_input, 1);
+  // the input level that belongs to the shown fundamental; before it, the live one
+  float in = tx_n ? tx_held_input() : tx_input;
+  if (in > -149) {
+    e = ez_fmt_fixed(b, in, 1);
     cat_str(e, " dBm");
-    M.rows[3] = (ez_item_t){"AT THE RF INPUT", keep(b), tx_input <= -10.0f, tx_input > -10.0f};
+    M.rows[3] = (ez_item_t){"AT THE RF INPUT", keep(b), in <= -10.0f, in > -10.0f};
   } else M.rows[3] = (ez_item_t){"AT THE RF INPUT", "-", 0, 0};
   M.rows[0] = (ez_item_t){"WORST", "-", 0, 0};
   M.rows[1] = (ez_item_t){"MARGIN", "-", 0, 0};
   M.n_rows = 4;
-  // safety first: the input level, whatever else is going on
+  // safety first: the live input level, whatever else is going on
   if (tx_input > 0.0f)
     M.banner = "DANGER: over 0 dBm at the RF input (max +6). Add attenuation now";
   else if (tx_input > -10.0f)
@@ -1174,12 +1186,16 @@ EZ_GUARD static void model_tx(void)
   M.verdict = clean ? "CLEAN" : "HARMONICS HIGH";
   M.verdict_good = clean;
   M.verdict_warn = !clean;
-  if (!tx_found) M.verdict = "NO SIGNAL NOW", M.verdict_good = 0, M.verdict_warn = 1;
+  if (tx_n < tx_kmax) {                           // not every harmonic yet
+    M.verdict = tx_found ? "MEASURING" : "INCOMPLETE";
+    M.verdict_good = 0;
+    M.verdict_warn = !tx_found;
+  }
   // Over -10 dBm the tinySA makes harmonics of its own: no verdict from these numbers
-  if (tx_input > -10.0f) M.verdict = "INPUT TOO STRONG", M.verdict_good = 0, M.verdict_warn = 1;
+  if (tx_held_input() > -10.0f) M.verdict = "INPUT TOO STRONG", M.verdict_good = 0, M.verdict_warn = 1;
   if (worst > 0) {
     e = ez_fmt_uint(b, worst + 1);
-    e = cat_str(e, "f  ");
+    e = cat_str(e, "H  ");
     e = ez_fmt_fixed(e, wdbc, 0);
     cat_str(e, " dBc");
     M.rows[0] = (ez_item_t){"WORST", keep(b), clean, !clean};
@@ -1195,6 +1211,36 @@ static void tx_att_step(int dir)
   if (a < 0 || a > TX_ATT_MAX) return;
   tx_att = a;
   tx_apply();
+}
+
+// Full screen: every harmonic with frequency, level and dBc. The measurement goes on.
+EZ_GUARD static void model_txdetail(void)
+{
+  char b[EZ_LINE], *e;
+  model_tx();                                     // the same chips, verdict and banner
+  M.screen = EZ_SCR_TXDETAIL;
+  M.title = "HARMONICS";
+  memset(M.keys, 0, sizeof M.keys);
+  M.keys[0] = "RESET"; M.keys[1] = "BACK"; M.main_key = 1;
+  int kmax = tx_n > tx_kmax ? tx_n : tx_kmax;
+  if (!kmax) kmax = 1;
+  M.hn = kmax;
+  for (int k = 0; k < kmax; k++) {
+    M.hval[k] = k < tx_n;
+    M.hf[k] = k < tx_n ? tx_hf[k] : tx_f0 * (k + 1);
+    M.hdbm[k] = tx_res[k];
+  }
+  if (!tx_n) M.hf[0] = 0;
+  // the summary under the rows: the verdict, and the worst one against the limit
+  if (tx_n > 1 && M.rows[0].value && M.rows[1].value) {
+    e = cat_str(b, "worst ");
+    e = cat_str(e, M.rows[0].value);
+    e = cat_str(e, ",  margin ");
+    cat_str(e, M.rows[1].value);
+    M.sub = keep(b);
+  } else if (tx_kmax && tx_kmax < TX_HARM) {
+    M.sub = "higher ones: above the range of the tinySA";
+  } else M.sub = NULL;
 }
 
 //------------------------------------------------------------------------------
@@ -1769,7 +1815,7 @@ static const char *const menu_label[MENU_COUNT] = {
 static const char *const menu_note[MENU_COUNT] = {
   "How strong is a signal, and is it on the right frequency? Pick a frequency, read the level.",
   "Which signals are in a band? The strongest ones, in a list. Pick one to check it.",
-  "A transmitter's power and its harmonics, through an attenuator. Clean or not, against a limit.",
+  "A transmitter's power and its harmonics 2H to 6H, through an attenuator. Clean or not, against a limit.",
   "A test signal from the CAL port: frequency, level, AM or FM. It always starts switched off.",
   "The response of a filter, with a noise source: reference first, then the filter in between.",
   "Theme, Ultra mode, self test, touch calibration, firmware update.",
@@ -1911,7 +1957,8 @@ static void on_jog_move(int dir)
   }
   case EZ_SCR_SIGNAL: sc_step(dir); break;
   case EZ_SCR_SCAN:   if (bs_n) bs_sel = (bs_sel + bs_n + dir) % bs_n; break;
-  case EZ_SCR_TX:     tx_att_step(dir); break;
+  case EZ_SCR_TX:
+  case EZ_SCR_TXDETAIL: tx_att_step(dir); break;
   case EZ_SCR_GEN:    gen_change(dir); break;
   case EZ_SCR_KEYPAD: kp_sel = (kp_sel + 16 + dir) % 16; break;
   }
@@ -1925,7 +1972,8 @@ static void on_jog_press(void)
   case EZ_SCR_LIST:   list_choose(list_sel); break;
   case EZ_SCR_SIGNAL: sc_span = (sc_span + 1) % SC_SPANS; sc_apply(); break;
   case EZ_SCR_SCAN:   bs_check(); break;
-  case EZ_SCR_TX:     tx_apply(); break;          // start over
+  case EZ_SCR_TX:     ez_screen = EZ_SCR_TXDETAIL; break;   // the big view
+  case EZ_SCR_TXDETAIL: ez_screen = EZ_SCR_TX; break;
   case EZ_SCR_GEN:    gen_field = (gen_field + 1) % 3; break;
   case EZ_SCR_FILTER:
     if (filt_state == FILT_DONE) filt_restart(); else filt_normalize();
@@ -1942,6 +1990,7 @@ static void on_jog_long(void)
   if (ez_screen == EZ_SCR_KEYPAD) ez_screen = kp_return;
   else if (ez_screen == EZ_SCR_LIST) list_back();
   else if (ez_screen == EZ_SCR_SELFTEST) st_back();
+  else if (ez_screen == EZ_SCR_TXDETAIL) ez_screen = EZ_SCR_TX;
   else go(EZ_SCR_MENU);
   ez_dirty = true;
 }
@@ -1977,7 +2026,12 @@ static void on_key(int k)
     if (k == 0) { tx_att = tx_att >= TX_ATT_MAX ? 0 : tx_att + 10; tx_apply(); }
     else if (k == 1) { tx_limit = (tx_limit + 1) % TX_LIMITS; ez_store(); }
     else if (k == 2) band_list(EZ_SCR_TX, tx_band);
-    else if (k == 3) go(EZ_SCR_MENU);
+    else if (k == 3) tx_apply();                  // RESET
+    else if (k == 4) go(EZ_SCR_MENU);
+    break;
+  case EZ_SCR_TXDETAIL:
+    if (k == 0) tx_apply();                       // RESET
+    else ez_screen = EZ_SCR_TX;                   // BACK
     break;
   case EZ_SCR_GEN:
     if (k == 0) gen_field = (gen_field + 1) % 3;
@@ -2041,6 +2095,10 @@ static void on_touch(int x, int y)
       gen_on = !gen_on;                           // the OUTPUT box
       gen_apply();
     }
+  } else if (ez_screen == EZ_SCR_TX && x >= 250 && y >= EZ_STATUS_H) {
+    ez_screen = EZ_SCR_TXDETAIL;                  // the bars (right of the readout, 250 px in ez_screens.c)
+  } else if (ez_screen == EZ_SCR_TXDETAIL && y >= EZ_STATUS_H) {
+    ez_screen = EZ_SCR_TX;
   } else if (ez_screen == EZ_SCR_SCAN && y >= SCAN_LIST_Y) {
     int i = (y - SCAN_LIST_Y) / SCAN_ROW_H;
     if (i < bs_n) { if (i == bs_sel) bs_check(); else bs_sel = i; }
@@ -2081,6 +2139,7 @@ EZ_GUARD static void ez_redraw(void)
   case EZ_SCR_SIGNAL: model_signal(); break;
   case EZ_SCR_SCAN:   model_scan(); break;
   case EZ_SCR_TX:     model_tx(); break;
+  case EZ_SCR_TXDETAIL: model_txdetail(); break;
   case EZ_SCR_GEN:    model_gen(); break;
   case EZ_SCR_FILTER: model_filter(); break;
   case EZ_SCR_SELFTEST: model_selftest(); break;
@@ -2129,7 +2188,7 @@ void ui_process(void)
   if (completed && (sweep_mode & SWEEP_ENABLE)) {
     if (ez_screen == EZ_SCR_SIGNAL) { sc_analyze(); ez_dirty = true; }
     else if (ez_screen == EZ_SCR_SCAN) { bs_analyze(); ez_dirty = true; }
-    else if (ez_screen == EZ_SCR_TX) { tx_analyze(); ez_dirty = true; }
+    else if (ez_screen == EZ_SCR_TX || ez_screen == EZ_SCR_TXDETAIL) { tx_analyze(); ez_dirty = true; }
     else if (ez_screen == EZ_SCR_FILTER) { filt_analyze(); ez_dirty = true; }
   }
 #ifdef __UI_OFF__

@@ -30,6 +30,7 @@ enum {
   EZ_SCR_KEYPAD,     // type a frequency
   EZ_SCR_SOON,       // a screen that is not built yet
   EZ_SCR_SELFTEST,   // the firmware's self test: instructions, then the list of tests
+  EZ_SCR_TXDETAIL,   // Transmitter Check, full screen: every harmonic with frequency and level
   EZ_SCR_COUNT
 };
 
@@ -127,6 +128,10 @@ typedef struct {
   uint8_t st_n, st_status[EZ_ST_MAX];
   int8_t st_cur;
   const char *st_cause[EZ_ST_MAX];
+  // Transmitter Check, full screen: 1H .. hn H. hval: measured (0: not yet / out of range)
+  uint8_t hn, hval[EZ_HARM_MAX + 1];
+  ez_freq_t hf[EZ_HARM_MAX + 1];
+  float hdbm[EZ_HARM_MAX + 1];
 } ez_model_t;
 
 // Keypad keys, in screen order (4 x 4)
