@@ -19,7 +19,7 @@
 #pragma GCC push_options
 #pragma GCC optimize ("Os")
 
-#define EZ_VERSION "0.5.1"
+#define EZ_VERSION "0.6"
 
 //==============================================================================
 // What the rest of the firmware expects from ui.c
@@ -1494,6 +1494,132 @@ EZ_GUARD static void model_filter(void)
 }
 
 //------------------------------------------------------------------------------
+// Self test: the firmware's own (sa_core.c selftest()). While it runs the main loop
+// calls selftest() instead of ui_process(); it calls ez_selftest_progress() after
+// each test and while it waits for a touch, so the list is drawn from there.
+//------------------------------------------------------------------------------
+enum { ST_IDLE, ST_RUNNING, ST_DONE };
+static void go(uint8_t screen);
+static void list_open(uint8_t kind, uint8_t sel);
+static uint8_t st_phase;
+static uint8_t st_failed;            // fail or critical in the last full run
+static const char *st_result;        // for the Settings list: "pass" / "2 failed", NULL not run
+static char st_result_buf[16];
+
+static void st_start(void)
+{
+  no_external_gain();
+  sweep_mode = 0;                                 // as ui.c: stop the sweep first
+  setting.test = 0;
+  setting.test_argument = 0;
+  st_phase = ST_RUNNING;
+  sweep_mode = SWEEP_SELFTEST;
+}
+
+static int st_count(void)
+{
+  const char *c;
+  int n = 0;
+  while (n < EZ_ST_MAX && ez_selftest_state(n, &c) >= 0) n++;
+  return n;
+}
+
+// Called from the self test (sweep thread): redraw when something changed
+void ez_selftest_progress(void)
+{
+  static uint32_t last;
+  if (st_phase != ST_RUNNING) {                   // also when started from the console
+    st_phase = ST_RUNNING;
+    ez_screen = EZ_SCR_SELFTEST;
+    last = 0;
+  }
+  const char *c, *hint;
+  uint32_t sig = 1 + ez_selftest_step() * 7919u + ez_selftest_waiting(&hint) * 104729u + (uint32_t)(uintptr_t)hint;
+  for (int i = 0; i < EZ_ST_MAX; i++) {
+    int st = ez_selftest_state(i, &c);
+    if (st < 0) break;
+    sig = sig * 31u + (uint32_t)st;
+  }
+  if (sig == last || UI_OFF) return;
+  last = sig;
+  ez_redraw();
+}
+
+// After the last test: the firmware is back in its normal sweep
+static void st_finish(void)
+{
+  const char *c;
+  int n = st_count();
+  st_failed = 0;
+  for (int i = 0; i < n; i++)
+    if (ez_selftest_state(i, &c) >= 2) st_failed++;
+  if (st_failed) {
+    char *e = ez_fmt_uint(st_result_buf, st_failed);
+    cat_str(e, " failed");
+    st_result = st_result_buf;
+  } else st_result = "pass";
+  st_phase = ST_DONE;
+  sweep_off();
+}
+
+EZ_GUARD static void model_selftest(void)
+{
+  char b[EZ_LINE], *e;
+  const char *c, *hint;
+  M.screen = EZ_SCR_SELFTEST;
+  M.title = "SELF TEST";
+  M.st_cur = -1;
+  if (st_phase == ST_IDLE) {
+    M.note = "The tinySA checks itself with its own test signal; this takes a while. "
+             "Your settings and calibration stay as they are. Then press START.";
+    M.keys[0] = "START"; M.keys[1] = "BACK"; M.main_key = 0;
+    return;
+  }
+  int n = st_count(), fails = 0, done = 0;
+  M.st_n = n;
+  for (int i = 0; i < n; i++) {
+    int st = ez_selftest_state(i, &c);
+    M.st_status[i] = st;
+    M.st_cause[i] = c;
+    if (st >= 2) fails++;
+    if (st != 0) done++;
+  }
+  bool waiting = ez_selftest_waiting(&hint);
+  if (st_phase == ST_RUNNING) {
+    int step = ez_selftest_step();
+    if (!waiting && step < n) M.st_cur = step;
+    e = cat_str(b, "RUNNING TEST ");
+    e = ez_fmt_uint(e, (step < n ? step : n - 1) + 1);
+    e = cat_str(e, " OF ");
+    ez_fmt_uint(e, n);
+    M.verdict = keep(b);
+    if (waiting && !fails && done == n) {         // all passed, the test waits for a touch to end
+      M.verdict = "ALL PASSED. TOUCH THE SCREEN";
+      M.verdict_good = 1;
+    } else if (waiting && hint) M.banner = hint;
+    return;
+  }
+  if (fails) {
+    e = ez_fmt_uint(b, fails);
+    e = cat_str(e, " OF ");
+    e = ez_fmt_uint(e, n);
+    cat_str(e, " TESTS FAILED");
+    M.verdict = keep(b);
+    M.verdict_warn = 1;
+  } else if (done < n) {
+    M.verdict = "STOPPED BEFORE THE END";
+    M.verdict_warn = 1;
+  } else {
+    e = cat_str(b, "ALL ");
+    e = ez_fmt_uint(e, n);
+    cat_str(e, " TESTS PASSED");
+    M.verdict = keep(b);
+    M.verdict_good = 1;
+  }
+  M.keys[0] = "AGAIN"; M.keys[1] = "BACK"; M.main_key = 0;
+}
+
+//------------------------------------------------------------------------------
 // Keypad
 //------------------------------------------------------------------------------
 static uint8_t kp_sel, kp_return, kp_target;   // target: 0 the screen's frequency, 1 start, 2 stop
@@ -1570,7 +1696,7 @@ static void model_keypad(void)
 enum { LIST_SETTINGS, LIST_GROUPS, LIST_BANDS };
 static uint8_t list_kind, list_sel, list_group, list_owner = EZ_SCR_SCAN;
 
-enum { SET_THEME, SET_ULTRA, SET_TOUCH_CAL, SET_TOUCH_TEST, SET_DFU, SET_ABOUT, SET_COUNT };
+enum { SET_THEME, SET_ULTRA, SET_SELFTEST, SET_TOUCH_CAL, SET_TOUCH_TEST, SET_DFU, SET_ABOUT, SET_COUNT };
 
 static int list_count(void)
 {
@@ -1589,6 +1715,7 @@ EZ_GUARD static void model_list(void)
     M.keys[2] = "CHANGE";
     M.items[SET_THEME]      = (ez_item_t){"Theme", ez_themes[ez_theme].name, 0, 0};
     M.items[SET_ULTRA]      = (ez_item_t){"Ultra mode (above 800 MHz)", config.ultra ? "ON" : "OFF", config.ultra, 0};
+    M.items[SET_SELFTEST]   = (ez_item_t){"Self test", st_result, st_failed == 0 && st_result, st_failed > 0};
     M.items[SET_TOUCH_CAL]  = (ez_item_t){"Touch calibration", NULL, 0, 0};
     M.items[SET_TOUCH_TEST] = (ez_item_t){"Touch test", NULL, 0, 0};
     M.items[SET_DFU]        = (ez_item_t){"Firmware update (DFU)", dfu_armed ? "press again" : NULL, 0, dfu_armed};
@@ -1624,6 +1751,15 @@ static void list_open(uint8_t kind, uint8_t sel)
   ez_screen = EZ_SCR_LIST;
 }
 
+// Self test: back to its line in Settings
+static void st_back(void)
+{
+  st_phase = ST_IDLE;
+  go(EZ_SCR_LIST);
+  list_open(LIST_SETTINGS, SET_SELFTEST);
+}
+
+
 //------------------------------------------------------------------------------
 // Main menu
 //------------------------------------------------------------------------------
@@ -1634,9 +1770,9 @@ static const char *const menu_note[MENU_COUNT] = {
   "How strong is a signal, and is it on the right frequency? Pick a frequency, read the level.",
   "Which signals are in a band? The strongest ones, in a list. Pick one to check it.",
   "A transmitter's power and its harmonics, through an attenuator. Clean or not, against a limit.",
-  "A test signal from the OUT port: frequency, level, AM or FM. It always starts switched off.",
+  "A test signal from the CAL port: frequency, level, AM or FM. It always starts switched off.",
   "The response of a filter, with a noise source: reference first, then the filter in between.",
-  "Theme, Ultra mode, touch calibration, firmware update.",
+  "Theme, Ultra mode, self test, touch calibration, firmware update.",
 };
 static uint8_t soon_title;
 
@@ -1721,6 +1857,7 @@ static void list_choose(int i)
       update_min_max_freq();
       config_save();
       break;
+    case SET_SELFTEST:   st_phase = ST_IDLE; go(EZ_SCR_SELFTEST); break;
     case SET_TOUCH_CAL:  touch_cal_exec(); break;
     case SET_TOUCH_TEST: touch_draw_test(); break;
     case SET_DFU:
@@ -1795,6 +1932,7 @@ static void on_jog_press(void)
     break;
   case EZ_SCR_KEYPAD: kp_key(ez_kp_order[kp_sel]); break;
   case EZ_SCR_SOON:   go(EZ_SCR_MENU); break;
+  case EZ_SCR_SELFTEST: if (st_phase != ST_RUNNING) st_start(); break;
   }
   ez_dirty = true;
 }
@@ -1803,6 +1941,7 @@ static void on_jog_long(void)
 {
   if (ez_screen == EZ_SCR_KEYPAD) ez_screen = kp_return;
   else if (ez_screen == EZ_SCR_LIST) list_back();
+  else if (ez_screen == EZ_SCR_SELFTEST) st_back();
   else go(EZ_SCR_MENU);
   ez_dirty = true;
 }
@@ -1853,6 +1992,10 @@ static void on_key(int k)
     else if (k == 2) filt_normalize();
     else if (filt_state == FILT_DONE && k == 3) filt_restart();
     else go(EZ_SCR_MENU);                         // MENU: the last key in both layouts
+    break;
+  case EZ_SCR_SELFTEST:
+    if (k == 0 && st_phase != ST_RUNNING) st_start();
+    else if (k == 1) st_back();
     break;
   case EZ_SCR_SOON:
     go(EZ_SCR_MENU);
@@ -1940,6 +2083,7 @@ EZ_GUARD static void ez_redraw(void)
   case EZ_SCR_TX:     model_tx(); break;
   case EZ_SCR_GEN:    model_gen(); break;
   case EZ_SCR_FILTER: model_filter(); break;
+  case EZ_SCR_SELFTEST: model_selftest(); break;
   case EZ_SCR_KEYPAD: model_keypad(); break;
   default:            model_soon(); break;
   }
@@ -1975,6 +2119,12 @@ void ui_init(void)
 
 void ui_process(void)
 {
+  // the self test has ended (ui_process does not run while it runs)
+  if (st_phase == ST_RUNNING && !(sweep_mode & SWEEP_SELFTEST)) {
+    st_finish();
+    ez_screen = EZ_SCR_SELFTEST;
+    ez_dirty = true;
+  }
   // a finished sweep: new numbers for the screen
   if (completed && (sweep_mode & SWEEP_ENABLE)) {
     if (ez_screen == EZ_SCR_SIGNAL) { sc_analyze(); ez_dirty = true; }

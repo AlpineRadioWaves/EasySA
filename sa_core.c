@@ -7178,6 +7178,9 @@ int test_validate(int i)
 //  redraw_request |= REDRAW_CAL_STATUS;
   redraw_request |= REDRAW_AREA | REDRAW_CAL_STATUS;
   draw_all(TRUE);
+#ifdef __EASY__
+  ez_selftest_progress();               // EasySA draws the test list itself
+#endif
   return current_test_status;
 }
 
@@ -7455,6 +7458,17 @@ void sort_spur_count(void) {
 
 //static bool test_wait = false;
 static int test_step = 0;
+#ifdef __EASY__
+// EasySA draws the self test itself (ez_ui.c): the state of test i, -1 past the last
+int ez_selftest_state(int i, const char **cause)
+{
+  if (i < 0 || i >= (int)TEST_COUNT || test_case[i].kind == TC_END) return -1;
+  *cause = test_fail_cause[i] ? test_fail_cause[i] : "";
+  return test_status[i];
+}
+int ez_selftest_step(void)              { return test_step; }
+int ez_selftest_waiting(const char **hint) { *hint = test_hint; return test_wait; }
+#endif
 
 void selftest(int test)
 {
@@ -7524,6 +7538,9 @@ void selftest(int test)
         }
         resume:
         test_wait = true;
+#ifdef __EASY__
+        ez_selftest_progress();
+#endif
         if (!check_touched())
           return;
 //        wait_user();
@@ -7534,11 +7551,18 @@ void selftest(int test)
       goto quit;
     }
 //    draw_all(TRUE);
+#ifdef __EASY__
+    test_hint = "Self test complete. Touch the screen to continue";
+#else
     ili9341_set_foreground(LCD_BRIGHT_COLOR_GREEN);
     ili9341_drawstring_7x13("Self test complete", 50, 202);
     ili9341_drawstring_7x13("Touch screen to continue", 50, 215);
+#endif
    resume2:
     test_wait = true;
+#ifdef __EASY__
+    ez_selftest_progress();
+#endif
     if (!check_touched())
       return;
 quit:

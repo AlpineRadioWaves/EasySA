@@ -548,6 +548,52 @@ static void build_normalize(const ez_model_t *m) {
   if (m->note) wrap(24, ny, DT_W - 48, &dt_font_body, T->para, m->note, 19);
 }
 
+// Self test. Before it runs: the cable from CAL to RF. Then: a headline (m->verdict),
+// the tests in two columns, the hint (m->banner) above the keys.
+static void build_selftest(const ez_model_t *m) {
+  if (!m->st_n) {
+    int y = EZ_STATUS_H + 20;
+    dt_text(24, y, &dt_font_title, T->strong, DT_LEFT, "Connect CAL to RF");
+    int ax = 60, bx = 300, py = y + 52;
+    port_box(ax, py, "CAL", "output");
+    port_box(bx, py, "RF", "input");
+    int16_t c[8] = {(int16_t)(ax + 48), (int16_t)(py + 44), (int16_t)(ax + 48), (int16_t)(py + 76),
+                    (int16_t)(bx + 48), (int16_t)(py + 76), (int16_t)(bx + 48), (int16_t)(py + 44)};
+    dt_polyline(c, 4, 4, T->accent);
+    dt_text((ax + bx + 96) / 2, py + 82, &dt_font_small, T->muted, DT_CENTER, "the short cable that came with the tinySA");
+    if (m->note) wrap(24, py + 106, DT_W - 48, &dt_font_body, T->para, m->note, 19);
+    return;
+  }
+  static const char *const word[4] = {"WAITING", "PASS", "FAIL", "CRITICAL"};
+  int y = EZ_STATUS_H + 8;
+  if (m->verdict)
+    dt_text(16, y, &dt_font_big, m->verdict_good ? T->good : m->verdict_warn ? T->warn : T->accent_text,
+            DT_LEFT, m->verdict);
+  y += 34;
+  dt_hline(0, y - 4, DT_W, 1, T->border);
+  int rows = (m->st_n + 1) / 2, rh = 26, cw = DT_W / 2;
+  int bottom = m->banner ? EZ_KEYS_Y - 24 : EZ_KEYS_Y;
+  if (rows * rh > bottom - y) rh = (bottom - y) / rows;
+  char num[4];
+  for (int i = 0; i < m->st_n; i++) {
+    int x = (i / rows) * cw, ry = y + (i % rows) * rh;
+    uint8_t st = m->st_status[i] < 4 ? m->st_status[i] : 0;
+    bool cur = (i == m->st_cur);
+    dt_color_t c = cur ? T->accent_text : st == 1 ? T->good : st == 2 ? T->warn : st == 3 ? T->accent : T->muted;
+    if (cur) dt_rect(x, ry, cw - 1, rh - 1, T->panel);
+    char *e = ez_fmt_uint(num, i + 1); (void)e;
+    dt_text(x + 34, ry + (rh - dt_font_body.height) / 2, &dt_font_bodyb, T->text, DT_RIGHT, dt_strdup(num));
+    int tx = x + 46;
+    const char *w = cur ? "RUNNING" : word[st];
+    dt_text(tx, ry + (rh - dt_font_body.height) / 2, &dt_font_bodyb, c, DT_LEFT, w);
+    if (!cur && st >= 2 && m->st_cause[i] && m->st_cause[i][0])
+      dt_text(tx + dt_text_width(&dt_font_bodyb, w) + 10, ry + (rh - dt_font_small.height) / 2,
+              &dt_font_small, T->para, DT_LEFT, m->st_cause[i]);
+    dt_hline(x, ry + rh - 1, cw - 1, 1, T->rule);
+  }
+  dt_vline(cw - 1, y - 4, rows * rh + 4, 1, T->border);
+}
+
 // Keypad: 4 x 4 keys under the value
 const uint8_t ez_kp_order[16] = {
   7, 8, 9, EZ_KP_BACK,
@@ -617,6 +663,7 @@ void ez_build(const ez_model_t *m) {
   case EZ_SCR_NORMALIZE: build_normalize(m); break;
   case EZ_SCR_KEYPAD:    build_keypad(m); break;
   case EZ_SCR_SOON:      build_soon(m); break;
+  case EZ_SCR_SELFTEST:  build_selftest(m); break;
   }
   banner(m);
   if (m->screen != EZ_SCR_KEYPAD) soft_keys(m);

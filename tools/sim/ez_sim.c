@@ -255,6 +255,28 @@ int main(void) {
   m.keys[0] = "BAND"; m.keys[1] = "LIVE"; m.keys[2] = "CHECK"; m.keys[3] = "MENU";
   shot(&m, "status_full");
 
+  // Self test: instructions, running with a failure waiting for a touch, done
+  base(&m, EZ_SCR_SELFTEST, "SELF TEST");
+  m.st_cur = -1;
+  m.note = "The tinySA checks itself with its own test signal, about a minute. "
+           "Your settings and calibration stay as they are. Then press START.";
+  m.keys[0] = "START"; m.keys[1] = "BACK"; m.main_key = 0;
+  shot(&m, "selftest_start");
+  base(&m, EZ_SCR_SELFTEST, "SELF TEST");
+  m.st_n = 14; m.st_cur = -1;
+  for (int i = 0; i < 14; i++) { m.st_status[i] = i < 6 ? 1 : 0; m.st_cause[i] = ""; }
+  m.st_status[6] = 2; m.st_cause[6] = "Signal level ";
+  m.st_status[3] = 3; m.st_cause[3] = "Frequency ";
+  m.verdict = "RUNNING TEST 7 OF 14";
+  m.banner = "Touch screen to continue";
+  shot(&m, "selftest_running");
+  base(&m, EZ_SCR_SELFTEST, "SELF TEST");
+  m.st_n = 14; m.st_cur = -1;
+  for (int i = 0; i < 14; i++) { m.st_status[i] = 1; m.st_cause[i] = ""; }
+  m.verdict = "ALL 14 TESTS PASSED"; m.verdict_good = 1;
+  m.keys[0] = "AGAIN"; m.keys[1] = "BACK"; m.main_key = 0;
+  shot(&m, "selftest_done");
+
   // A screen that is not built yet
   base(&m, EZ_SCR_SOON, "Band Scan");
   m.keys[0] = "MENU"; m.main_key = 0;

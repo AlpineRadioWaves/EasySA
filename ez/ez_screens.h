@@ -29,6 +29,7 @@ enum {
   EZ_SCR_NORMALIZE,  // Filter Test: connect OUT to IN with a cable
   EZ_SCR_KEYPAD,     // type a frequency
   EZ_SCR_SOON,       // a screen that is not built yet
+  EZ_SCR_SELFTEST,   // the firmware's self test: instructions, then the list of tests
   EZ_SCR_COUNT
 };
 
@@ -53,6 +54,7 @@ enum {
 #define EZ_POLY_MAX   240        // a trace is drawn with at most this many points (peak per column)
 #define EZ_PEAKS_MAX  6
 #define EZ_HARM_MAX   5
+#define EZ_ST_MAX     16         // self tests shown
 
 typedef struct {
   const char *label;
@@ -120,6 +122,11 @@ typedef struct {
   uint8_t kp_sel;
   // message over the screen, NULL none
   const char *msg;
+  // self test: st_n tests (0: the instructions), status 0 waiting 1 pass 2 fail 3 critical,
+  // st_cur: the one running (-1 none)
+  uint8_t st_n, st_status[EZ_ST_MAX];
+  int8_t st_cur;
+  const char *st_cause[EZ_ST_MAX];
 } ez_model_t;
 
 // Keypad keys, in screen order (4 x 4)
