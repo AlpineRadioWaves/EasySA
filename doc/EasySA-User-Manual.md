@@ -29,6 +29,7 @@ the same code as the firmware. The numbers in them are made up.
 13. [What is kept over power off](#13-what-is-kept-over-power-off)
 14. [Troubleshooting](#14-troubleshooting)
 15. [Going back to the original firmware](#15-going-back-to-the-original-firmware)
+16. [Version history](#16-version-history)
 
 ---
 
@@ -230,7 +231,9 @@ counts if it is at least 10 dB above the noise.
 - The list: frequency, level, a strength bar (from -120 to -20 dBm) and, where
   the frequency is a known one, what **usually** sits there: FT8, APRS, the FM and
   SSB calling frequencies, repeaters, ISM devices, PMR446, LoRaWAN, the airband
-  emergency frequency. This is only a hint from a table: it says what is
+  emergency frequency; in Region 2 also NOAA WX, FRS/GMRS and MURS, in Region 3
+  UHF CB. The calling, APRS and repeater frequencies follow the IARU region in
+  [Settings](#11-settings). This is only a hint from a table: it says what is
   normally on that frequency, not what this signal is.
 
 **Controls**
@@ -672,6 +675,24 @@ original firmware as often as you like.
 
 The USB connection works in EasySA as in the original firmware, so PC programs
 that talk to the tinySA over USB can still be used.
+
+## 16. Version history
+
+| Version | What changed |
+|---|---|
+| **0.13** | ATT TEST in the Transmitter Check: tells the transmitter's harmonics from the tinySA's own |
+| 0.12 | ISM 868 (was SRD 868); ISM 915 (902-928 MHz) in every region; lists up to 12 lines |
+| 0.11 | Radio and device bands per IARU region |
+| 0.10 | IARU region in Settings: amateur band limits per region, 1.25 m and 33 cm in Region 2; band lists sorted by frequency with exact limits |
+| 0.9 | BAND first shows the three groups; BACK goes from the bands to the groups |
+| 0.8 | Harmonics view: 1H in dBm, 2H to 6H in dBc; five-point touch calibration |
+| 0.7 | Transmitter Check holds its values (HELD), RESET, full-screen harmonics view |
+| 0.6 | Self test in Settings |
+| 0.5 | Filter Test with a noise source; "by OE4JHW" in the status bar |
+| 0.4 | Signal Generator |
+| 0.3 | Transmitter Check |
+| 0.2 | Orange theme, Band Scan, settings kept over power off, Ultra mode |
+| 0.1 | First version: main menu, Signal Check, keypad, settings |
 
 ---
 
