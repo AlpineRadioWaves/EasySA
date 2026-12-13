@@ -81,6 +81,28 @@ char *ez_fmt_power(char *p, float dbm) {
   return p;
 }
 
+// A level always in milliwatts: "75.9 mW", "0.501 mW", below 0.1 mW with a power
+// of ten: "7.59e-5 mW" (-41.2 dBm)
+char *ez_fmt_mw(char *p, float dbm, bool unit) {
+  float mw = powf(10.0f, dbm / 10.0f);
+  if (mw >= 0.09995f) {                          // three digits: 0.501, 1.00, 10.0, 501
+    p = ez_fmt_fixed(p, mw, mw < 0.9995f ? 3 : mw < 9.995f ? 2 : mw < 99.95f ? 1 : 0);
+  } else {
+    int ex = 0;
+    while (mw < 0.9995f && ex > -30) { mw *= 10.0f; ex--; }
+    p = ez_fmt_fixed(p, mw, 2);
+    *p++ = 'e';
+    *p++ = '-';
+    int n = -ex;
+    if (n >= 10) *p++ = '0' + n / 10;
+    *p++ = '0' + n % 10;
+  }
+  const char *s = unit ? " mW" : "";
+  while (*s) *p++ = *s++;
+  *p = 0;
+  return p;
+}
+
 static char *cat(char *p, const char *s) { while (*s) *p++ = *s++; *p = 0; return p; }
 
 // Integer arithmetic: a float keeps only 7 digits, not enough for 5.3 GHz to the Hz
@@ -479,7 +501,7 @@ static void build_scan(const ez_model_t *m) {
   dt_text(20, y + 3, &dt_font_small, T->muted, DT_LEFT, "#");
   dt_text(48, y + 3, &dt_font_small, T->muted, DT_LEFT, "FREQUENCY");
   dt_text(222, y + 3, &dt_font_small, T->muted, DT_RIGHT, "LEVEL");
-  dt_text(298, y + 3, &dt_font_small, T->muted, DT_RIGHT, "POWER");
+  dt_text(292, y + 3, &dt_font_small, T->muted, DT_RIGHT, "POWER mW");
   dt_text(312, y + 3, &dt_font_small, T->muted, DT_LEFT, "STRENGTH");
   dt_text(DT_W - 16, y + 3, &dt_font_small, T->muted, DT_RIGHT, "USUALLY");
   y += 20;
@@ -500,8 +522,8 @@ static void build_scan(const ez_model_t *m) {
     dt_text(48, ty, &dt_font_bodyb, sel ? T->accent_text : T->strong, DT_LEFT, dt_strdup(buf));
     char *e = ez_fmt_fixed(buf, p->level, 1); cat(e, " dBm");
     dt_text(222, ty, &dt_font_body, T->text, DT_RIGHT, dt_strdup(buf));
-    ez_fmt_power(buf, p->level);
-    dt_text(298, ty, &dt_font_body, T->text, DT_RIGHT, dt_strdup(buf));
+    ez_fmt_mw(buf, p->level, false);            // the unit is in the heading
+    dt_text(292, ty, &dt_font_body, T->text, DT_RIGHT, dt_strdup(buf));
     // strength bar from -120 to -20 dBm
     float t = (p->level + 120.0f) / 100.0f;
     if (t < 0) t = 0;

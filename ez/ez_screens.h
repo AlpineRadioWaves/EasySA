@@ -146,4 +146,5 @@ int  ez_key_at(const ez_model_t *m, int x);   // soft key under a touch at x, -1
 char *ez_fmt_uint(char *p, uint32_t v);
 char *ez_fmt_fixed(char *p, float v, int decimals);
 char *ez_fmt_power(char *p, float dbm);
+char *ez_fmt_mw(char *p, float dbm, bool unit);
 char *ez_fmt_freq(char *p, ez_freq_t hz, int decimals);      // "433.920 MHz"
