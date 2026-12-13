@@ -20,7 +20,7 @@
 #pragma GCC push_options
 #pragma GCC optimize ("Os")
 
-#define EZ_VERSION "0.12"
+#define EZ_VERSION "0.13"
 
 //==============================================================================
 // What the rest of the firmware expects from ui.c
@@ -1191,6 +1191,23 @@ static uint8_t tx_kmax;              // highest harmonic below the top of the mo
 static bool tx_found;                // the transmitter is on now
 static float tx_input = -150;        // dBm at the RF input in the last sweep: the live safety check
 
+// ATT TEST: are the harmonics the transmitter's, or the tinySA's own? Two rounds
+// on 1H..kmax H with the internal attenuator fixed, 10 dB apart. The levels are
+// corrected for the attenuator, so a harmonic of the transmitter reads the same
+// in dBc both times; one made inside the tinySA drops (2nd order: by 10 dB in dBc
+// for 10 dB more attenuation). A reading in the noise is only an upper limit: a
+// harmonic clear in one round and in the noise in the other counts with what it
+// surely changed; one in the noise both times proves nothing and is left out.
+#define TX_TEST_DIFF   3.0f          // dB: more is the tinySA's own
+#define TX_TEST_CLEAR 10.0f          // dB above the noise to count
+enum { TT_IDLE, TT_RUN_A, TT_RUN_B };
+enum { TR_NONE, TR_OK, TR_FAIL, TR_STOPPED, TR_NEED_SIGNAL, TR_TOO_STRONG };
+static uint8_t tx_test, tx_test_res, tx_test_k;   // phase, result, worst harmonic (FAIL)
+static float tx_test_att[2];                      // dB, internal, round A and B
+static float tx_tl[2][TX_HARM], tx_tn[2][TX_HARM];  // level and noise, per round
+static float tx_test_dev;                         // the largest change in dBc
+static float tx_test_in;                          // dBm at the input during the test
+
 static freq_t tx_span(void) { return tx_f0 < 60000000 ? 200000 : 1000000; }
 
 static void tx_band_sweep(void)
@@ -1217,10 +1234,74 @@ static void tx_apply(void)
   set_external_gain(-(float)tx_att);
   tx_n = 0;                                       // also RESET: the held values go
   tx_found = false;
+  tx_test = TT_IDLE;
+  tx_test_res = TR_NONE;
   tx_input = -150;
   tx_band_sweep();
   sweep_on();
   ez_store();
+}
+
+static void tx_test_end(uint8_t res)
+{
+  tx_test = TT_IDLE;
+  tx_test_res = res;
+  set_auto_attenuation();
+  tx_band_sweep();
+}
+
+static void tx_test_evaluate(void)
+{
+  int worst = 0;
+  float dev = 0;
+  for (int k = 1; k < tx_kmax; k++) {
+    bool ca = tx_tl[0][k] - tx_tn[0][k] >= TX_TEST_CLEAR, cb = tx_tl[1][k] - tx_tn[1][k] >= TX_TEST_CLEAR;
+    float a = tx_tl[0][k] - tx_tl[0][0], b = tx_tl[1][k] - tx_tl[1][0];
+    float d;
+    if (ca && cb) d = a > b ? a - b : b - a;
+    else if (ca) d = a - b;                       // b is at most what it reads
+    else if (cb) d = b - a;
+    else continue;                                // in the noise both times: says nothing
+    if (d > dev) { dev = d; worst = k; }
+  }
+  tx_test_dev = dev;
+  tx_test_k = worst;
+  tx_test_end(dev > TX_TEST_DIFF ? TR_FAIL : TR_OK);
+}
+
+// One sweep of the test: k = tx_stage
+static void tx_test_sweep(float top, float floor_db)
+{
+  int r = tx_test == TT_RUN_A ? 0 : 1, k = tx_stage - 1;
+  if (top - (float)tx_att > 0.0f) { tx_test_end(TR_TOO_STRONG); return; }
+  if (k == 0 && top - floor_db < 20.0f) { tx_found = false; tx_test_end(TR_STOPPED); return; }
+  tx_tl[r][k] = top;
+  tx_tn[r][k] = floor_db;
+  if (tx_stage < tx_kmax) { tx_zoom(tx_stage + 1); return; }
+  if (r == 0) {                                   // round B
+    tx_test = TT_RUN_B;
+    set_attenuation(tx_test_att[1]);
+    tx_zoom(1);
+    return;
+  }
+  tx_test_evaluate();
+}
+
+static void tx_test_start(void)
+{
+  if (tx_test != TT_IDLE) { tx_test_end(TR_STOPPED); return; }   // a second press stops it
+  if (!tx_found || tx_kmax < 2) { tx_test_res = TR_NEED_SIGNAL; return; }
+  if (tx_input > 0.0f) { tx_test_res = TR_TOO_STRONG; return; }
+  // the attenuation in use now, and 10 dB more (or less, near the top)
+  float a = roundf(get_attenuation());
+  if (a > 21.0f) a = 21.0f;
+  tx_test_att[0] = a;
+  tx_test_att[1] = a + 10.0f;
+  tx_test = TT_RUN_A;
+  tx_test_res = TR_NONE;
+  tx_test_in = tx_input;
+  set_attenuation(a);
+  tx_zoom(1);
 }
 
 static void tx_analyze(void)
@@ -1231,6 +1312,7 @@ static void tx_analyze(void)
     if (actual_t[i] > actual_t[best]) best = i;
   float top = actual_t[best];
   tx_input = top - (float)tx_att;                 // what the tinySA itself gets
+  if (tx_test != TT_IDLE && tx_stage > 0) { tx_test_sweep(top, noise_floor()); return; }
   if (tx_stage == 0) {
     tx_found = top - noise_floor() >= 20.0f;
     if (!tx_found) return;                        // sweep the band again
@@ -1245,7 +1327,8 @@ static void tx_analyze(void)
     freq_t f = getFrequency(best);                // finer than the band sweep
     // another frequency than the held one: a new signal, the old harmonics go
     freq_t d = f > tx_hf[0] ? f - tx_hf[0] : tx_hf[0] - f;
-    if (tx_n && d > tx_span() / 2) tx_n = 0;
+    if (tx_n && d > tx_span() / 2) tx_n = 0, tx_test_res = TR_NONE;
+    if (tx_test_res == TR_OK && tx_input > tx_test_in + 3.0f) tx_test_res = TR_NONE;   // more power than tested
     tx_f0 = f;
   }
   tx_res[tx_stage - 1] = top;
@@ -1276,7 +1359,7 @@ EZ_GUARD static void model_tx(void)
     M.chip_warn = 2;
   }
   M.keys[0] = "ATT"; M.keys[1] = "LIMIT"; M.keys[2] = "BAND"; M.keys[3] = "RESET"; M.keys[4] = "MENU";
-  if (tx_n && !tx_found) M.chip[2] = "HELD";
+  if (tx_n && !tx_found) M.chip[2] = "HELD";   // ATT TEST OK takes its place, see below
   M.big_label = "FUNDAMENTAL  (1H)";
   M.big_unit = "dBm";
   M.limit = lim;
@@ -1299,10 +1382,16 @@ EZ_GUARD static void model_tx(void)
   M.rows[1] = (ez_item_t){"MARGIN", "-", 0, 0};
   M.n_rows = 4;
   // safety first: the live input level, whatever else is going on
+  bool att_ok = tx_test_res == TR_OK;              // ATT TEST: the harmonics are the transmitter's
   if (tx_input > 0.0f)
     M.banner = "DANGER: over 0 dBm at the RF input (max +6). Add attenuation now";
-  else if (tx_input > -10.0f)
-    M.banner = "Over -10 dBm at the input: the tinySA adds harmonics. Add attenuation";
+  else if (tx_test != TT_IDLE)
+    M.banner = "ATT TEST running: keep the transmitter keyed";
+  else if (tx_test_res == TR_FAIL)
+    M.banner = "ATT TEST: the tinySA makes harmonics. Add external attenuation";
+  else if (tx_input > -10.0f && !att_ok)
+    M.banner = "Over -10 dBm at the input: add attenuation, or ATT TEST (tap the bars)";
+  if (att_ok) M.chip[2] = "ATT TEST OK";
   if (!tx_n) {
     M.verdict = tx_found ? "MEASURING" : "NO SIGNAL";
     M.verdict_warn = !tx_found;
@@ -1343,8 +1432,11 @@ EZ_GUARD static void model_tx(void)
     M.verdict_good = 0;
     M.verdict_warn = !tx_found;
   }
-  // Over -10 dBm the tinySA makes harmonics of its own: no verdict from these numbers
-  if (tx_held_input() > -10.0f) M.verdict = "INPUT TOO STRONG", M.verdict_good = 0, M.verdict_warn = 1;
+  // Over -10 dBm the tinySA may make harmonics of its own: no verdict from these
+  // numbers, unless ATT TEST showed that it does not
+  if (tx_held_input() > -10.0f && !att_ok) M.verdict = "INPUT TOO STRONG", M.verdict_good = 0, M.verdict_warn = 1;
+  if (tx_test_res == TR_FAIL) M.verdict = "TINYSA HARMONICS", M.verdict_good = 0, M.verdict_warn = 1;
+  if (tx_test != TT_IDLE) M.verdict = "ATT TEST", M.verdict_good = 0, M.verdict_warn = 0;
   if (worst > 0) {
     e = ez_fmt_uint(b, worst + 1);
     e = cat_str(e, "H  ");
@@ -1373,7 +1465,7 @@ EZ_GUARD static void model_txdetail(void)
   M.screen = EZ_SCR_TXDETAIL;
   M.title = "HARMONICS";
   memset(M.keys, 0, sizeof M.keys);
-  M.keys[0] = "RESET"; M.keys[1] = "BACK"; M.main_key = 1;
+  M.keys[0] = "RESET"; M.keys[1] = tx_test != TT_IDLE ? "STOP TEST" : "ATT TEST"; M.keys[2] = "BACK"; M.main_key = 2;
   int kmax = tx_n > tx_kmax ? tx_n : tx_kmax;
   if (!kmax) kmax = 1;
   M.hn = kmax;
@@ -1383,8 +1475,34 @@ EZ_GUARD static void model_txdetail(void)
     M.hdbm[k] = tx_res[k];
   }
   if (!tx_n) M.hf[0] = 0;
-  // the summary under the rows: the verdict, and the worst one against the limit
-  if (tx_n > 1 && M.rows[0].value && M.rows[1].value) {
+  // the summary under the rows: ATT TEST, or the worst one against the limit
+  if (tx_test != TT_IDLE) {
+    e = cat_str(b, "ATT TEST ");
+    e = cat_str(e, tx_test == TT_RUN_A ? "1/2" : "2/2");
+    e = cat_str(e, ", internal ");
+    e = ez_fmt_fixed(e, tx_test_att[tx_test == TT_RUN_A ? 0 : 1], 0);
+    e = cat_str(e, " dB: ");
+    e = ez_fmt_uint(e, tx_stage ? tx_stage : 1);
+    cat_str(e, "H");
+    M.sub = keep(b);
+  } else if (tx_test_res == TR_OK) {
+    e = cat_str(b, "ATT TEST OK: changed ");
+    e = ez_fmt_fixed(e, tx_test_dev, 1);
+    cat_str(e, " dB at most");
+    M.sub = keep(b);
+  } else if (tx_test_res == TR_FAIL) {
+    e = ez_fmt_uint(b, tx_test_k + 1);
+    e = cat_str(e, "H changed ");
+    e = ez_fmt_fixed(e, tx_test_dev, 1);
+    cat_str(e, " dB with 10 dB more inside");
+    M.sub = keep(b);
+  } else if (tx_test_res == TR_STOPPED) {
+    M.sub = "ATT TEST stopped: keep the PTT pressed";
+  } else if (tx_test_res == TR_NEED_SIGNAL) {
+    M.sub = "ATT TEST: key the transmitter first";
+  } else if (tx_test_res == TR_TOO_STRONG) {
+    M.sub = "ATT TEST: over 0 dBm, add attenuation";
+  } else if (tx_n > 1 && M.rows[0].value && M.rows[1].value) {
     e = cat_str(b, "worst ");
     e = cat_str(e, M.rows[0].value);
     e = cat_str(e, ",  margin ");
@@ -2013,6 +2131,7 @@ static void go(uint8_t screen)
 {
   if (setting.mode == M_GENLOW && screen != EZ_SCR_GEN && screen != EZ_SCR_KEYPAD)
     gen_stop();
+  if (tx_test != TT_IDLE) tx_test_end(TR_STOPPED);   // the internal attenuator back to AUTO
   ez_screen = screen;
   dfu_armed = 0;
   if (screen == EZ_SCR_SIGNAL) sc_apply();
@@ -2091,6 +2210,7 @@ static void list_back(void)
 // screen the band is chosen for.
 static void band_list(uint8_t owner, uint8_t band)
 {
+  if (tx_test != TT_IDLE) tx_test_end(TR_STOPPED);
   unsigned g = bands[band].group;
   list_group = g;
   list_owner = owner;
@@ -2186,6 +2306,7 @@ static void on_key(int k)
     break;
   case EZ_SCR_TXDETAIL:
     if (k == 0) tx_apply();                       // RESET
+    else if (k == 1) tx_test_start();             // ATT TEST, or STOP TEST
     else ez_screen = EZ_SCR_TX;                   // BACK
     break;
   case EZ_SCR_GEN:

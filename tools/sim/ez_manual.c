@@ -17,7 +17,7 @@
 #include "ez_screens.h"
 
 #ifndef EZ_DOC_VERSION
-#define EZ_DOC_VERSION "0.12"
+#define EZ_DOC_VERSION "0.13"
 #endif
 #ifndef EZ_DOC_HASH
 #define EZ_DOC_HASH "0000000"
@@ -215,13 +215,29 @@ int main(void) {
     ez_model_t d = m;
     d.screen = EZ_SCR_TXDETAIL; d.title = "HARMONICS";
     memset(d.keys, 0, sizeof d.keys);
-    d.keys[0] = "RESET"; d.keys[1] = "BACK"; d.main_key = 1;
+    d.keys[0] = "RESET"; d.keys[1] = "ATT TEST"; d.keys[2] = "BACK"; d.main_key = 2;
     float lv[] = {27.0f, -25.0f, -34.0f, -40.0f, -47.0f, -51.0f};
     ez_freq_t f0 = 14200300;
     d.hn = 6;
     for (int k = 0; k < 6; k++) { d.hval[k] = 1; d.hf[k] = f0 * (k + 1); d.hdbm[k] = lv[k]; }
     d.sub = "worst 2H  -52 dBc,  margin 9 dB";
     shot(&d, "07c-harmonics");
+    // ATT TEST: running, passed, failed
+    d.verdict = "ATT TEST"; d.verdict_good = 0; d.verdict_warn = 0;
+    d.keys[1] = "STOP TEST";
+    d.banner = "ATT TEST running: keep the transmitter keyed";
+    d.sub = "ATT TEST 2/2, internal 31 dB: 4H";
+    shot(&d, "07d-att-test-running");
+    d.keys[1] = "ATT TEST"; d.banner = NULL;
+    d.verdict = "CLEAN"; d.verdict_good = 1;
+    d.chip[2] = "ATT TEST OK";
+    d.sub = "ATT TEST OK: changed 0.8 dB at most";
+    shot(&d, "07e-att-test-ok");
+    d.chip[2] = NULL;
+    d.verdict = "TINYSA HARMONICS"; d.verdict_good = 0; d.verdict_warn = 1;
+    d.banner = "ATT TEST: the tinySA makes harmonics. Add external attenuation";
+    d.sub = "2H changed 9.6 dB with 10 dB more inside";
+    shot(&d, "07f-att-test-fail");
   }
   m.chip[2] = NULL;
 
@@ -232,7 +248,7 @@ int main(void) {
   m.rows[0] = (ez_item_t){"WORST", "2H  -45 dBc", 1, 0};
   m.rows[1] = (ez_item_t){"MARGIN", "2 dB", 1, 0};
   m.rows[3] = (ez_item_t){"AT THE RF INPUT", "-6.5 dBm", 0, 1};
-  m.banner = "Over -10 dBm at the input: the tinySA adds harmonics. Add attenuation";
+  m.banner = "Over -10 dBm at the input: add attenuation, or ATT TEST (tap the bars)";
   shot(&m, "08-transmitter-check-too-strong");
 
   // Signal Generator
