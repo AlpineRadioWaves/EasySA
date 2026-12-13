@@ -24,3 +24,5 @@ tools/sim/out*/
 tools/sim/ez_sim
 tools/sim/ez_sim32
 !doc/easysa/*.png
+!doc/manual/*.png
+!tools/manual/*.py

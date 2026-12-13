@@ -22,6 +22,9 @@ screens, not the instrument.
 The pictures come from the PC simulator (`tools/sim`), which draws with the same
 code as the firmware; the numbers in them are made up.
 
+**User manual:** [EasySA User Manual](doc/EasySA-User-Manual.md) (read it here on
+GitHub) or as [PDF](doc/EasySA-User-Manual.pdf) to download and print.
+
 **Hardware:** the tinySA Ultra (tinySA4, STM32F303, 4" screen). Not for the
 tinySA Basic. Other tinySA4 models have not been tried.
 
@@ -83,8 +86,8 @@ does not do, flash the original firmware again: your calibration stays.
 1. Download `EasySA-x.y-tinySA-Ultra.bin` from the
    [Releases](../../releases) page and check its SHA-256 against the one there.
 2. Put the tinySA Ultra in update (DFU) mode: hold the jog in while switching
-   on (the screen stays dark), or use the DFU entry in the original firmware's
-   CONFIG menu, or in EasySA Settings → Firmware update (press twice).
+   on (the screen stays dark), or type `reset dfu` in a terminal on its USB
+   serial port, or in EasySA Settings → Firmware update (press twice).
 3. Back up first (firmware, settings and calibration):
    ```
    dfu-util -d 0483:df11 -a 0 -s 0x08000000:262144 -U tinysa-backup.bin
@@ -121,6 +124,8 @@ Needs `arm-none-eabi-gcc` (tested with 13.2).
 | `ez/dt_gfx.c` | Display list rendered in strips, anti-aliased text (from DipStick, landscape added) |
 | `ez/dt_fonts.c` | Font bitmaps (from DipStick, see `ez/FONTS-LICENSE.md`) |
 | `tools/sim/ez_sim.c` | PC simulator: draws every screen with made-up data, saves screenshots |
+| `tools/sim/ez_manual.c` | The screenshots of the user manual (`doc/manual/`) |
+| `tools/manual/make_pdf.py` | Builds the user manual PDF from `doc/EasySA-User-Manual.md` |
 | `plot.c`, `nanovna.h`, `Makefile` | Small `__EASY__` / `EASY=1` changes: the classic graph's buffers hold EasySA's display list |
 
 ### Simulator
