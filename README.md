@@ -28,7 +28,7 @@ GitHub) or as [PDF](doc/EasySA-User-Manual.pdf) to download and print.
 **Hardware:** the tinySA Ultra (tinySA4, STM32F303, 4" screen). Not for the
 tinySA Basic. Other tinySA4 models have not been tried.
 
-**Status:** 0.15. 0.13 was tested on a real tinySA Ultra; 0.14 and 0.15 change only the display. A hobby project: use it at your
+**Status:** 0.16. 0.15 was tested on a real tinySA Ultra; 0.16 adds the explanation of the mW values. A hobby project: use it at your
 own risk, and keep a backup of your unit (see *Install*).
 
 ## The screens
