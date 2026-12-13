@@ -32,6 +32,11 @@ enum {
   EZ_SCR_COUNT
 };
 
+// Shown next to the EZ badge in the status bar
+#ifndef EZ_CALLSIGN
+#define EZ_CALLSIGN "OE4JHW"
+#endif
+
 // Layout
 #define EZ_STATUS_H  24
 #define EZ_KEYS_Y    272

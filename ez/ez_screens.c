@@ -106,6 +106,14 @@ static void status_bar(const ez_model_t *m) {
   dt_rect(0, 0, 30, h - 1, T->accent);
   dt_text(15, 4, &dt_font_bodyb, T->on_accent, DT_CENTER, "EZ");
   int x = 30;
+#ifdef EZ_CALLSIGN                                    // "by OE4JHW" next to the badge
+  {
+    int cw = dt_text_width(&dt_font_small, "by " EZ_CALLSIGN) + 16;
+    dt_text(x + 8, 5, &dt_font_small, T->muted, DT_LEFT, "by " EZ_CALLSIGN);
+    x += cw;
+    dt_vline(x, 0, h, 1, T->border);
+  }
+#endif
   int w = dt_text_width(&dt_font_small, m->title) + 16;
   dt_text(x + 8, 5, &dt_font_small, T->accent_text, DT_LEFT, m->title);
   if (m->help) {
@@ -115,6 +123,7 @@ static void status_bar(const ez_model_t *m) {
     w += 19;
   }
   dt_vline(x + w, 0, h, 1, T->border);
+  int left = x + w;                                   // end of the title
   int r = DT_W;
   char buf[8];
   if (m->battery >= 0) {
@@ -124,7 +133,17 @@ static void status_bar(const ez_model_t *m) {
     dt_text(r + 7, 5, &dt_font_small, m->battery < 15 ? T->warn : T->text, DT_LEFT, dt_strdup(buf));
     dt_vline(r, 0, h, 1, T->border);
   }
-  for (int i = 2; i >= 0; i--) {
+  // Chips that do not fit between the title and the battery are left out, the
+  // last one first (chip[0] matters most)
+  int shown = 3;
+  for (;;) {
+    int need = 0;
+    for (int i = 0; i < shown; i++)
+      if (m->chip[i]) need += dt_text_width(&dt_font_small, m->chip[i]) + 14;
+    if (left + need <= r || shown == 0) break;
+    shown--;
+  }
+  for (int i = shown - 1; i >= 0; i--) {
     if (!m->chip[i]) continue;
     w = dt_text_width(&dt_font_small, m->chip[i]) + 14;
     r -= w;

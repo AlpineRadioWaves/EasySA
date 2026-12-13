@@ -1,5 +1,7 @@
 # EasySA: task screens for the tinySA Ultra
 
+by OE4JHW
+
 EasySA replaces the menus of the tinySA Ultra with five task screens: pick what
 you want to do, read one big number and a verdict. In the spirit of
 [NanoVNA-DipStick](https://github.com/HamRadioDude/NanoVNA-DipStick), which does

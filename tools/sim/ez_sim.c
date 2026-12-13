@@ -248,6 +248,13 @@ int main(void) {
   m.keys[0] = "BAND"; m.keys[1] = "HOLD"; m.keys[2] = "CHECK"; m.keys[3] = "MENU";
   shot(&m, "band_scan_range");
 
+  // The fullest status bar: a long band, RBW and MAX HOLD (MAX HOLD must give way)
+  base(&m, EZ_SCR_SCAN, "BAND SCAN");
+  m.chip[0] = "WiFi 2.4  2400-2483.5 MHz"; m.chip[1] = "RBW 100.0 kHz"; m.chip[2] = "MAX HOLD";
+  m.f_start = 2400000000ULL; m.f_stop = 2483500000ULL; m.ref = -20; m.range = 100;
+  m.keys[0] = "BAND"; m.keys[1] = "LIVE"; m.keys[2] = "CHECK"; m.keys[3] = "MENU";
+  shot(&m, "status_full");
+
   // A screen that is not built yet
   base(&m, EZ_SCR_SOON, "Band Scan");
   m.keys[0] = "MENU"; m.main_key = 0;
