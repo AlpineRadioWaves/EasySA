@@ -50,7 +50,7 @@ enum {
 #define EZ_OHM   "\x7f"
 #define EZ_MINUS "\x81"
 
-#define EZ_LIST_MAX   10
+#define EZ_LIST_MAX   12
 #define EZ_ROWS_MAX   6
 #define EZ_POLY_MAX   240        // a trace is drawn with at most this many points (peak per column)
 #define EZ_PEAKS_MAX  6

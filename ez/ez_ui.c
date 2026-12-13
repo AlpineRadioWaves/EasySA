@@ -20,7 +20,7 @@
 #pragma GCC push_options
 #pragma GCC optimize ("Os")
 
-#define EZ_VERSION "0.11"
+#define EZ_VERSION "0.12"
 
 //==============================================================================
 // What the rest of the firmware expects from ui.c
@@ -706,7 +706,7 @@ static const ezband_t bands[] = {
   {"Airband",  GRP_DEV, RALL, SAME(118000, 137000)},
   {"PMR446",   GRP_DEV, R1, SAME(446000, 446200)},
   {"ISM 433",  GRP_DEV, R1 | R3, SAME(433050, 434790)},
-  {"SRD 868",  GRP_DEV, R1, SAME(863000, 870000)},
+  {"ISM 868",  GRP_DEV, R1, SAME(863000, 870000)},
   {"LTE 800",  GRP_DEV, R1, SAME(791000, 821000)},
   {"GSM 900",  GRP_DEV, R1 | R3, SAME(925000, 960000)},
   {"DAB+",     GRP_DEV, R1 | R3, SAME(174000, 240000)},
@@ -720,11 +720,11 @@ static const ezband_t bands[] = {
   {"FRS/GMRS",  GRP_DEV, R2, SAME(462550, 467725)},
   {"LTE 700",   GRP_DEV, R2, SAME(729000, 756000)},
   {"Cell 850",  GRP_DEV, R2, SAME(869000, 894000)},
-  {"ISM 915",   GRP_DEV, R2, SAME(902000, 928000)},
+  {"ISM 915",   GRP_DEV, RALL, SAME(902000, 928000)},  // US ISM band, in every region
   // Radio and devices of Region 3
   {"UHF CB",    GRP_DEV, R3, SAME(476400, 477420)},
   {"LTE 700",   GRP_DEV, R3, SAME(758000, 803000)},
-  {"ISM 920",   GRP_DEV, R3, SAME(915000, 928000)},
+  {"ISM 920",   GRP_DEV, 0, SAME(915000, 928000)},     // not shown: inside ISM 915; kept for the numbering
 };
 #define BAND_COUNT (sizeof bands / sizeof bands[0])
 #define BAND_2M  10
