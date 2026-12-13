@@ -1,6 +1,6 @@
 # EasySA User Manual
 
-**Task screens for the tinySA Ultra. Version 0.12. By OE4JHW.**
+**Task screens for the tinySA Ultra. Version 0.13. By OE4JHW.**
 
 EasySA replaces the menus of the tinySA Ultra with five task screens. Each one
 answers one question with a big number and a verdict: how strong is this signal,
@@ -58,7 +58,7 @@ firmware (see [section 15](#15-going-back-to-the-original-firmware)).
 
 ## 2. Installing EasySA
 
-You need the firmware file `EasySA-0.12-tinySA-Ultra.bin` from the
+You need the firmware file `EasySA-0.13-tinySA-Ultra.bin` from the
 [Releases](https://github.com/AlpineRadioWaves/EasySA/releases) page and the
 program **dfu-util**:
 
@@ -95,7 +95,7 @@ Keep `tinysa-backup.bin` somewhere safe.
 **Step 3: flash EasySA.**
 
 ```
-dfu-util -d 0483:df11 -a 0 -s 0x08000000:leave -D EasySA-0.12-tinySA-Ultra.bin
+dfu-util -d 0483:df11 -a 0 -s 0x08000000:leave -D EasySA-0.13-tinySA-Ultra.bin
 ```
 
 The tinySA restarts with the EasySA main menu. Your calibration is kept.
@@ -356,7 +356,9 @@ over by itself. Changing the attenuator or the band also clears them.
   |---|---|
   | CLEAN | Every harmonic is at or below the limit |
   | HARMONICS HIGH | At least one harmonic is above the limit |
-  | INPUT TOO STRONG | More than -10 dBm reaches the tinySA: no verdict, see below |
+  | INPUT TOO STRONG | More than -10 dBm reaches the tinySA: no verdict, unless [ATT TEST](#att-test) passed |
+  | TINYSA HARMONICS | ATT TEST found harmonics made inside the tinySA: add external attenuation |
+  | ATT TEST | ATT TEST is running: keep the transmitter keyed |
   | MEASURING | Not every harmonic is measured yet: keep transmitting |
   | INCOMPLETE | The PTT was released before every harmonic was measured: key longer |
   | NO SIGNAL | Nothing yet: no signal 20 dB above the noise in the band |
@@ -380,7 +382,8 @@ screen: its **frequency**, its **level** (the fundamental 1H in **dBm**, the
 harmonics 2H to 6H in **dBc**, that is below the fundamental) and a long bar,
 with the limit as a dashed red line. Under the list: the verdict, the worst harmonic
 and the margin. The measurement goes on and the view updates. A tap on the list,
-**BACK** or a long press returns; **RESET** clears the values.
+**BACK** or a long press returns; **RESET** clears the values; **ATT TEST** checks
+where the harmonics come from (below).
 
 **Too much at the input**
 
@@ -391,10 +394,42 @@ The warnings below follow every sweep, held values or not.
 For a harmonics measurement the tinySA should get about **-20 to -10 dBm**.
 Above that it makes harmonics of its own, and the numbers would be wrong:
 
-- **Over -10 dBm:** the verdict is *INPUT TOO STRONG*, and a red bar says *the
-  tinySA adds harmonics. Add attenuation.*
+- **Over -10 dBm:** the verdict is *INPUT TOO STRONG*, and a red bar says *add
+  attenuation, or ATT TEST (tap the bars)*.
 - **Over 0 dBm:** *DANGER: over 0 dBm at the RF input (max +6). Add attenuation
   now.* Stop transmitting and add attenuation.
+
+<a id="att-test"></a>**ATT TEST: whose harmonics are they?**
+
+The -10 dBm limit is on the safe side. Between -10 and 0 dBm the measurement may
+well be right, and ATT TEST finds out. The tinySA has an internal attenuator of
+0 to 31 dB in front of its mixer; normally it sets it by itself (AUTO). ATT TEST
+measures 1H to 6H twice, with the internal attenuator fixed and 10 dB more in
+the second round. The levels are corrected for the attenuator, so:
+
+- a harmonic **of the transmitter** reads the same dBc both times;
+- a harmonic **made inside the tinySA** reads lower with more attenuation
+  (a 2nd harmonic about 10 dB lower).
+
+How to use it: key the transmitter, open the harmonics view (tap the bars or
+press the jog), press **ATT TEST** and keep transmitting until it ends (two
+rounds, a few seconds). Then the attenuator goes back to AUTO.
+
+| Result | Meaning |
+|---|---|
+| **ATT TEST OK** (status bar), *changed x dB at most* | No harmonic changed more than 3 dB: they are the transmitter's. The verdict counts, also between -10 and 0 dBm. |
+| **TINYSA HARMONICS**, *nH changed x dB with 10 dB more inside* | The tinySA makes harmonic n itself: add external attenuation and measure again. |
+| *ATT TEST stopped* | The PTT was released, or you left the screen, or pressed STOP TEST. |
+| *key the transmitter first* | ATT TEST needs a signal, and at least 2H in range. |
+
+A harmonic in the noise in both rounds says nothing and is left out; one clear in
+one round only counts with what it surely changed. The OK holds until RESET, a
+new attenuator value, a new frequency, or 3 dB more power at the input. Over
+0 dBm ATT TEST does not run: there is only one answer, more attenuation.
+
+![ATT TEST running](manual/07d-att-test-running.png) ![ATT TEST OK](manual/07e-att-test-ok.png)
+
+![ATT TEST: the tinySA's own harmonics](manual/07f-att-test-fail.png)
 
 **Controls**
 
@@ -405,7 +440,7 @@ Above that it makes harmonics of its own, and the numbers would be wrong:
 | **LIMIT** | Next limit |
 | **BAND** | Choose the band: first the group, then the band ([as in Band Scan](#7-band-scan)) |
 | **RESET** | Clear the measured values and start again |
-| Jog press, tap on the bars | The harmonics view |
+| Jog press, tap on the bars | The harmonics view (with **ATT TEST**) |
 | **MENU**, long press | Main menu |
 
 The external attenuator only counts in Transmitter Check. The other screens
@@ -528,7 +563,7 @@ The reference is dropped when you leave the Filter Test.
 | **Self test** | Opens the [self test](#12-self-test). On the right: the result of the last run. |
 | **Touch calibration** | Touch the five crosses one after the other: the four corners, then the middle. Saved in the tinySA (see below). |
 | **Firmware update (DFU)** | Press once: *press again* appears. Press again: the tinySA goes into update mode for a new firmware. |
-| **EasySA 0.12** | The version, and on the right the exact build. |
+| **EasySA 0.13** | The version, and on the right the exact build. |
 
 **BACK** or a long press returns to the main menu.
 
@@ -605,7 +640,8 @@ saved in the tinySA's flash instead, together with its calibration.
 | Band Scan: *This band is above 800 MHz* | Settings → Ultra mode ON. |
 | Signal Check: *NO SIGNAL* | Nothing 6 dB above the noise in the span: check the frequency, widen the span, check the antenna. |
 | Transmitter Check: *NO SIGNAL* | Is the transmitter keyed, on the selected band? Is the attenuator connected? |
-| Transmitter Check: *INPUT TOO STRONG* | Add attenuation until AT THE RF INPUT is between -20 and -10 dBm. |
+| Transmitter Check: *INPUT TOO STRONG* | Add attenuation until AT THE RF INPUT is between -20 and -10 dBm, or run [ATT TEST](#att-test). |
+| Transmitter Check: *TINYSA HARMONICS* | Add external attenuation (10 or 20 dB more), set ATT, measure again. |
 | Filter Test: *Weak reference* | Is the noise source on and connected? Press REFERENCE again. |
 | Filter Test: *FLAT* | No edge in the range: widen START / STOP, or check the filter is connected. |
 | Self test: *Cable connected?* | Connect CAL to RF with the short cable. |

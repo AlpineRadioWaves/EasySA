@@ -28,7 +28,7 @@ GitHub) or as [PDF](doc/EasySA-User-Manual.pdf) to download and print.
 **Hardware:** the tinySA Ultra (tinySA4, STM32F303, 4" screen). Not for the
 tinySA Basic. Other tinySA4 models have not been tried.
 
-**Status:** 0.12, tested on a real tinySA Ultra. A hobby project: use it at your
+**Status:** 0.13. 0.12 was tested on a real tinySA Ultra; 0.13 adds ATT TEST. A hobby project: use it at your
 own risk, and keep a backup of your unit (see *Install*).
 
 ## The screens
@@ -53,7 +53,9 @@ own risk, and keep a backup of your unit (see *Install*).
   against a limit you choose (-40 to -70 dBc), through an external attenuator
   (0 to 70 dB, set with the jog; the reading is corrected for it). It always
   shows the level at the tinySA's own input: over -10 dBm it says INPUT TOO
-  STRONG (the tinySA would add harmonics of its own), over 0 dBm it warns in red.
+  STRONG (the tinySA may add harmonics of its own), over 0 dBm it warns in red.
+  ATT TEST measures twice with 10 dB more internal attenuation: if the dBc values
+  stay, the harmonics are the transmitter's and the verdict counts.
   The values stay when you release the PTT (HELD) until RESET; a tap on the bars
   opens every harmonic with its frequency on the whole screen (1H in dBm, 2H to
   6H in dBc).
