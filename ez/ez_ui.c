@@ -20,7 +20,7 @@
 #pragma GCC push_options
 #pragma GCC optimize ("Os")
 
-#define EZ_VERSION "0.10"
+#define EZ_VERSION "0.11"
 
 //==============================================================================
 // What the rest of the firmware expects from ui.c
@@ -697,20 +697,34 @@ static const ezband_t bands[] = {
   {"2 m",   GRP_VHF, RALL, {144000, 144000, 144000}, {146000, 148000, 148000}},
   {"70 cm", GRP_VHF, RALL, {430000, 420000, 430000}, {440000, 450000, 440000}},
   {"23 cm", GRP_VHF, RALL, SAME(1240000, 1300000)},
-  // Radio and devices
+  // Radio and devices. Region 1 is Europe; Region 2 follows the USA and Canada;
+  // Region 3 has what is common there (FM from 76 MHz for Japan, UHF CB of
+  // Australia and New Zealand, the 915-928 MHz LoRa / ISM band). Mobile phone
+  // bands: the downlink, what the base stations send.
   {"CB",       GRP_DEV, RALL, SAME(26965, 27405)},
-  {"FM radio", GRP_DEV, RALL, SAME(87500, 108000)},
+  {"FM radio", GRP_DEV, RALL, {87500, 88000, 76000}, {108000, 108000, 108000}},
   {"Airband",  GRP_DEV, RALL, SAME(118000, 137000)},
-  {"PMR446",   GRP_DEV, RALL, SAME(446000, 446200)},
-  {"ISM 433",  GRP_DEV, RALL, SAME(433050, 434790)},
-  {"SRD 868",  GRP_DEV, RALL, SAME(863000, 870000)},
-  {"LTE 800",  GRP_DEV, RALL, SAME(791000, 821000)},
-  {"GSM 900",  GRP_DEV, RALL, SAME(925000, 960000)},
-  {"DAB+",     GRP_DEV, RALL, SAME(174000, 240000)},
+  {"PMR446",   GRP_DEV, R1, SAME(446000, 446200)},
+  {"ISM 433",  GRP_DEV, R1 | R3, SAME(433050, 434790)},
+  {"SRD 868",  GRP_DEV, R1, SAME(863000, 870000)},
+  {"LTE 800",  GRP_DEV, R1, SAME(791000, 821000)},
+  {"GSM 900",  GRP_DEV, R1 | R3, SAME(925000, 960000)},
+  {"DAB+",     GRP_DEV, R1 | R3, SAME(174000, 240000)},
   {"WiFi 2.4", GRP_DEV, RALL, SAME(2400000, 2483500)},
   // Amateur bands of Region 2 only
   {"1.25 m", GRP_VHF, R2, SAME(222000, 225000)},
   {"33 cm",  GRP_VHF, R2, SAME(902000, 928000)},
+  // Radio and devices of Region 2
+  {"MURS",      GRP_DEV, R2, SAME(151820, 154600)},
+  {"NOAA WX",   GRP_DEV, R2, SAME(162400, 162550)},
+  {"FRS/GMRS",  GRP_DEV, R2, SAME(462550, 467725)},
+  {"LTE 700",   GRP_DEV, R2, SAME(729000, 756000)},
+  {"Cell 850",  GRP_DEV, R2, SAME(869000, 894000)},
+  {"ISM 915",   GRP_DEV, R2, SAME(902000, 928000)},
+  // Radio and devices of Region 3
+  {"UHF CB",    GRP_DEV, R3, SAME(476400, 477420)},
+  {"LTE 700",   GRP_DEV, R3, SAME(758000, 803000)},
+  {"ISM 920",   GRP_DEV, R3, SAME(915000, 928000)},
 };
 #define BAND_COUNT (sizeof bands / sizeof bands[0])
 #define BAND_2M  10
@@ -779,6 +793,10 @@ static const ezusual_t usual[] = {
   {144195, 144205, "SSB calling", R2}, {144385, 144395, "APRS", R2}, {146515, 146525, "FM calling", R2},
   {145100, 145500, "Repeater", R2}, {146605, 147395, "Repeater", R2},
   {432095, 432105, "SSB calling", R2}, {445995, 446005, "FM calling", R2},
+  {162395, 162555, "NOAA WX", R2}, {462545, 462730, "FRS/GMRS", R2}, {467545, 467730, "FRS/GMRS", R2},
+  {151815, 151945, "MURS", R2}, {154565, 154605, "MURS", R2},
+  // Region 3
+  {476400, 477420, "UHF CB", R3}, {433050, 434790, "ISM device", R3},
 };
 
 static const char *usual_name(freq_t f)
