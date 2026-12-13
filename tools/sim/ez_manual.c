@@ -17,7 +17,7 @@
 #include "ez_screens.h"
 
 #ifndef EZ_DOC_VERSION
-#define EZ_DOC_VERSION "0.15"
+#define EZ_DOC_VERSION "0.16"
 #endif
 #ifndef EZ_DOC_HASH
 #define EZ_DOC_HASH "0000000"
@@ -142,6 +142,18 @@ int main(void) {
   m.ref = -20; m.range = 100;
   m.keys[0] = "BAND"; m.keys[1] = "HOLD"; m.keys[2] = "CHECK"; m.keys[3] = "MENU"; m.main_key = 2;
   shot(&m, "04-band-scan");
+  {
+    ez_model_t i = m;
+    i.info_title = "POWER IN MILLIWATT (mW)";
+    i.info_big[0] = "-41.2 dBm  =  7.59e-5 mW";
+    i.info_big[1] = "=  0.0000759 mW  =  75.9 nW";
+    i.info = "e-5 means: times ten to the power -5. Move the decimal point 5 places to the left.";
+    i.info2 = "Every 10 dB is a factor of ten: 0 dBm = 1 mW, -10 dBm = 0.1 mW, -20 dBm = 0.01 mW "
+              "(1e-2), -30 dBm = 0.001 mW (1e-3) ... -100 dBm = 1e-10 mW. Tap to close.";
+    memset(i.keys, 0, sizeof i.keys);
+    i.keys[0] = "CLOSE"; i.main_key = 0;
+    shot(&i, "04b-band-scan-power-info");
+  }
 
   // Band groups and bands
   base(&m, EZ_SCR_LIST, "BAND SCAN: GROUP");

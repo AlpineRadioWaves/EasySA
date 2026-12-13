@@ -751,11 +751,26 @@ static void message(const ez_model_t *m) {
   dt_text(DT_W / 2, y + 20, &dt_font_big, T->strong, DT_CENTER, m->msg);
 }
 
+// An explanation in place of the screen (the keys stay): one tap closes it
+static void build_info(const ez_model_t *m) {
+  int x = 20, y = EZ_STATUS_H + 12;
+  dt_text(x, y, &dt_font_big, T->accent_text, DT_LEFT, m->info_title);
+  y += 34;
+  for (int i = 0; i < 2; i++)
+    if (m->info_big[i]) { dt_text(x, y, &dt_font_big, T->strong, DT_LEFT, m->info_big[i]); y += 28; }
+  y += 8;
+  dt_hline(x, y, DT_W - 2 * x, 1, T->rule);
+  y += 10;
+  if (m->info) y += wrap(x, y, DT_W - 2 * x, &dt_font_body, T->para, m->info, 19) + 8;
+  if (m->info2) wrap(x, y, DT_W - 2 * x, &dt_font_body, T->para, m->info2, 19);
+}
+
 void ez_build(const ez_model_t *m) {
   T = &ez_themes[m->theme < EZ_THEME_COUNT ? m->theme : 0];
   dt_gfx_begin(T->bg);
   status_bar(m);
-  switch (m->screen) {
+  if (m->info_title) build_info(m);
+  else switch (m->screen) {
   case EZ_SCR_MENU:      build_menu(m); break;
   case EZ_SCR_LIST:      build_list(m); break;
   case EZ_SCR_SIGNAL:

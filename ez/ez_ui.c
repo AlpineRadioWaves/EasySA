@@ -20,7 +20,7 @@
 #pragma GCC push_options
 #pragma GCC optimize ("Os")
 
-#define EZ_VERSION "0.15"
+#define EZ_VERSION "0.16"
 
 //==============================================================================
 // What the rest of the firmware expects from ui.c
@@ -1129,6 +1129,61 @@ static void bs_analyze(void)
   bs_valid = true;
 }
 
+// A tap on a power value explains it: what 7.59e-5 mW means
+static bool bs_info;
+
+// mW without a power of ten: "0.0000759 mW"; the same rounding as ez_fmt_mw
+static char *fmt_mw_plain(char *p, float dbm)
+{
+  float mw = powf(10.0f, dbm / 10.0f);
+  if (mw >= 0.09995f) return ez_fmt_mw(p, dbm, true);
+  int n = 0;
+  while (mw < 0.9995f && n < 30) { mw *= 10.0f; n++; }
+  int d = (int)lroundf(mw * 100.0f);              // 3 digits, 100..999
+  *p++ = '0'; *p++ = '.';
+  for (int i = 1; i < n; i++) *p++ = '0';
+  char dg[3] = {(char)('0' + d / 100), (char)('0' + d / 10 % 10), (char)('0' + d % 10)};
+  int nd = dg[2] != '0' ? 3 : dg[1] != '0' ? 2 : 1;
+  for (int i = 0; i < nd; i++) *p++ = dg[i];
+  return cat_str(p, " mW");
+}
+
+EZ_GUARD __attribute__((noinline)) static void model_scan_info(void)
+{
+  char b[EZ_LINE], *e;
+  float lv = M.peaks[bs_sel].level;
+  M.info_title = "POWER IN MILLIWATT (mW)";
+  e = ez_fmt_fixed(b, lv, 1);
+  e = cat_str(e, " dBm  =  ");
+  ez_fmt_mw(e, lv, true);
+  M.info_big[0] = keep(b);
+  e = cat_str(b, "=  ");
+  e = fmt_mw_plain(e, lv);
+  if (powf(10.0f, lv / 10.0f) < 0.09995f) {       // also in a smaller unit
+    e = cat_str(e, "  =  ");
+    ez_fmt_power(e, lv);
+  }
+  M.info_big[1] = keep(b);
+  // "7.59e-5": what the power of ten means (the number has no 'e' from 0.1 mW up)
+  char m[20];
+  ez_fmt_mw(m, lv, false);
+  const char *x = strchr(m, 'e');
+  if (x) {
+    e = cat_str(b, x);
+    e = cat_str(e, " means: times ten to the power ");
+    e = cat_str(e, x + 1);
+    e = cat_str(e, ". Move the decimal point ");
+    e = cat_str(e, x + 2);
+    cat_str(e, " places to the left.");
+    M.info = keep(b);
+  }
+  M.info2 = "Every 10 dB is a factor of ten: 0 dBm = 1 mW, -10 dBm = 0.1 mW, -20 dBm = 0.01 mW "
+            "(1e-2), -30 dBm = 0.001 mW (1e-3) ... -100 dBm = 1e-10 mW. Tap to close.";
+  memset(M.keys, 0, sizeof M.keys);
+  M.keys[0] = "CLOSE";
+  M.main_key = 0;
+}
+
 EZ_GUARD static void model_scan(void)
 {
   char b[EZ_LINE], *e;
@@ -1164,6 +1219,8 @@ EZ_GUARD static void model_scan(void)
   }
   M.n_peaks = bs_n;
   chart_auto(bs_n ? top : noise_floor() + 20);
+  if (bs_info && bs_sel < bs_n) model_scan_info();
+  else bs_info = false;
 }
 
 //------------------------------------------------------------------------------
@@ -2123,6 +2180,7 @@ static void go(uint8_t screen)
   if (setting.mode == M_GENLOW && screen != EZ_SCR_GEN && screen != EZ_SCR_KEYPAD)
     gen_stop();
   if (tx_test != TT_IDLE) tx_test_end(TR_STOPPED);   // the internal attenuator back to AUTO
+  bs_info = false;
   ez_screen = screen;
   dfu_armed = 0;
   if (screen == EZ_SCR_SIGNAL) sc_apply();
@@ -2213,6 +2271,7 @@ static void band_list(uint8_t owner, uint8_t band)
 // Jog: up / down move, a press is the main action, a long press goes back
 static void on_jog_move(int dir)
 {
+  if (ez_screen == EZ_SCR_SCAN && bs_info) { bs_info = false; return; }
   switch (ez_screen) {
   case EZ_SCR_MENU:   menu_sel = (menu_sel + MENU_COUNT + dir) % MENU_COUNT; break;
   case EZ_SCR_LIST: {
@@ -2233,6 +2292,7 @@ static void on_jog_move(int dir)
 
 static void on_jog_press(void)
 {
+  if (ez_screen == EZ_SCR_SCAN && bs_info) { bs_info = false; return; }
   switch (ez_screen) {
   case EZ_SCR_MENU:   menu_open(menu_sel); break;
   case EZ_SCR_LIST:   list_choose(list_sel); break;
@@ -2263,6 +2323,7 @@ static void on_jog_long(void)
 
 static void on_key(int k)
 {
+  if (ez_screen == EZ_SCR_SCAN && bs_info) { bs_info = false; return; }   // CLOSE
   switch (ez_screen) {
   case EZ_SCR_MENU:
     if (k == 0) on_jog_move(-1);
@@ -2328,12 +2389,19 @@ static void on_key(int k)
 // Touch geometry follows ez_screens.c: menu and list rows, the Band Scan list
 #define SCAN_LIST_Y (EZ_STATUS_H + 8 + 94 + 22 + 20)
 #define SCAN_ROW_H  22
+#define SCAN_POWER_X0 226            // the POWER column in ez_screens.c (right edge 292)
+#define SCAN_POWER_X1 300
 
 static void on_touch(int x, int y)
 {
   if (ez_screen == EZ_SCR_KEYPAD) {
     int i = ez_keypad_at(x, y);
     if (i >= 0) { kp_sel = i; kp_key(ez_kp_order[i]); }
+    ez_dirty = true;
+    return;
+  }
+  if (ez_screen == EZ_SCR_SCAN && bs_info) {     // the explanation: any tap closes it
+    bs_info = false;
     ez_dirty = true;
     return;
   }
@@ -2366,6 +2434,10 @@ static void on_touch(int x, int y)
     ez_screen = EZ_SCR_TXDETAIL;                  // the bars (right of the readout, 250 px in ez_screens.c)
   } else if (ez_screen == EZ_SCR_TXDETAIL && y >= EZ_STATUS_H) {
     ez_screen = EZ_SCR_TX;
+  } else if (ez_screen == EZ_SCR_SCAN && y >= SCAN_LIST_Y - 20 && x >= SCAN_POWER_X0 && x < SCAN_POWER_X1) {
+    // the POWER column (or its heading): what the number means
+    int i = y < SCAN_LIST_Y ? bs_sel : (y - SCAN_LIST_Y) / SCAN_ROW_H;
+    if (i < bs_n) { bs_sel = i; bs_info = true; }
   } else if (ez_screen == EZ_SCR_SCAN && y >= SCAN_LIST_Y) {
     int i = (y - SCAN_LIST_Y) / SCAN_ROW_H;
     if (i < bs_n) { if (i == bs_sel) bs_check(); else bs_sel = i; }

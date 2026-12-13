@@ -123,6 +123,9 @@ typedef struct {
   uint8_t kp_sel;
   // message over the screen, NULL none
   const char *msg;
+  // explanation over the whole screen, info_title NULL none: a heading, two big
+  // lines, then two paragraphs (each may be NULL)
+  const char *info_title, *info_big[2], *info, *info2;
   // self test: st_n tests (0: the instructions), status 0 waiting 1 pass 2 fail 3 critical,
   // st_cur: the one running (-1 none)
   uint8_t st_n, st_status[EZ_ST_MAX];
