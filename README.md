@@ -28,7 +28,7 @@ GitHub) or as [PDF](doc/EasySA-User-Manual.pdf) to download and print.
 **Hardware:** the tinySA Ultra (tinySA4, STM32F303, 4" screen). Not for the
 tinySA Basic. Other tinySA4 models have not been tried.
 
-**Status:** 0.16, tested on a real tinySA Ultra. A hobby project: use it at your
+**Status:** 0.17. 0.16 was tested on a real tinySA Ultra; 0.17 adds SAVE BMP / SAVE CSV. A hobby project: use it at your
 own risk, and keep a backup of your unit (see *Install*).
 
 ## The screens
@@ -86,7 +86,8 @@ main thing of the screen, a long press goes back to the main menu. The keys
 along the bottom and the list rows also work by touch.
 
 **What is gone compared with the original firmware:** its menus and graph
-screens, level calibration, saving to the SD card. The USB console
+screens, level calibration, the file browser. (Saving to the SD card is back
+since 0.17: SAVE BMP and SAVE CSV in the status bar.) The USB console
 still works, so PC programs can still drive the tinySA. For anything EasySA
 does not do, flash the original firmware again: your calibration stays.
 
@@ -159,7 +160,7 @@ Needs `arm-none-eabi-gcc` (tested with 13.2).
 
 ```
 cd tools/sim
-gcc -m32 -O1 -DDT_LANDSCAPE -DDT_MAX_PRIMS=125 -DDT_MAX_POINTS=560 -I../../ez -o ez_sim32 \
+gcc -m32 -O1 -DDT_LANDSCAPE -DDT_MAX_PRIMS=135 -DDT_MAX_POINTS=560 -I../../ez -o ez_sim32 \
     ez_sim.c ../../ez/ez_screens.c ../../ez/dt_gfx.c ../../ez/dt_fonts.c -lm
 mkdir -p out && ./ez_sim32
 ```

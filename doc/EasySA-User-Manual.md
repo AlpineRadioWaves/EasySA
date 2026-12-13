@@ -1,6 +1,6 @@
 # EasySA User Manual
 
-**Task screens for the tinySA Ultra. Version 0.16. By OE4JHW.**
+**Task screens for the tinySA Ultra. Version 0.17. By OE4JHW.**
 
 EasySA replaces the menus of the tinySA Ultra with five task screens. Each one
 answers one question with a big number and a verdict: how strong is this signal,
@@ -60,7 +60,7 @@ firmware (see [section 15](#15-going-back-to-the-original-firmware)).
 
 ## 2. Installing EasySA
 
-You need the firmware file `EasySA-0.16-tinySA-Ultra.bin` from the
+You need the firmware file `EasySA-0.17-tinySA-Ultra.bin` from the
 [Releases](https://github.com/AlpineRadioWaves/EasySA/releases) page and the
 program **dfu-util**:
 
@@ -97,7 +97,7 @@ Keep `tinysa-backup.bin` somewhere safe.
 **Step 3: flash EasySA.**
 
 ```
-dfu-util -d 0483:df11 -a 0 -s 0x08000000:leave -D EasySA-0.16-tinySA-Ultra.bin
+dfu-util -d 0483:df11 -a 0 -s 0x08000000:leave -D EasySA-0.17-tinySA-Ultra.bin
 ```
 
 The tinySA restarts with the EasySA main menu. Your calibration is kept.
@@ -123,9 +123,21 @@ a row to select it and tap it again to open it.
 
 **The status bar** at the top shows, from left to right: the EZ badge, the
 title of the screen, and on the right the most important settings of the screen
-(for example the RBW, the band, or the external attenuator) and the battery. A
-setting shown in red needs your attention. If the bar is full, the least
-important items are left out.
+(for example the RBW, the band, or the external attenuator), the keys
+**SAVE CSV** and **SAVE BMP**, and the battery. A setting shown in red needs your
+attention. If the bar is full, the least important settings are left out.
+
+**Saving to the SD card.** Put a microSD card (FAT32) in the tinySA. Then:
+
+| Key | What it saves |
+|---|---|
+| **SAVE BMP** | The screen as a picture (BMP, 480 x 320), on every screen. |
+| **SAVE CSV** | The measurement as a table, on the measuring screens: Signal Check, Band Scan and Filter Test save every point of the sweep (frequency in Hz, level in dBm, in the Filter Test the response in dB); the Transmitter Check saves the harmonics (1H to 6H: frequency, dBm, dBc). |
+
+The name comes from the tinySA's clock, e.g. `EZ_261213_180512.bmp` (year, month,
+day, hour, minute, second), and the tinySA shows it for a moment. Without a card
+it says *No SD card inserted*. Spreadsheets such as Excel open the CSV files; the
+decimal point is a dot, so in a German Excel use Data → From Text/CSV.
 
 **Colours.** The orange key is the main action of the screen. Green means good,
 red means a warning or a failure.
@@ -579,7 +591,7 @@ The reference is dropped when you leave the Filter Test.
 | **Self test** | Opens the [self test](#12-self-test). On the right: the result of the last run. |
 | **Touch calibration** | Touch the five crosses one after the other: the four corners, then the middle. Saved in the tinySA (see below). |
 | **Firmware update (DFU)** | Press once: *press again* appears. Press again: the tinySA goes into update mode for a new firmware. |
-| **EasySA 0.16** | The version, and on the right the exact build. |
+| **EasySA 0.17** | The version, and on the right the exact build. |
 
 **BACK** or a long press returns to the main menu.
 
@@ -652,6 +664,7 @@ saved in the tinySA's flash instead, together with its calibration.
 
 | What you see | What to do |
 |---|---|
+| *No SD card inserted* / *SD card error* | Card in, FAT32, contacts clean; take it out and in again. |
 | Touches land in the wrong place | Settings → Touch calibration (five crosses). If the touch is too far off to get there, use the jog. |
 | Band Scan: *This band is above 800 MHz* | Settings → Ultra mode ON. |
 | Signal Check: *NO SIGNAL* | Nothing 6 dB above the noise in the span: check the frequency, widen the span, check the antenna. |
@@ -673,8 +686,8 @@ expected, what happened. A photo of the screen helps a lot.
 
 ## 15. Going back to the original firmware
 
-EasySA does not include the original firmware's menus, its level calibration or
-saving to the SD card. For those, flash the original firmware again:
+EasySA does not include the original firmware's menus, its level calibration,
+its file browser or loading files from the SD card. For those, flash the original firmware again:
 
 1. Put the tinySA in update mode (section 2, step 1).
 2. Flash your backup, or the latest tinySA Ultra firmware from tinysa.org:
@@ -727,8 +740,9 @@ waits for it. It also works with the original tinySA firmware.
 
 | Version | What changed |
 |---|---|
+| **0.17** | SAVE BMP and SAVE CSV in the status bar: pictures and measurements to the SD card |
 | tool | EasySA Screen Capture: the tinySA screen live on the computer (section 16) |
-| **0.16** | Band Scan: a tap on a power value explains it (7.59e-5 mW = 0.0000759 mW) |
+| 0.16 | Band Scan: a tap on a power value explains it (7.59e-5 mW = 0.0000759 mW) |
 | 0.15 | Band Scan: the power always in mW (small values as 7.59e-5) |
 | 0.14 | Band Scan shows the power next to dBm; larger text under the verdict; long headings in the main menu on two lines |
 | 0.13 | ATT TEST in the Transmitter Check: tells the transmitter's harmonics from the tinySA's own |
