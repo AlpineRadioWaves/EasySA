@@ -20,7 +20,7 @@
 #pragma GCC push_options
 #pragma GCC optimize ("Os")
 
-#define EZ_VERSION "0.18"
+#define EZ_VERSION "0.19"
 
 //==============================================================================
 // What the rest of the firmware expects from ui.c
@@ -2612,10 +2612,18 @@ static bool greet_skip(void)
   return true;
 }
 
-static void greet_draw(int n0, int n1, int cur)
+// Draws the greeting; after the first time only the rows of the box. Then waits
+// until ms have passed since the start, drawing included.
+static void greet_draw(int n0, int n1, int cur, int ms)
 {
+  static bool drawn;
+  systime_t start = chVTGetSystemTimeX();
   ez_build_greeting(ez_theme, greet_line[0], n0, greet_line[1], n1, cur);
-  dt_gfx_render(0, DT_H, spi_buffer, SPI_BUFFER_SIZE, flush);
+  if (drawn) dt_gfx_render(EZ_GREET_Y, EZ_GREET_Y + EZ_GREET_H, spi_buffer, SPI_BUFFER_SIZE, flush);
+  else dt_gfx_render(0, DT_H, spi_buffer, SPI_BUFFER_SIZE, flush);
+  drawn = true;
+  systime_t used = chVTGetSystemTimeX() - start;
+  if (used < MS2ST(ms)) chThdSleep(MS2ST(ms) - used);
 }
 
 static void greeting(void)
@@ -2624,13 +2632,11 @@ static void greeting(void)
   chThdSleepMilliseconds(300);
   for (int l = 0; l < 2; l++) {
     for (int n = 0; n <= len[l]; n++) {
-      greet_draw(l ? len[0] : n, l ? n : 0, l);
-      chThdSleepMilliseconds(greet_line[l][n ? n - 1 : 0] == ' ' ? 40 : 70);
+      greet_draw(l ? len[0] : n, l ? n : 0, l, greet_line[l][n ? n - 1 : 0] == ' ' ? 20 : 35);
       if (greet_skip()) return;
     }
     for (int t = 0; t < 8; t++) {                 // a pause after the line, the cursor blinks
-      greet_draw(len[0], l ? len[1] : 0, t & 1 ? -1 : l);
-      chThdSleepMilliseconds(150);
+      greet_draw(len[0], l ? len[1] : 0, t & 1 ? -1 : l, 150);
       if (greet_skip()) return;
     }
   }

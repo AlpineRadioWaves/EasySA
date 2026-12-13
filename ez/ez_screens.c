@@ -791,7 +791,7 @@ static void build_info(const ez_model_t *m) {
 void ez_build_greeting(int theme, const char *l0, int n0, const char *l1, int n1, int cur) {
   T = &ez_themes[theme < EZ_THEME_COUNT ? theme : 0];
   dt_gfx_begin(T->bg);
-  int w = 420, h = 120, x = (DT_W - w) / 2, y = (DT_H - h) / 2;
+  int w = 420, h = EZ_GREET_H, x = (DT_W - w) / 2, y = EZ_GREET_Y;
   dt_rect(x, y, w, h, T->panel);
   dt_frame(x, y, w, h, 2, T->accent);
   const char *l[2] = {l0, l1};
