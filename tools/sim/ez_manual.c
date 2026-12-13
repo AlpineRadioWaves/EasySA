@@ -17,7 +17,7 @@
 #include "ez_screens.h"
 
 #ifndef EZ_DOC_VERSION
-#define EZ_DOC_VERSION "0.11"
+#define EZ_DOC_VERSION "0.12"
 #endif
 #ifndef EZ_DOC_HASH
 #define EZ_DOC_HASH "0000000"
@@ -180,6 +180,16 @@ int main(void) {
   m.n_items = 10; m.sel = 5;
   list_keys(&m, "OPEN");
   shot(&m, "06c-devices-region2");
+  base(&m, EZ_SCR_LIST, "BAND SCAN: BAND");
+  {
+    static const char *const n[11] = {"CB", "FM radio", "Airband", "DAB+", "ISM 433", "PMR446", "LTE 800", "ISM 868", "ISM 915", "GSM 900", "WiFi 2.4"};
+    static const char *const v[11] = {"26.965-27.405 MHz", "87.5-108 MHz", "118-137 MHz", "174-240 MHz", "433.05-434.79 MHz", "446-446.2 MHz",
+                                      "791-821 MHz", "863-870 MHz", "902-928 MHz", "925-960 MHz", "2400-2483.5 MHz"};
+    for (int i = 0; i < 11; i++) m.items[i] = (ez_item_t){n[i], v[i]};
+  }
+  m.n_items = 11; m.sel = 8;
+  list_keys(&m, "OPEN");
+  shot(&m, "06d-devices-region1");
 
   // Transmitter Check: clean
   base(&m, EZ_SCR_TX, "TRANSMITTER CHECK");
