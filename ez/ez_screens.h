@@ -75,6 +75,7 @@ typedef struct {
   const char *title;
   const char *chip[3];           // right-hand cells, e.g. "433.92 MHz", "ATT 40 dB"
   uint8_t chip_warn;             // bit n: chip[n] in the warn color
+  uint8_t save_keys;             // status bar keys: bit 0 SAVE BMP, bit 1 SAVE CSV
   uint8_t help;                  // "?" next to the title
   int8_t battery;                // percent, -1 unknown
   // soft keys, left to right; main = index of the filled one (-1 none)
@@ -144,6 +145,8 @@ int  ez_keypad_at(int x, int y);              // grid position under a touch, -1
 
 void ez_build(const ez_model_t *m);           // fill the display list for this screen
 int  ez_key_at(const ez_model_t *m, int x);   // soft key under a touch at x, -1 none
+enum { EZ_SAVE_BMP, EZ_SAVE_CSV };
+int  ez_status_key_at(int x);                  // status bar key at x (last screen built), -1 none
 
 // Number formatting without printf
 char *ez_fmt_uint(char *p, uint32_t v);

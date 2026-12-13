@@ -137,6 +137,14 @@ static void tri_down(int cx, int cy, int s, dt_color_t c) {
   dt_poly(p, 3, c);
 }
 
+static int sb_key_x[2][2];            // x from, to of the status bar keys, -1 none
+
+int ez_status_key_at(int x) {
+  for (int k = EZ_SAVE_BMP; k <= EZ_SAVE_CSV; k++)
+    if (sb_key_x[k][0] >= 0 && x >= sb_key_x[k][0] && x < sb_key_x[k][1]) return k;
+  return -1;
+}
+
 static void status_bar(const ez_model_t *m) {
   int h = EZ_STATUS_H;
   dt_rect(0, 0, 30, h - 1, T->accent);
@@ -169,6 +177,19 @@ static void status_bar(const ez_model_t *m) {
     dt_text(r + 7, 5, &dt_font_small, m->battery < 15 ? T->warn : T->text, DT_LEFT, dt_strdup(buf));
     dt_vline(r, 0, h, 1, T->border);
   }
+  // SAVE CSV and SAVE BMP keys left of the battery
+  sb_key_x[0][0] = sb_key_x[0][1] = sb_key_x[1][0] = sb_key_x[1][1] = -1;
+  for (int k = EZ_SAVE_BMP; k <= EZ_SAVE_CSV; k++) {
+    if (!((m->save_keys >> k) & 1)) continue;
+    const char *l = k == EZ_SAVE_BMP ? "SAVE BMP" : "SAVE CSV";
+    w = dt_text_width(&dt_font_small, l) + 12;
+    r -= w + 2;
+    dt_rect(r + 1, 2, w, h - 5, T->accent);        // a key: 2 primitives
+    dt_text(r + 1 + w / 2, 5, &dt_font_small, T->on_accent, DT_CENTER, l);
+    sb_key_x[k][0] = r;
+    sb_key_x[k][1] = r + w + 2;
+  }
+  if (m->save_keys) dt_vline(r, 0, h, 1, T->border);
   // Chips that do not fit between the title and the battery are left out, the
   // last one first (chip[0] matters most)
   int shown = 3;

@@ -20,7 +20,7 @@
 #pragma GCC push_options
 #pragma GCC optimize ("Os")
 
-#define EZ_VERSION "0.16"
+#define EZ_VERSION "0.17"
 
 //==============================================================================
 // What the rest of the firmware expects from ui.c
@@ -2392,6 +2392,129 @@ static void on_key(int k)
 #define SCAN_POWER_X0 226            // the POWER column in ez_screens.c (right edge 292)
 #define SCAN_POWER_X1 300
 
+//------------------------------------------------------------------------------
+// SAVE BMP and SAVE CSV in the status bar: the screen as a picture, the numbers of
+// the measurement as a table, on the SD card. Names from the clock, e.g.
+// EZ_261213_180512.bmp (yymmdd_hhmmss).
+//------------------------------------------------------------------------------
+static const char *ez_note;                       // a short message over the screen
+static char ez_note_buf[48];
+static systime_t ez_note_until;
+
+static void note(const char *text)
+{
+  ez_note = text;
+  ez_note_until = chVTGetSystemTimeX() + MS2ST(2500);
+  ez_dirty = true;
+}
+
+static bool csv_screen(void)
+{
+  return ez_screen == EZ_SCR_SIGNAL || ez_screen == EZ_SCR_SCAN || ez_screen == EZ_SCR_TX ||
+         ez_screen == EZ_SCR_TXDETAIL || ez_screen == EZ_SCR_FILTER;
+}
+
+// Open a new file on the card; its name goes to name
+static FRESULT sd_create(char *name, int size, const char *ext)
+{
+  uint32_t tr = rtc_get_tr_bcd();                 // TR first, then DR
+  uint32_t dr = rtc_get_dr_bcd();
+  plot_printf(name, size, "EZ_%06x_%06x.%s", dr, tr, ext);
+  FRESULT res = f_mount(fs_volume, "", 1);
+  if (res == FR_OK) res = f_open(fs_file, name, FA_CREATE_ALWAYS | FA_WRITE);
+  return res;
+}
+
+static void sd_result(FRESULT res, const char *name)
+{
+  if (res == FR_OK) {
+    plot_printf(ez_note_buf, sizeof ez_note_buf, "Saved %s", name);
+    note(ez_note_buf);
+  } else note(res == FR_NOT_READY || res == FR_DISK_ERR ? "SD card error" : "Could not write the file");
+}
+
+static bool sd_check(void)
+{
+  if (SD_Inserted()) return true;
+  note("No SD card inserted");
+  return false;
+}
+
+static void bmp_u32(uint8_t *p, uint32_t v) { p[0] = v; p[1] = v >> 8; p[2] = v >> 16; p[3] = v >> 24; }
+
+// The screen as it is now: a 16 bit BMP (RGB565), bottom row first
+EZ_GUARD static void save_bmp(void)
+{
+  if (!sd_check()) return;
+  char name[FF_LFN_BUF];
+  FRESULT res = sd_create(name, sizeof name, "bmp");
+  if (res == FR_OK) {
+    uint8_t h[122];
+    const uint32_t size = 2 * LCD_WIDTH * LCD_HEIGHT;
+    memset(h, 0, sizeof h);
+    h[0] = 'B'; h[1] = 'M';
+    bmp_u32(h + 2, size + sizeof h);              // file size
+    bmp_u32(h + 10, sizeof h);                    // where the pixels start
+    bmp_u32(h + 14, 108);                         // BITMAPV4HEADER
+    bmp_u32(h + 18, LCD_WIDTH);
+    bmp_u32(h + 22, LCD_HEIGHT);
+    h[26] = 1;                                    // planes
+    h[28] = 16;                                   // bits per pixel
+    h[30] = 3;                                    // BI_BITFIELDS
+    bmp_u32(h + 34, size);
+    bmp_u32(h + 38, 0x0EC4);                      // 96 dpi
+    bmp_u32(h + 42, 0x0EC4);
+    bmp_u32(h + 54, 0xF800);                      // red, green, blue masks
+    bmp_u32(h + 58, 0x07E0);
+    bmp_u32(h + 62, 0x001F);
+    h[70] = 'B'; h[71] = 'G'; h[72] = 'R'; h[73] = 's';   // sRGB
+    UINT n;
+    res = f_write(fs_file, h, sizeof h, &n);
+    uint16_t *row = spi_buffer;                   // the file objects sit at its end
+    for (int y = LCD_HEIGHT - 1; y >= 0 && res == FR_OK; y--) {
+      ili9341_read_memory(0, y, LCD_WIDTH, 1, row);
+      for (int i = 0; i < LCD_WIDTH; i++) row[i] = (uint16_t)(row[i] << 8 | row[i] >> 8);   // as BMP wants it
+      res = f_write(fs_file, row, LCD_WIDTH * sizeof(uint16_t), &n);
+    }
+    FRESULT rc = f_close(fs_file);
+    if (res == FR_OK) res = rc;
+  }
+  sd_result(res, name);
+}
+
+static FRESULT csv_line(const char *text)
+{
+  UINT n;
+  return f_write(fs_file, text, strlen(text), &n);
+}
+
+// The measurement as a table: the sweep (frequency, level), or the harmonics
+EZ_GUARD static void save_csv_file(void)
+{
+  if (!sd_check()) return;
+  char name[FF_LFN_BUF], b[EZ_LINE];
+  FRESULT res = sd_create(name, sizeof name, "csv");
+  if (res == FR_OK) {
+    if (ez_screen == EZ_SCR_TX || ez_screen == EZ_SCR_TXDETAIL) {
+      res = csv_line("Harmonic,Frequency (Hz),Level (dBm),Level (dBc)\r\n");
+      for (int k = 0; k < tx_n && res == FR_OK; k++) {
+        plot_printf(b, sizeof b, "%dH,%U,%.1f,%.1f\r\n", k + 1, (freq_t)tx_hf[k], tx_res[k], tx_res[k] - tx_res[0]);
+        res = csv_line(b);
+      }
+    } else {
+      res = csv_line(ez_screen == EZ_SCR_FILTER ? "Frequency (Hz),Response (dB)\r\n"
+                                                : "Frequency (Hz),Level (dBm)\r\n");
+      for (int i = 0; i < sweep_points && res == FR_OK; i++) {
+        plot_printf(b, sizeof b, "%U,%.2f\r\n", getFrequency(i), actual_t[i]);
+        res = csv_line(b);
+      }
+    }
+    FRESULT rc = f_close(fs_file);
+    if (res == FR_OK) res = rc;
+  }
+  sd_result(res, name);
+}
+
 static void on_touch(int x, int y)
 {
   if (ez_screen == EZ_SCR_KEYPAD) {
@@ -2403,6 +2526,12 @@ static void on_touch(int x, int y)
   if (ez_screen == EZ_SCR_SCAN && bs_info) {     // the explanation: any tap closes it
     bs_info = false;
     ez_dirty = true;
+    return;
+  }
+  if (y < EZ_STATUS_H) {                          // SAVE BMP, SAVE CSV
+    int k = ez_status_key_at(x);
+    if (k == EZ_SAVE_BMP) save_bmp();
+    else if (k == EZ_SAVE_CSV) save_csv_file();
     return;
   }
   if (y >= EZ_KEYS_Y) {
@@ -2485,6 +2614,9 @@ EZ_GUARD static void ez_redraw(void)
   case EZ_SCR_KEYPAD: model_keypad(); break;
   default:            model_soon(); break;
   }
+  if (!M.info_title && ez_screen != EZ_SCR_KEYPAD)
+    M.save_keys = 1 << EZ_SAVE_BMP | (csv_screen() ? 1 << EZ_SAVE_CSV : 0);
+  if (ez_note) M.msg = ez_note;
   ez_build(&M);
   if (dt_gfx_overflow())                          // part of the screen is missing
     shell_printf("EasySA: screen %d too big for the display list\r\n", ez_screen);
@@ -2585,6 +2717,10 @@ void ui_process(void)
     set_ui(true);
 #endif
   touch_start_watchdog();
+  if (ez_note && (int32_t)(chVTGetSystemTimeX() - ez_note_until) >= 0) {
+    ez_note = NULL;                               // the message has been there long enough
+    ez_dirty = true;
+  }
   if (ez_dirty && !UI_OFF) {
     ez_dirty = false;
     ez_redraw();

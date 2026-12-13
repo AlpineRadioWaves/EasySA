@@ -17,7 +17,7 @@
 
 static uint8_t fb[DT_DH][DT_DW][3];
 static uint16_t band[DT_DW * 32];
-static uint8_t gfx_mem[4500];      // as much as the firmware has (plot.c buffers)
+static uint8_t gfx_mem[5000];      // as much as the firmware has (plot.c buffers)
 static int shot_n;
 
 static void flush(int y, int h, const uint16_t *buf) {

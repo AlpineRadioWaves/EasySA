@@ -3,7 +3,7 @@
  * the firmware (ez_ui.c) fills it, with made-up measurements.
  *
  *   cd tools/sim
- *   gcc -m32 -O1 -DDT_LANDSCAPE -DDT_MAX_PRIMS=125 -DDT_MAX_POINTS=560 -I../../ez -o ez_manual \
+ *   gcc -m32 -O1 -DDT_LANDSCAPE -DDT_MAX_PRIMS=135 -DDT_MAX_POINTS=560 -I../../ez -o ez_manual \
  *       ez_manual.c ../../ez/ez_screens.c ../../ez/dt_gfx.c ../../ez/dt_fonts.c -lm
  *   mkdir -p ../../doc/manual && ./ez_manual
  *
@@ -17,7 +17,7 @@
 #include "ez_screens.h"
 
 #ifndef EZ_DOC_VERSION
-#define EZ_DOC_VERSION "0.16"
+#define EZ_DOC_VERSION "0.17"
 #endif
 #ifndef EZ_DOC_HASH
 #define EZ_DOC_HASH "0000000"
@@ -25,7 +25,7 @@
 
 static uint8_t fb[DT_DH][DT_DW][3];
 static uint16_t band[DT_DW * 32];
-static uint8_t gfx_mem[4500];      // as much as the firmware has (plot.c buffers)
+static uint8_t gfx_mem[5000];      // as much as the firmware has (plot.c plot_memory)
 
 static void flush(int y, int h, const uint16_t *buf) {
   for (int r = 0; r < h; r++)
@@ -79,6 +79,11 @@ static void base(ez_model_t *m, int screen, const char *title) {
   m->limit = NAN;
   m->span_lo = m->span_hi = -1;
   m->main_key = -1;
+  m->save_keys = 1 << EZ_SAVE_BMP;
+  if (screen == EZ_SCR_SIGNAL || screen == EZ_SCR_SCAN || screen == EZ_SCR_TX ||
+      screen == EZ_SCR_TXDETAIL || screen == EZ_SCR_FILTER)
+    m->save_keys |= 1 << EZ_SAVE_CSV;
+  if (screen == EZ_SCR_KEYPAD) m->save_keys = 0;
 }
 
 static void list_keys(ez_model_t *m, const char *action) {

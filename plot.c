@@ -95,6 +95,7 @@ typedef uint16_t  index_y_t;
 // buffers hold EasySA's display list instead (plot_borrow_memory)
 static union {
   struct { index_x_t x[POINTS_COUNT]; index_y_t y[TRACES_MAX][POINTS_COUNT]; } t;
+  uint8_t ez[5000];                      // at least this much for EasySA (135 primitives)
   uint32_t align;
 } plot_memory;
 #define trace_index_x plot_memory.t.x
