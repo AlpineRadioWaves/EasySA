@@ -29,7 +29,8 @@ the same code as the firmware. The numbers in them are made up.
 13. [What is kept over power off](#13-what-is-kept-over-power-off)
 14. [Troubleshooting](#14-troubleshooting)
 15. [Going back to the original firmware](#15-going-back-to-the-original-firmware)
-16. [Version history](#16-version-history)
+16. [The screen on the computer](#16-the-screen-on-the-computer)
+17. [Version history](#17-version-history)
 
 ---
 
@@ -688,10 +689,45 @@ original firmware as often as you like.
 The USB connection works in EasySA as in the original firmware, so PC programs
 that talk to the tinySA over USB can still be used.
 
-## 16. Version history
+## 16. The screen on the computer
+
+**EasySA Screen Capture** shows the tinySA's screen live on a Mac (also on Linux and
+Windows), over the USB cable. It is the file `tools/screen/easysa_screen_capture.py`
+on GitHub.
+
+![EasySA Screen Capture](easysa/screen-capture.png)
+
+**Install once:** Python 3 from python.org (it comes with Tk), then in the Terminal
+`pip3 install pyserial`. With Python from Homebrew also `brew install python-tk`.
+
+**Start:** connect the tinySA, switch it on, then in the Terminal
+
+```
+python3 easysa_screen_capture.py
+```
+
+It finds the tinySA by itself (`--port /dev/cu.usbmodem...` names the port,
+`--scale 2` makes the window twice as large).
+
+| Key / click | What it does |
+|---|---|
+| Click on the picture | Touches the tinySA there: work the tinySA from the computer |
+| **S** or **Save** | Screenshot as PNG on the Desktop |
+| **R** | Read the whole screen again |
+| **Space** or **Pause** | Stop / continue the picture |
+| **1** / **2** | Size 1x / 2x |
+| **Q** | Quit |
+
+Quit with **Q** or the window's close button: then it tells the tinySA to stop
+sending its screen. The picture follows the tinySA's own display, up to 25 times a
+second. While the tinySA changes screens it may be busy for a moment: the program
+waits for it. It also works with the original tinySA firmware.
+
+## 17. Version history
 
 | Version | What changed |
 |---|---|
+| tool | EasySA Screen Capture: the tinySA screen live on the computer (section 16) |
 | **0.16** | Band Scan: a tap on a power value explains it (7.59e-5 mW = 0.0000759 mW) |
 | 0.15 | Band Scan: the power always in mW (small values as 7.59e-5) |
 | 0.14 | Band Scan shows the power next to dBm; larger text under the verdict; long headings in the main menu on two lines |

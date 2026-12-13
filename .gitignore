@@ -26,3 +26,5 @@ tools/sim/ez_sim32
 !doc/easysa/*.png
 !doc/manual/*.png
 !tools/manual/*.py
+!tools/screen/*.py
+__pycache__/

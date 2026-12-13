@@ -116,6 +116,19 @@ dfu-util: `sudo apt install dfu-util` (Linux), `brew install dfu-util` (Mac),
 or the [Windows binaries](https://dfu-util.sourceforge.net/releases/) (Windows
 may need the WinUSB driver for "STM32 BOOTLOADER", e.g. with Zadig).
 
+## The screen on the computer: EasySA Screen Capture
+
+[`tools/screen/easysa_screen_capture.py`](tools/screen/README.md) shows the tinySA's
+screen live on a Mac (also Linux, Windows) over USB: a click on the picture touches
+the tinySA, **S** saves a screenshot. It needs Python 3 and `pip3 install pyserial`.
+It also works with the original firmware.
+
+```
+python3 tools/screen/easysa_screen_capture.py
+```
+
+![EasySA Screen Capture](doc/easysa/screen-capture.png)
+
 ## Building
 
 ```
