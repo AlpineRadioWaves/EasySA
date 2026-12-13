@@ -20,7 +20,7 @@
 #pragma GCC push_options
 #pragma GCC optimize ("Os")
 
-#define EZ_VERSION "0.8"
+#define EZ_VERSION "0.9"
 
 //==============================================================================
 // What the rest of the firmware expects from ui.c
@@ -1949,10 +1949,13 @@ static void list_choose(int i)
       break;
     }
     break;
-  case LIST_GROUPS:
+  case LIST_GROUPS: {
     list_group = i;
-    list_open(LIST_BANDS, 0);
+    // the band in use, if it is in this group
+    int cur = (list_owner == EZ_SCR_TX ? tx_band : bs_band) - groups[i].first;
+    list_open(LIST_BANDS, cur >= 0 && cur < groups[i].count ? cur : 0);
     break;
+  }
   case LIST_BANDS:
     if (list_owner == EZ_SCR_TX) tx_band = groups[list_group].first + i;
     else bs_band = groups[list_group].first + i;
@@ -1969,7 +1972,9 @@ static void list_back(void)
   else go(EZ_SCR_MENU);
 }
 
-// The band list opens on the group and band in use; owner: the screen it chooses for
+// BAND: first the three groups, the one in use marked; a group opens its bands.
+// BACK goes from the bands to the groups, and from the groups to the owner, the
+// screen the band is chosen for.
 static void band_list(uint8_t owner, uint8_t band)
 {
   unsigned g = 0;
@@ -1978,7 +1983,7 @@ static void band_list(uint8_t owner, uint8_t band)
   list_owner = owner;
   sweep_off();
   no_external_gain();
-  list_open(LIST_BANDS, band - groups[g].first);
+  list_open(LIST_GROUPS, g);
 }
 
 // Jog: up / down move, a press is the main action, a long press goes back
