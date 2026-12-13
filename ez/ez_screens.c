@@ -594,16 +594,16 @@ static void build_selftest(const ez_model_t *m) {
   dt_vline(cw - 1, y - 4, rows * rh + 4, 1, T->border);
 }
 
-// Transmitter Check, full screen: one row per harmonic with frequency, level, dBc
-// and a bar for the dBc (0 to -80, longer = stronger), the limit as a dashed line.
+// Transmitter Check, full screen: one row per harmonic with its frequency, its value
+// (the fundamental 1H in dBm, the harmonics in dBc) and a bar for the dBc
+// (0 to -80, longer = stronger), the limit as a dashed line.
 // m->limit: the limit in dBc; m->verdict / m->sub: the summary line under the rows.
 static void build_txdetail(const ez_model_t *m) {
   char buf[24];
   int y = EZ_STATUS_H + 4;
   dt_text(14, y + 2, &dt_font_small, T->muted, DT_LEFT, "HARMONIC");
   dt_text(96, y + 2, &dt_font_small, T->muted, DT_LEFT, "FREQUENCY");
-  dt_text(272, y + 2, &dt_font_small, T->muted, DT_RIGHT, "LEVEL");
-  dt_text(330, y + 2, &dt_font_small, T->muted, DT_RIGHT, "dBc");
+  dt_text(330, y + 2, &dt_font_small, T->muted, DT_RIGHT, "LEVEL");
   int bx = 342, bw = DT_W - bx - 12;
   y += 20;
   dt_hline(0, y - 1, DT_W, 1, T->border);
@@ -617,15 +617,18 @@ static void build_txdetail(const ez_model_t *m) {
     dt_text(18, ty, &dt_font_big, k ? T->strong : T->accent_text, DT_LEFT, dt_strdup(buf));
     if (m->hf[k]) { ez_fmt_freq(buf, m->hf[k], 4); dt_text(96, sy, &dt_font_body, T->text, DT_LEFT, dt_strdup(buf)); }
     if (!m->hval[k]) {
-      dt_text(272, sy, &dt_font_body, T->muted, DT_RIGHT, m->hf[k] ? "not measured" : "-");
+      dt_text(330, sy, &dt_font_body, T->muted, DT_RIGHT, m->hf[k] ? "not measured" : "-");
     } else {
       float dbc = m->hdbm[k] - m->hdbm[0];
       bool high = k && dbc > lim;
       dt_color_t c = k == 0 ? T->accent : high ? T->warn : T->good;
-      p = ez_fmt_fixed(buf, m->hdbm[k], 1); cat(p, " dBm");
-      dt_text(272, sy, &dt_font_body, T->strong, DT_RIGHT, dt_strdup(buf));
-      ez_fmt_fixed(buf, dbc, 0);
-      dt_text(330, ty, &dt_font_big, k == 0 ? T->muted : high ? T->warn : T->good, DT_RIGHT, dt_strdup(buf));
+      // the value and its unit: 1H in dBm, the harmonics in dBc
+      if (k == 0) ez_fmt_fixed(buf, m->hdbm[0], 1);
+      else ez_fmt_fixed(buf, dbc, 0);
+      const char *unit = k == 0 ? "dBm" : "dBc";
+      int uw = dt_text_width(&dt_font_body, unit);
+      dt_text(330, sy, &dt_font_body, T->muted, DT_RIGHT, unit);
+      dt_text(330 - uw - 6, ty, &dt_font_big, k == 0 ? T->strong : high ? T->warn : T->good, DT_RIGHT, dt_strdup(buf));
       float t = (dbc + 80.0f) / 80.0f;
       if (t < 0.02f) t = 0.02f;
       if (t > 1) t = 1;

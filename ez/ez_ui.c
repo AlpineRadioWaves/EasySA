@@ -15,11 +15,12 @@
 #include <string.h>
 #include <math.h>
 #include "ez_screens.h"
+#include "ez_touchcal.h"
 
 #pragma GCC push_options
 #pragma GCC optimize ("Os")
 
-#define EZ_VERSION "0.7"
+#define EZ_VERSION "0.8"
 
 //==============================================================================
 // What the rest of the firmware expects from ui.c
@@ -437,28 +438,66 @@ static const uint8_t touch_bitmap[]={
   _BMP16(0b0000100000000000),
 };
 
-static void getTouchPoint(uint16_t x, uint16_t y, const char *name, int16_t *data) {
+// A line of text in the 7x13 font, centred
+static void cal_line(int y, const char *fmt, int a, int b)
+{
+  char t[48];
+  plot_printf(t, sizeof t, fmt, a, b);
+  ili9341_drawstring_7x13(t, (LCD_WIDTH - (int)strlen(t) * 7) / 2, y);
+}
+
+// One mark: the cross at (x, y), what to touch and how far along. The text stays
+// clear of the middle, where the fifth mark is.
+static void getTouchPoint(int x, int y, int step, int steps, const char *name, int16_t *data) {
   ili9341_set_foreground(LCD_FG_COLOR);
   ili9341_set_background(LCD_BG_COLOR);
   ili9341_clear_screen();
-  ili9341_blitBitmap(x, y, TOUCH_MARK_W, TOUCH_MARK_H, touch_bitmap);
-  lcd_printf((LCD_WIDTH-18*FONT_WIDTH)/2, (LCD_HEIGHT-FONT_GET_HEIGHT)/2, "TOUCH %s *", name);
+  ili9341_blitBitmap(x - TOUCH_MARK_X, y - TOUCH_MARK_Y, TOUCH_MARK_W, TOUCH_MARK_H, touch_bitmap);
+  cal_line(LCD_HEIGHT/2 + 40, "TOUCH CALIBRATION: %d OF %d", step, steps);
+  {
+    char t[40];
+    plot_printf(t, sizeof t, "TOUCH THE CROSS %s", name);
+    ili9341_drawstring_7x13(t, (LCD_WIDTH - (int)strlen(t) * 7) / 2, LCD_HEIGHT/2 + 60);
+  }
   touch_wait_released();
   data[0] = last_touch_x;
   data[1] = last_touch_y;
 }
 
+// Five marks: the four corners and the middle. A least squares line per axis
+// (ez_touchcal.c) gives the firmware's four calibration values; if a touch lands
+// more than EZ_TOUCHCAL_MAX_ERR pixels from its mark, nothing is saved.
+#define EZ_TOUCHCAL_MAX_ERR 12
 void touch_cal_exec(void)
 {
-  const uint16_t x1 = CALIBRATION_OFFSET - TOUCH_MARK_X;
-  const uint16_t y1 = CALIBRATION_OFFSET - TOUCH_MARK_Y;
-  const uint16_t x2 = LCD_WIDTH  - 1 - CALIBRATION_OFFSET - TOUCH_MARK_X;
-  const uint16_t y2 = LCD_HEIGHT - 1 - CALIBRATION_OFFSET - TOUCH_MARK_Y;
-  uint16_t p1 = 0, p2 = 2;
-  if (config.flip) {p1 = 2, p2 = 0;}
-  getTouchPoint(x1, y1, "UPPER LEFT", &config.touch_cal[p1]);
-  getTouchPoint(x2, y2, "LOWER RIGHT", &config.touch_cal[p2]);
-  config_save();
+  static const struct { int16_t x, y; const char *name; } mark[5] = {
+    {CALIBRATION_OFFSET, CALIBRATION_OFFSET, "UPPER LEFT"},
+    {LCD_WIDTH - 1 - CALIBRATION_OFFSET, CALIBRATION_OFFSET, "UPPER RIGHT"},
+    {LCD_WIDTH - 1 - CALIBRATION_OFFSET, LCD_HEIGHT - 1 - CALIBRATION_OFFSET, "LOWER RIGHT"},
+    {CALIBRATION_OFFSET, LCD_HEIGHT - 1 - CALIBRATION_OFFSET, "LOWER LEFT"},
+    {LCD_WIDTH / 2, LCD_HEIGHT / 2, "IN THE MIDDLE"},
+  };
+  int16_t raw[5][2], target[5][2], cal[4];
+  for (int i = 0; i < 5; i++) {
+    getTouchPoint(mark[i].x, mark[i].y, i + 1, 5, mark[i].name, raw[i]);
+    // touch_position() flips after the calibration: the targets are before the flip
+    target[i][0] = config.flip ? LCD_WIDTH - 1 - mark[i].x : mark[i].x;
+    target[i][1] = config.flip ? LCD_HEIGHT - 1 - mark[i].y : mark[i].y;
+  }
+  float err = ez_touchcal_fit(5, raw, target, LCD_WIDTH, LCD_HEIGHT, CALIBRATION_OFFSET, cal);
+  ili9341_set_foreground(LCD_FG_COLOR);
+  ili9341_set_background(LCD_BG_COLOR);
+  ili9341_clear_screen();
+  if (err >= 0 && err <= EZ_TOUCHCAL_MAX_ERR) {
+    for (int i = 0; i < 4; i++) config.touch_cal[i] = cal[i];
+    config_save();
+    cal_line(LCD_HEIGHT/2 - 16, "TOUCH CALIBRATION SAVED", 0, 0);
+    cal_line(LCD_HEIGHT/2 + 4, "LARGEST ERROR %d PIXELS", (int)(err + 0.5f), 0);
+  } else {
+    cal_line(LCD_HEIGHT/2 - 16, "NOT SAVED: A TOUCH MISSED ITS CROSS", 0, 0);
+    cal_line(LCD_HEIGHT/2 + 4, "THE OLD CALIBRATION STAYS. TRY AGAIN", 0, 0);
+  }
+  chThdSleepMilliseconds(2000);
   ez_dirty = true;
 }
 
@@ -1742,7 +1781,7 @@ static void model_keypad(void)
 enum { LIST_SETTINGS, LIST_GROUPS, LIST_BANDS };
 static uint8_t list_kind, list_sel, list_group, list_owner = EZ_SCR_SCAN;
 
-enum { SET_THEME, SET_ULTRA, SET_SELFTEST, SET_TOUCH_CAL, SET_TOUCH_TEST, SET_DFU, SET_ABOUT, SET_COUNT };
+enum { SET_THEME, SET_ULTRA, SET_SELFTEST, SET_TOUCH_CAL, SET_DFU, SET_ABOUT, SET_COUNT };
 
 static int list_count(void)
 {
@@ -1762,8 +1801,7 @@ EZ_GUARD static void model_list(void)
     M.items[SET_THEME]      = (ez_item_t){"Theme", ez_themes[ez_theme].name, 0, 0};
     M.items[SET_ULTRA]      = (ez_item_t){"Ultra mode (above 800 MHz)", config.ultra ? "ON" : "OFF", config.ultra, 0};
     M.items[SET_SELFTEST]   = (ez_item_t){"Self test", st_result, st_failed == 0 && st_result, st_failed > 0};
-    M.items[SET_TOUCH_CAL]  = (ez_item_t){"Touch calibration", NULL, 0, 0};
-    M.items[SET_TOUCH_TEST] = (ez_item_t){"Touch test", NULL, 0, 0};
+    M.items[SET_TOUCH_CAL]  = (ez_item_t){"Touch calibration", "5 points", 0, 0};
     M.items[SET_DFU]        = (ez_item_t){"Firmware update (DFU)", dfu_armed ? "press again" : NULL, 0, dfu_armed};
     M.items[SET_ABOUT]      = (ez_item_t){"EasySA " EZ_VERSION, VERSION, 0, 0};
     return;
@@ -1905,7 +1943,6 @@ static void list_choose(int i)
       break;
     case SET_SELFTEST:   st_phase = ST_IDLE; go(EZ_SCR_SELFTEST); break;
     case SET_TOUCH_CAL:  touch_cal_exec(); break;
-    case SET_TOUCH_TEST: touch_draw_test(); break;
     case SET_DFU:
       if (dfu_armed) enter_dfu();
       dfu_armed = 1;
