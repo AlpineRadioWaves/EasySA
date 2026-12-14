@@ -651,6 +651,7 @@ EasySA keeps these over power off, in the same small memory the original
 firmware uses to remember its last settings:
 
 - the theme, the IARU region and whether the greeting is on;
+- the clock (date and time) keeps running;
 - Signal Check: the target frequency and the span;
 - Band Scan: the band;
 - Transmitter Check: the band, the external attenuator and the limit;
@@ -668,6 +669,7 @@ saved in the tinySA's flash instead, together with its calibration.
 
 | What you see | What to do |
 |---|---|
+| Files on the SD card have a wrong date | Set the clock: Settings → *Date and time*. If the battery was completely empty, the clock starts again from a wrong date. |
 | *No SD card inserted* / *SD card error* | Card in, FAT32, contacts clean; take it out and in again. |
 | Touches land in the wrong place | Settings → Touch calibration (five crosses). If the touch is too far off to get there, use the jog. |
 | Band Scan: *This band is above 800 MHz* | Settings → Ultra mode ON. |
