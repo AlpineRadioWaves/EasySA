@@ -101,6 +101,10 @@ does not do, flash the original firmware again: your calibration stays.
 
 ## Install
 
+**Easiest: the [WebFlasher](https://alpineradiowaves.github.io/EasySA/flasher/)**: install EasySA
+from Chrome, Edge, Opera or Brave over USB, without any program. It keeps the calibration.
+On Windows it needs the WinUSB driver once (Zadig), on Linux a udev rule; the page explains both.
+
 1. Download `EasySA-x.y-tinySA-Ultra.bin` from the
    [Releases](../../releases) page and check its SHA-256 against the one there.
 2. Put the tinySA Ultra in update (DFU) mode: hold the jog in while switching

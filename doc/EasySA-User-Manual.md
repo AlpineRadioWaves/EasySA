@@ -60,6 +60,24 @@ firmware (see [section 15](#15-going-back-to-the-original-firmware)).
 
 ## 2. Installing EasySA
 
+**The WebFlasher, from the browser.** Open
+<https://alpineradiowaves.github.io/EasySA/flasher/> in **Chrome, Edge, Opera
+or Brave** (Firefox and Safari cannot reach USB devices). Then:
+
+1. Choose **Latest EasySA**, or a .bin file on your computer.
+2. Put the tinySA in update mode (step 1 below): the screen stays dark. Connect
+   it with a USB data cable.
+3. Press **Connect** and choose *STM32 BOOTLOADER* in the browser's list.
+4. Press **Install**. It erases, writes and reads everything back to check,
+   in about half a minute, and the tinySA restarts with EasySA.
+
+The WebFlasher only erases the firmware area: your calibration and settings
+stay. It checks the file first (a tinySA Ultra firmware, at most 240 KB) and
+refuses the basic tinySA. It installs the original firmware the same way.
+On **Windows**, the browser needs the WinUSB driver for the update mode once
+(with Zadig; the page explains it). On **Linux**, it needs a udev rule (also
+on the page). macOS needs nothing.
+
 **The easy way, without a computer program.** If your tinySA already runs EasySA
 0.21 or newer, or the original firmware 1.4-245 or newer (it has STORAGE →
 UPDATE FIRMWARE), copy the .bin file to the microSD card and install it from
