@@ -54,14 +54,15 @@ menu.
 
 Frequency in MHz with the kHz after the point (145.500); under it the steps, down on the
 left (- 1 MHz ... - 1 kHz) and up on the right (+ 1 MHz ... + 1 kHz); the mouse wheel on the
-field steps 1 kHz. Level (dBm), modulation off / AM / FM with tone, depth and deviation,
+field steps 1 kHz. Level (dBm): type 30 and it becomes -30 (the level is always below 0 dBm),
+or click one of the keys -10 dBm ... -100 dBm beside it. Modulation off / AM / FM with tone, depth and deviation,
 and the **RF** key: **green RF OFF**, **red RF ON** while it sends. The output always starts
 off; Escape switches it off. The signal comes from the CAL port.
 
 ## Screen
 
 The tinySA works on its own again, and the app shows its screen live (as EasySA Screen
-Capture). **Save PNG** saves it. Back on Spectrum or Generator, the computer takes over again.
+Capture). **x1 / x2 / x3** sets the size, **Save PNG** saves it. Back on Spectrum or Generator, the computer takes over again.
 
 ## How it works
 
