@@ -60,7 +60,19 @@ firmware (see [section 15](#15-going-back-to-the-original-firmware)).
 
 ## 2. Installing EasySA
 
-You need the firmware file `EasySA-0.21-tinySA-Ultra.bin` from the
+**The easy way, without a computer program.** If your tinySA already runs EasySA
+0.21 or newer, or the original firmware 1.4-245 or newer (it has STORAGE →
+UPDATE FIRMWARE), copy the .bin file to the microSD card and install it from
+there:
+
+- in EasySA: Settings → *Install firmware from SD card* (section 11);
+- in the original firmware: STORAGE → UPDATE FIRMWARE.
+
+To copy the file without taking the card out, use *SD card as USB drive* in
+EasySA, or STORAGE → USB DISK in the original firmware. The rest of this section
+is the way with a computer and DFU: for older firmware, or to make a backup.
+
+**With DFU.** You need the firmware file `EasySA-0.21-tinySA-Ultra.bin` from the
 [Releases](https://github.com/AlpineRadioWaves/EasySA/releases) page and the
 program **dfu-util**:
 
@@ -104,6 +116,9 @@ The tinySA restarts with the EasySA main menu. Your calibration is kept.
 
 Flashing cannot damage the tinySA: the update mode is built into the chip and
 cannot be overwritten, so you can always flash again.
+
+**Updates later:** a new EasySA goes the easy way: the .bin on the SD card, then
+Settings → *Install firmware from SD card*.
 
 ---
 
