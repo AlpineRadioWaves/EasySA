@@ -128,7 +128,8 @@ may need the WinUSB driver for "STM32 BOOTLOADER", e.g. with Zadig).
 
 [`tools/screen/easysa_screen_capture.py`](tools/screen/README.md) shows the tinySA's
 screen live on a Mac (also Linux, Windows) over USB: a click on the picture touches
-the tinySA, the arrow keys and the mouse wheel turn its jog, Enter presses it,
+the tinySA, the jog beside the picture (or the arrow keys, the mouse wheel)
+turns and presses its jog,
 **S** saves a screenshot. It needs Python 3 and `pip3 install pyserial`.
 It also works with the original firmware.
 

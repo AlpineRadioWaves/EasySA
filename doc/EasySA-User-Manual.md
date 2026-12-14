@@ -773,8 +773,8 @@ It finds the tinySA by itself (`--port /dev/cu.usbmodem...` names the port,
 | Key / click | What it does |
 |---|---|
 | Click on the picture | Touches the tinySA there: work the tinySA from the computer |
-| Arrow keys, mouse wheel, **▲ / ▼** | Turn the jog (EasySA 0.23 and newer) |
-| **Enter** or **Press** | Press the jog |
+| The **JOG** beside the picture | Click ▲ to turn it up, ▼ down (hold to repeat), **PUSH** to press it (EasySA 0.23 and newer) |
+| Arrow keys, mouse wheel | Turn the jog too; **Enter** presses it |
 | **S** or **Save** | Screenshot as PNG on the Desktop |
 | **R** | Read the whole screen again |
 | **Space** or **Pause** | Stop / continue the picture |

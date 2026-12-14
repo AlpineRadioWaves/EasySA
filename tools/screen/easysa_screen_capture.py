@@ -9,7 +9,8 @@ live on a Mac (or a PC with Linux or Windows), over USB.
 
 In the window:
     click            touches the tinySA screen there
-    arrow keys, wheel  turn the jog (EasySA 0.23 and newer); Enter presses it
+    the jog beside   click its upper part (up), lower part (down) or PUSH; hold to repeat
+    arrow keys, wheel  turn the jog too; Enter presses it (the jog: EasySA 0.23 and newer)
     S  or  Save      saves a screenshot (PNG) on the Desktop
     R                reads the whole screen again
     Space or Pause   stops / continues the live view
@@ -47,6 +48,7 @@ except ImportError:
     sys.exit("Tk is missing. Use Python from python.org, or with Homebrew:  brew install python-tk")
 
 PROMPT = b"ch> "
+JOG_W = 90                                         # the width of the jog beside the picture
 STM32_VID, STM32_PID = 0x0483, 0x5740      # the tinySA's USB serial port
 
 # RGB565 as read from the display (big endian) -> 3 bytes RGB, for every value
@@ -236,6 +238,7 @@ class TinySA:
             self.ser.write(b"refresh on\r")
         self.buf += first
         self.streaming = True
+        self.ser.timeout = 0.01                   # never wait long: touches and the jog go out at once
 
     def request_capture(self):
         self.ser.write(b"capture\r")
@@ -354,13 +357,20 @@ class Viewer:
         self.pause_btn.pack(side=tk.LEFT, padx=4, pady=4)
         tk.Button(bar, text="1x", command=lambda: self.set_scale(1)).pack(side=tk.LEFT, padx=2)
         tk.Button(bar, text="2x", command=lambda: self.set_scale(2)).pack(side=tk.LEFT, padx=2)
-        tk.Label(bar, text="  Jog:").pack(side=tk.LEFT)
-        tk.Button(bar, text="\u25b2", command=lambda: self.jog("up")).pack(side=tk.LEFT, padx=1)
-        tk.Button(bar, text="\u25bc", command=lambda: self.jog("down")).pack(side=tk.LEFT, padx=1)
-        tk.Button(bar, text="Press", command=lambda: self.jog("press")).pack(side=tk.LEFT, padx=1)
         tk.Label(bar, textvariable=self.status, anchor="w").pack(side=tk.LEFT, padx=8)
-        self.view = tk.Label(root, bg="black", bd=0)
-        self.view.pack(side=tk.TOP)
+        body = tk.Frame(root, bg="#202020")
+        body.pack(side=tk.TOP)
+        self.view = tk.Label(body, bg="black", bd=0)
+        self.view.pack(side=tk.LEFT)
+        # the jog, to click: the upper part turns it up, the lower part down, the
+        # middle presses it; held down, up and down repeat
+        self.knob = tk.Canvas(body, width=JOG_W, height=320, bg="#202020", highlightthickness=0)
+        self.knob.pack(side=tk.LEFT, fill=tk.Y)
+        self.knob.bind("<ButtonPress-1>", self.knob_down)
+        self.knob.bind("<ButtonRelease-1>", self.knob_up)
+        self.knob.bind("<Configure>", lambda e: self.knob_draw())
+        self.knob_part = None
+        self.knob_repeat = None
         self.view.bind("<ButtonPress-1>", lambda e: self.on_mouse(e, True))
         self.view.bind("<ButtonRelease-1>", lambda e: self.on_mouse(e, False))
         for k, f in (("s", self.save), ("S", self.save), ("space", self.toggle_pause),
@@ -479,6 +489,59 @@ class Viewer:
 
     def jog(self, what):
         self.touches.put(what)
+
+    # --- the jog to click ---------------------------------------------------
+    def knob_geometry(self):
+        h = max(self.knob.winfo_height(), 200)
+        cx, cy, r = JOG_W // 2, h // 2, JOG_W // 2 - 8
+        return cx, cy, r
+
+    def knob_draw(self):
+        c = self.knob
+        c.delete("all")
+        cx, cy, r = self.knob_geometry()
+        lit = "#ff8c1a"                               # EasySA orange
+        for part, y0, y1 in (("up", cy - 3 * r, cy - r // 2), ("down", cy + r // 2, cy + 3 * r)):
+            fill = lit if self.knob_part == part else "#3a3a3a"
+            c.create_rectangle(cx - r, y0, cx + r, y1, fill=fill, outline="#555555", width=1)
+            ty = (y0 + y1) // 2
+            s = r // 2
+            pts = (cx - s, ty + s // 2, cx + s, ty + s // 2, cx, ty - s) if part == "up" else \
+                  (cx - s, ty - s // 2, cx + s, ty - s // 2, cx, ty + s)
+            c.create_polygon(pts, fill="black" if self.knob_part == part else "#e0e0e0")
+        fill = lit if self.knob_part == "press" else "#4a4a4a"
+        c.create_oval(cx - r, cy - r // 2 - r // 2, cx + r, cy + r // 2 + r // 2, fill=fill, outline="#777777", width=2)
+        c.create_text(cx, cy, text="PUSH", fill="black" if self.knob_part == "press" else "#e0e0e0",
+                      font=("Helvetica", 11, "bold"))
+        c.create_text(cx, 14, text="JOG", fill="#909090", font=("Helvetica", 10))
+
+    def knob_down(self, e):
+        cx, cy, r = self.knob_geometry()
+        if abs(e.y - cy) <= r:
+            part = "press"
+        elif e.y < cy and e.y >= cy - 3 * r:
+            part = "up"
+        elif e.y > cy and e.y <= cy + 3 * r:
+            part = "down"
+        else:
+            return
+        self.knob_part = part
+        self.knob_draw()
+        self.jog(part)
+        if part != "press":                           # held: repeat
+            self.knob_repeat = self.root.after(450, self.knob_again)
+
+    def knob_again(self):
+        if self.knob_part in ("up", "down"):
+            self.jog(self.knob_part)
+            self.knob_repeat = self.root.after(120, self.knob_again)
+
+    def knob_up(self, e):
+        if self.knob_repeat:
+            self.root.after_cancel(self.knob_repeat)
+            self.knob_repeat = None
+        self.knob_part = None
+        self.knob_draw()
 
     def on_wheel(self, e):
         # a trackpad sends many small steps: one jog step per notch
