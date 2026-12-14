@@ -1,6 +1,6 @@
 # EasySA User Manual
 
-**Task screens for the tinySA Ultra. Version 0.21. By OE4JHW.**
+**Task screens for the tinySA Ultra. Version 0.22. By OE4JHW.**
 
 EasySA replaces the menus of the tinySA Ultra with five task screens. Each one
 answers one question with a big number and a verdict: how strong is this signal,
@@ -72,7 +72,7 @@ To copy the file without taking the card out, use *SD card as USB drive* in
 EasySA, or STORAGE → USB DISK in the original firmware. The rest of this section
 is the way with a computer and DFU: for older firmware, or to make a backup.
 
-**With DFU.** You need the firmware file `EasySA-0.21-tinySA-Ultra.bin` from the
+**With DFU.** You need the firmware file `EasySA-0.22-tinySA-Ultra.bin` from the
 [Releases](https://github.com/AlpineRadioWaves/EasySA/releases) page and the
 program **dfu-util**:
 
@@ -109,7 +109,7 @@ Keep `tinysa-backup.bin` somewhere safe.
 **Step 3: flash EasySA.**
 
 ```
-dfu-util -d 0483:df11 -a 0 -s 0x08000000:leave -D EasySA-0.21-tinySA-Ultra.bin
+dfu-util -d 0483:df11 -a 0 -s 0x08000000:leave -D EasySA-0.22-tinySA-Ultra.bin
 ```
 
 The tinySA restarts with the EasySA main menu. Your calibration is kept.
@@ -169,8 +169,17 @@ the right says what the selected task does.
 
 - **Jog up / down** or **UP / DOWN**: select a task.
 - **Press** or **OPEN**, or tap the line again: open it.
+- **DISPLAY ▲▼**: turn the screen upside down (see below).
 
 In the main menu the tinySA does not measure, and the generator is off.
+
+**DISPLAY ▲▼** (the right key in the main menu) turns the screen upside down, for
+example when the tinySA stands the other way round in a holder or the cables come
+from the other side. EasySA asks first (**TURN** or **CANCEL**), so it does not
+happen by mistake. The touch and the jog turn with the screen. Press DISPLAY ▲▼
+again to turn it back; the setting is kept over power off.
+
+![Turn the display?](manual/01c-turn-display.png)
 
 ---
 
@@ -610,7 +619,7 @@ The reference is dropped when you leave the Filter Test.
 | **SD card as USB drive** | The SD card appears as a drive on the computer (USB cable): copy the BMP and CSV files without taking the card out. Measuring stops meanwhile. Eject the drive on the computer, then touch the screen or press the jog. |
 | **Install firmware from SD card** | Lists the .bin files on the card (top folder). Choose one: EasySA shows the installed and the new version and asks; **INSTALL** checks the whole file, writes it and restarts the tinySA (about 15 s). Settings and calibration are kept. Needs a battery that is not almost empty. |
 | **Firmware update (DFU)** | Press once: *press again* appears. Press again: the tinySA goes into update mode for a new firmware. |
-| **EasySA 0.21** | The version, and on the right the exact build. |
+| **EasySA 0.22** | The version, and on the right the exact build. |
 
 **BACK** or a long press returns to the main menu.
 
@@ -681,7 +690,7 @@ The self test does not change your settings or your calibration.
 EasySA keeps these over power off, in the same small memory the original
 firmware uses to remember its last settings:
 
-- the theme, the IARU region and whether the greeting is on;
+- the theme, the IARU region, whether the greeting is on, and the display turn;
 - the clock (date and time) keeps running;
 - Signal Check: the target frequency and the span;
 - Band Scan: the band;
@@ -779,7 +788,8 @@ waits for it. It also works with the original tinySA firmware.
 
 | Version | What changed |
 |---|---|
-| **0.21** | SD card as USB drive; Install firmware from SD card |
+| **0.22** | DISPLAY ▲▼ in the main menu: the screen upside down |
+| 0.21 | SD card as USB drive; Install firmware from SD card |
 | 0.20 | Date and time in Settings: sets the tinySA's clock |
 | 0.19 | The greeting types twice as fast |
 | 0.18 | A greeting at power on (Settings: Greeting at power on) |
