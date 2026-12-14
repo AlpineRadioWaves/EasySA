@@ -530,6 +530,11 @@ POINT_CHOICES = ["101", "201", "290", "450", "1001", "2001", "5001"]
 RF_ON, RF_OFF = "#d32f2f", "#2e8b3a"               # the generator's RF key: red sends, green is off
 
 
+def num(text):
+    """A number as typed: 145.500 or 145,500"""
+    return float(text.strip().replace(",", "."))
+
+
 def fmt_gen(hz):
     """MHz with the kHz after the point: 145.500, or down to Hz: 145.500250"""
     hz = round(hz)
@@ -707,9 +712,9 @@ class App:
     def range_from(self, which):
         try:
             if which == "startstop":
-                a, b = float(self.v_start.get()), float(self.v_stop.get())
+                a, b = num(self.v_start.get()), num(self.v_stop.get())
             else:
-                c, s = float(self.v_center.get()), float(self.v_span.get())
+                c, s = num(self.v_center.get()), num(self.v_span.get())
                 a, b = c - s / 2, c + s / 2
             pts = int(self.v_points.get())
         except ValueError:
@@ -802,7 +807,7 @@ class App:
 
     def y_of(self, dbm, y0, y1):
         try:
-            top, div = float(self.v_ref.get()), float(self.v_div.get())
+            top, div = num(self.v_ref.get()), num(self.v_div.get())
         except ValueError:
             top, div = -10.0, 10.0
         div = div if div > 0 else 10.0
@@ -817,7 +822,7 @@ class App:
         x0, y0, x1, y1 = self.geometry()
         start, stop, points = self.worker.cfg
         try:
-            top, div = float(self.v_ref.get()), float(self.v_div.get())
+            top, div = num(self.v_ref.get()), num(self.v_div.get())
         except ValueError:
             top, div = -10.0, 10.0
         for k in range(11):
@@ -934,7 +939,7 @@ class App:
             self.readout.set("")
             return
         try:
-            top, div = float(self.v_ref.get()), float(self.v_div.get())
+            top, div = num(self.v_ref.get()), num(self.v_div.get())
         except ValueError:
             return
         dbm = top - (e.y - y0) / (y1 - y0) * div * 10
@@ -1017,7 +1022,7 @@ class App:
         im = Image.new("RGB", (W, H), BG)
         g = ImageDraw.Draw(im)
         try:
-            top, div = float(self.v_ref.get()), float(self.v_div.get())
+            top, div = num(self.v_ref.get()), num(self.v_div.get())
         except ValueError:
             top, div = -10.0, 10.0
         start, stop, _ = self.worker.cfg
@@ -1117,14 +1122,14 @@ class App:
     def level_minus(self, entry):
         """The level is always below 0 dBm: the minus comes by itself."""
         t = self.g_level.get()
-        if t and (t[0].isdigit() or t[0] == "."):
+        if t and (t[0].isdigit() or t[0] in ".,"):
             self.g_level.set("-" + t)
             entry.icursor(tk.END)
 
     def level_set(self, v=None):
         if v is None:
             try:
-                v = -abs(float(self.g_level.get()))
+                v = -abs(num(self.g_level.get()))
             except ValueError:
                 return
         self.g_level.set(f"{v:g}")
@@ -1132,7 +1137,7 @@ class App:
 
     def gen_step(self, hz):
         try:
-            f = float(self.g_freq.get()) * 1e6 + hz
+            f = num(self.g_freq.get()) * 1e6 + hz
         except ValueError:
             return
         self.g_freq.set(fmt_gen(max(f, 0)))
@@ -1142,9 +1147,9 @@ class App:
         if self.worker.mode != "generator":
             return
         try:
-            f = int(float(self.g_freq.get()) * 1e6)
-            lv = float(self.g_level.get())
-            mf, dp, dv = int(float(self.g_modf.get())), int(float(self.g_depth.get())), int(float(self.g_dev.get()))
+            f = int(num(self.g_freq.get()) * 1e6)
+            lv = num(self.g_level.get())
+            mf, dp, dv = int(num(self.g_modf.get())), int(num(self.g_depth.get())), int(num(self.g_dev.get()))
         except ValueError:
             self.status.set("Not a number")
             return

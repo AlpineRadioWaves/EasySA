@@ -52,7 +52,8 @@ menu.
 
 ## Generator
 
-Frequency in MHz with the kHz after the point (145.500); under it the steps, down on the
+Frequency in MHz with the kHz after the point (145.500; typing 145,500 works too, in every
+number field); under it the steps, down on the
 left (- 1 MHz ... - 1 kHz) and up on the right (+ 1 MHz ... + 1 kHz); the mouse wheel on the
 field steps 1 kHz. Level (dBm): type 30 and it becomes -30 (the level is always below 0 dBm),
 or click one of the keys -10 dBm ... -100 dBm beside it. Modulation off / AM / FM with tone, depth and deviation,
