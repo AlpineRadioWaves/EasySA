@@ -1,6 +1,6 @@
 # EasySA User Manual
 
-**Task screens for the tinySA Ultra. Version 0.23. By OE4JHW.**
+**Task screens for the tinySA Ultra. Version 0.24. By OE4JHW.**
 
 EasySA replaces the menus of the tinySA Ultra with five task screens. Each one
 answers one question with a big number and a verdict: how strong is this signal,
@@ -29,7 +29,7 @@ the same code as the firmware. The numbers in them are made up.
 13. [What is kept over power off](#13-what-is-kept-over-power-off)
 14. [Troubleshooting](#14-troubleshooting)
 15. [Going back to the original firmware](#15-going-back-to-the-original-firmware)
-16. [The screen on the computer](#16-the-screen-on-the-computer)
+16. [The tinySA on the computer](#16-the-tinysa-on-the-computer)
 17. [Version history](#17-version-history)
 
 ---
@@ -72,7 +72,7 @@ To copy the file without taking the card out, use *SD card as USB drive* in
 EasySA, or STORAGE → USB DISK in the original firmware. The rest of this section
 is the way with a computer and DFU: for older firmware, or to make a backup.
 
-**With DFU.** You need the firmware file `EasySA-0.23-tinySA-Ultra.bin` from the
+**With DFU.** You need the firmware file `EasySA-0.24-tinySA-Ultra.bin` from the
 [Releases](https://github.com/AlpineRadioWaves/EasySA/releases) page and the
 program **dfu-util**:
 
@@ -109,7 +109,7 @@ Keep `tinysa-backup.bin` somewhere safe.
 **Step 3: flash EasySA.**
 
 ```
-dfu-util -d 0483:df11 -a 0 -s 0x08000000:leave -D EasySA-0.23-tinySA-Ultra.bin
+dfu-util -d 0483:df11 -a 0 -s 0x08000000:leave -D EasySA-0.24-tinySA-Ultra.bin
 ```
 
 The tinySA restarts with the EasySA main menu. Your calibration is kept.
@@ -619,7 +619,7 @@ The reference is dropped when you leave the Filter Test.
 | **SD card as USB drive** | The SD card appears as a drive on the computer (USB cable): copy the BMP and CSV files without taking the card out. Measuring stops meanwhile. Eject the drive on the computer, then touch the screen or press the jog. |
 | **Install firmware from SD card** | Lists the .bin files on the card (top folder). Choose one: EasySA shows the installed and the new version and asks; **INSTALL** checks the whole file, writes it and restarts the tinySA (about 15 s). Settings and calibration are kept. Needs a battery that is not almost empty. |
 | **Firmware update (DFU)** | Press once: *press again* appears. Press again: the tinySA goes into update mode for a new firmware. |
-| **EasySA 0.23** | The version, and on the right the exact build. |
+| **EasySA 0.24** | The version, and on the right the exact build. |
 
 **BACK** or a long press returns to the main menu.
 
@@ -750,7 +750,31 @@ original firmware as often as you like.
 The USB connection works in EasySA as in the original firmware, so PC programs
 that talk to the tinySA over USB can still be used.
 
-## 16. The screen on the computer
+## 16. The tinySA on the computer
+
+### EasySA App
+
+**EasySA App** (`tools/app/easysa_app.py` on GitHub) works the tinySA from a Mac or a
+Windows PC: a spectrum analyzer on the computer screen, the signal generator, and the
+tinySA's own screen. Install Python 3 (from python.org) and, in the Terminal or the
+Command Prompt, `pip3 install pyserial pillow` (Windows: `py -m pip install pyserial
+pillow`). Start it with `python3 easysa_app.py` (Windows: `py easysa_app.py`).
+
+![EasySA App](easysa/app-spectrum.png)
+
+- **Spectrum:** set Start / Stop or Center / Span, the points, RBW and attenuation, then
+  **Run**. Live, max hold and average traces; click the plot for a marker (up to four;
+  right click removes one), **Peak** and **Next peak**; the mouse wheel zooms, dragging
+  over the plot zooms to that range. **CSV** and **PNG** save the sweep.
+- **Generator:** frequency, level, AM / FM, and **RF ON / OFF** (it starts off; Escape
+  switches it off).
+- **Screen:** the tinySA works on its own, and its screen is shown live.
+
+While the app uses the tinySA, EasySA shows *Controlled by the computer*. A touch on the
+tinySA or the jog takes it back. When the app closes, EasySA starts again in its main
+menu, with RBW and attenuation back on auto.
+
+### EasySA Screen Capture
 
 **EasySA Screen Capture** shows the tinySA's screen live on a Mac (also on Linux and
 Windows), over the USB cable. It is the file `tools/screen/easysa_screen_capture.py`
@@ -787,7 +811,8 @@ waits for it. It also works with the original tinySA firmware.
 
 | Version | What changed |
 |---|---|
-| **0.23** | `jog` command over USB (up, down, press) |
+| **0.24** | *Controlled by the computer* while the EasySA App (or the tinySA-App) uses the tinySA; back in the main menu |
+| 0.23 | `jog` command over USB (up, down, press) |
 | 0.22 | DISPLAY ▲▼ in the main menu: the screen upside down |
 | 0.21 | SD card as USB drive; Install firmware from SD card |
 | 0.20 | Date and time in Settings: sets the tinySA's clock |

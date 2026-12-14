@@ -28,7 +28,7 @@ GitHub) or as [PDF](doc/EasySA-User-Manual.pdf) to download and print.
 **Hardware:** the tinySA Ultra (tinySA4, STM32F303, 4" screen). Not for the
 tinySA Basic. Other tinySA4 models have not been tried.
 
-**Status:** 0.23. 0.21 was tested on a real tinySA Ultra; 0.22 adds DISPLAY ▲▼, 0.23 a `jog` command over USB. A hobby project: use it at your
+**Status:** 0.24. 0.23 runs on a real tinySA Ultra; 0.24 adds the remote screen for the EasySA App. A hobby project: use it at your
 own risk, and keep a backup of your unit (see *Install*).
 
 ## The screens
@@ -123,6 +123,16 @@ To go back, flash your backup or the original firmware the same way.
 dfu-util: `sudo apt install dfu-util` (Linux), `brew install dfu-util` (Mac),
 or the [Windows binaries](https://dfu-util.sourceforge.net/releases/) (Windows
 may need the WinUSB driver for "STM32 BOOTLOADER", e.g. with Zadig).
+
+## The tinySA on the computer: EasySA App
+
+[`tools/app/easysa_app.py`](tools/app/README.md) for Mac and Windows (also Linux): a
+spectrum analyzer on the computer (range, RBW, attenuation, live / max hold / average,
+markers, zoom, CSV and PNG), the signal generator (frequency, level, AM / FM, RF on/off),
+and the tinySA's screen live. Needs Python 3 and `pip3 install pyserial`. Also works with
+the original firmware.
+
+![EasySA App](doc/easysa/app-spectrum.png)
 
 ## The screen on the computer: EasySA Screen Capture
 
