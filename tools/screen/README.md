@@ -37,9 +37,6 @@ It finds the tinySA by itself. Options:
 
 | Key / click | What it does |
 |---|---|
-| Click on the picture | Touches the tinySA screen there: you can work the tinySA from the computer |
-| The **JOG** beside the picture | Click ▲ to turn it up, ▼ down (hold to repeat), **PUSH** to press it (EasySA 0.23 and newer) |
-| Arrow keys, mouse wheel | Turn the jog too; **Enter** presses it |
 | **S** or **Save** | Screenshot (PNG) on the Desktop |
 | **R** | Read the whole screen again |
 | **Space** or **Pause** | Stop / continue the live view |

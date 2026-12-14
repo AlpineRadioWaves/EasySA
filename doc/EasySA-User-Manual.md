@@ -772,9 +772,6 @@ It finds the tinySA by itself (`--port /dev/cu.usbmodem...` names the port,
 
 | Key / click | What it does |
 |---|---|
-| Click on the picture | Touches the tinySA there: work the tinySA from the computer |
-| The **JOG** beside the picture | Click ▲ to turn it up, ▼ down (hold to repeat), **PUSH** to press it (EasySA 0.23 and newer) |
-| Arrow keys, mouse wheel | Turn the jog too; **Enter** presses it |
 | **S** or **Save** | Screenshot as PNG on the Desktop |
 | **R** | Read the whole screen again |
 | **Space** or **Pause** | Stop / continue the picture |
@@ -790,7 +787,7 @@ waits for it. It also works with the original tinySA firmware.
 
 | Version | What changed |
 |---|---|
-| **0.23** | The jog from the computer (EasySA Screen Capture: arrow keys, wheel, Enter) |
+| **0.23** | `jog` command over USB (up, down, press) |
 | 0.22 | DISPLAY ▲▼ in the main menu: the screen upside down |
 | 0.21 | SD card as USB drive; Install firmware from SD card |
 | 0.20 | Date and time in Settings: sets the tinySA's clock |
