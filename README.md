@@ -28,7 +28,7 @@ GitHub) or as [PDF](doc/EasySA-User-Manual.pdf) to download and print.
 **Hardware:** the tinySA Ultra (tinySA4, STM32F303, 4" screen). Not for the
 tinySA Basic. Other tinySA4 models have not been tried.
 
-**Status:** 0.22. 0.21 was tested on a real tinySA Ultra; 0.22 adds DISPLAY ▲▼ (screen upside down). A hobby project: use it at your
+**Status:** 0.23. 0.21 was tested on a real tinySA Ultra; 0.22 adds DISPLAY ▲▼, 0.23 the jog from the computer. A hobby project: use it at your
 own risk, and keep a backup of your unit (see *Install*).
 
 ## The screens
@@ -128,7 +128,8 @@ may need the WinUSB driver for "STM32 BOOTLOADER", e.g. with Zadig).
 
 [`tools/screen/easysa_screen_capture.py`](tools/screen/README.md) shows the tinySA's
 screen live on a Mac (also Linux, Windows) over USB: a click on the picture touches
-the tinySA, **S** saves a screenshot. It needs Python 3 and `pip3 install pyserial`.
+the tinySA, the arrow keys and the mouse wheel turn its jog, Enter presses it,
+**S** saves a screenshot. It needs Python 3 and `pip3 install pyserial`.
 It also works with the original firmware.
 
 ```

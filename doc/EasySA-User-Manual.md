@@ -1,6 +1,6 @@
 # EasySA User Manual
 
-**Task screens for the tinySA Ultra. Version 0.22. By OE4JHW.**
+**Task screens for the tinySA Ultra. Version 0.23. By OE4JHW.**
 
 EasySA replaces the menus of the tinySA Ultra with five task screens. Each one
 answers one question with a big number and a verdict: how strong is this signal,
@@ -72,7 +72,7 @@ To copy the file without taking the card out, use *SD card as USB drive* in
 EasySA, or STORAGE → USB DISK in the original firmware. The rest of this section
 is the way with a computer and DFU: for older firmware, or to make a backup.
 
-**With DFU.** You need the firmware file `EasySA-0.22-tinySA-Ultra.bin` from the
+**With DFU.** You need the firmware file `EasySA-0.23-tinySA-Ultra.bin` from the
 [Releases](https://github.com/AlpineRadioWaves/EasySA/releases) page and the
 program **dfu-util**:
 
@@ -109,7 +109,7 @@ Keep `tinysa-backup.bin` somewhere safe.
 **Step 3: flash EasySA.**
 
 ```
-dfu-util -d 0483:df11 -a 0 -s 0x08000000:leave -D EasySA-0.22-tinySA-Ultra.bin
+dfu-util -d 0483:df11 -a 0 -s 0x08000000:leave -D EasySA-0.23-tinySA-Ultra.bin
 ```
 
 The tinySA restarts with the EasySA main menu. Your calibration is kept.
@@ -619,7 +619,7 @@ The reference is dropped when you leave the Filter Test.
 | **SD card as USB drive** | The SD card appears as a drive on the computer (USB cable): copy the BMP and CSV files without taking the card out. Measuring stops meanwhile. Eject the drive on the computer, then touch the screen or press the jog. |
 | **Install firmware from SD card** | Lists the .bin files on the card (top folder). Choose one: EasySA shows the installed and the new version and asks; **INSTALL** checks the whole file, writes it and restarts the tinySA (about 15 s). Settings and calibration are kept. Needs a battery that is not almost empty. |
 | **Firmware update (DFU)** | Press once: *press again* appears. Press again: the tinySA goes into update mode for a new firmware. |
-| **EasySA 0.22** | The version, and on the right the exact build. |
+| **EasySA 0.23** | The version, and on the right the exact build. |
 
 **BACK** or a long press returns to the main menu.
 
@@ -773,6 +773,8 @@ It finds the tinySA by itself (`--port /dev/cu.usbmodem...` names the port,
 | Key / click | What it does |
 |---|---|
 | Click on the picture | Touches the tinySA there: work the tinySA from the computer |
+| Arrow keys, mouse wheel, **▲ / ▼** | Turn the jog (EasySA 0.23 and newer) |
+| **Enter** or **Press** | Press the jog |
 | **S** or **Save** | Screenshot as PNG on the Desktop |
 | **R** | Read the whole screen again |
 | **Space** or **Pause** | Stop / continue the picture |
@@ -788,7 +790,8 @@ waits for it. It also works with the original tinySA firmware.
 
 | Version | What changed |
 |---|---|
-| **0.22** | DISPLAY ▲▼ in the main menu: the screen upside down |
+| **0.23** | The jog from the computer (EasySA Screen Capture: arrow keys, wheel, Enter) |
+| 0.22 | DISPLAY ▲▼ in the main menu: the screen upside down |
 | 0.21 | SD card as USB drive; Install firmware from SD card |
 | 0.20 | Date and time in Settings: sets the tinySA's clock |
 | 0.19 | The greeting types twice as fast |
