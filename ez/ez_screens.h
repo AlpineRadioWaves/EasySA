@@ -45,6 +45,7 @@ enum {
 #define EZ_KEYS_H    (DT_H - EZ_KEYS_Y)
 #define EZ_KEY_LEFT  "\x01"      // drawn as a triangle
 #define EZ_KEY_RIGHT "\x02"
+#define EZ_KEY_FLIP  "\x03"      // drawn as DISPLAY and two triangles, up and down
 
 // Glyphs outside ASCII in the fonts
 #define EZ_OHM   "\x7f"

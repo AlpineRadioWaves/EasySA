@@ -21,7 +21,7 @@
 #pragma GCC push_options
 #pragma GCC optimize ("Os")
 
-#define EZ_VERSION "0.21"
+#define EZ_VERSION "0.22"
 
 //==============================================================================
 // What the rest of the firmware expects from ui.c
@@ -2388,11 +2388,30 @@ static const char *const menu_note[MENU_COUNT] = {
 };
 static uint8_t soon_title;
 
+// DISPLAY ▲▼ in the main menu: the screen upside down (the original firmware's
+// FLIP DISPLAY, kept in the config), after a question
+static bool flip_ask;
+
+static void flip_display(void)
+{
+  config.flip = !config.flip;
+  ili9341_flip(config.flip);                      // touch and jog follow config.flip
+  config_save();                                  // the whole screen is drawn again next
+}
+
 EZ_GUARD static void model_menu(void)
 {
   char b[EZ_LINE];
   M.screen = EZ_SCR_MENU;
   M.title = "MAIN MENU";
+  if (flip_ask) {
+    M.info_title = "TURN THE DISPLAY?";
+    M.info_big[0] = "The screen turns upside down.";
+    M.info2 = "The touch and the jog turn with it. To turn it back, press DISPLAY again. "
+              "The setting is kept over power off.";
+    M.keys[0] = "TURN"; M.keys[1] = "CANCEL"; M.main_key = 1;
+    return;
+  }
   for (int i = 0; i < MENU_COUNT; i++) {
     M.items[i].label = menu_label[i];
     M.items[i].value = NULL;
@@ -2411,7 +2430,7 @@ EZ_GUARD static void model_menu(void)
   M.n_items = MENU_COUNT;
   M.sel = menu_sel;
   M.note = menu_note[menu_sel];
-  M.keys[0] = "UP"; M.keys[1] = "DOWN"; M.keys[2] = "OPEN"; M.main_key = 2;
+  M.keys[0] = "UP"; M.keys[1] = "DOWN"; M.keys[2] = "OPEN"; M.keys[3] = EZ_KEY_FLIP; M.main_key = 2;
 }
 
 static void model_soon(void)
@@ -2532,7 +2551,7 @@ static void on_jog_move(int dir)
 {
   if (ez_screen == EZ_SCR_SCAN && bs_info) { bs_info = false; return; }
   switch (ez_screen) {
-  case EZ_SCR_MENU:   menu_sel = (menu_sel + MENU_COUNT + dir) % MENU_COUNT; break;
+  case EZ_SCR_MENU:   if (!flip_ask) menu_sel = (menu_sel + MENU_COUNT + dir) % MENU_COUNT; break;
   case EZ_SCR_LIST: {
     if (list_kind == LIST_FIRMWARE && fw_pick >= 0) break;
     int n = list_count();
@@ -2558,7 +2577,7 @@ static void on_jog_press(void)
 {
   if (ez_screen == EZ_SCR_SCAN && bs_info) { bs_info = false; return; }
   switch (ez_screen) {
-  case EZ_SCR_MENU:   menu_open(menu_sel); break;
+  case EZ_SCR_MENU:   if (flip_ask) flip_ask = false; else menu_open(menu_sel); break;
   case EZ_SCR_LIST:
     if (list_kind == LIST_FIRMWARE && fw_pick >= 0) fw_pick = -1;   // the jog: CANCEL
     else list_choose(list_sel);
@@ -2593,9 +2612,15 @@ static void on_key(int k)
   if (ez_screen == EZ_SCR_SCAN && bs_info) { bs_info = false; return; }   // CLOSE
   switch (ez_screen) {
   case EZ_SCR_MENU:
+    if (flip_ask) {                               // TURN, CANCEL
+      flip_ask = false;
+      if (k == 0) flip_display();
+      break;
+    }
     if (k == 0) on_jog_move(-1);
     else if (k == 1) on_jog_move(1);
     else if (k == 2) menu_open(menu_sel);
+    else if (k == 3) flip_ask = true;             // DISPLAY: ask first
     break;
   case EZ_SCR_LIST:
     if (list_kind == LIST_FIRMWARE && fw_pick >= 0) {   // INSTALL, CANCEL
@@ -2811,7 +2836,9 @@ static void on_touch(int x, int y)
     if (k >= 0) on_key(k);
     return;
   }
-  if (ez_screen == EZ_SCR_MENU && x < 300 && y >= EZ_STATUS_H) {
+  if (ez_screen == EZ_SCR_MENU && flip_ask) {
+    // asking: only the keys count
+  } else if (ez_screen == EZ_SCR_MENU && x < 300 && y >= EZ_STATUS_H) {
     int rh = (EZ_KEYS_Y - EZ_STATUS_H) / MENU_COUNT; if (rh > 44) rh = 44;
     int i = (y - EZ_STATUS_H) / rh;
     if (i < MENU_COUNT) { if (i == menu_sel) menu_open(i); else menu_sel = i; }

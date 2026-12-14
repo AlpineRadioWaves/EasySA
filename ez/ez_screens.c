@@ -132,6 +132,10 @@ static void tri_right(int cx, int cy, int s, dt_color_t c) {
   int16_t p[6] = {cx - s / 2, cy - s, cx - s / 2, cy + s, cx + s - s / 4, cy};
   dt_poly(p, 3, c);
 }
+static void tri_up(int cx, int cy, int s, dt_color_t c) {
+  int16_t p[6] = {cx - s, cy + s / 2, cx + s, cy + s / 2, cx, cy - s + s / 4};
+  dt_poly(p, 3, c);
+}
 static void tri_down(int cx, int cy, int s, dt_color_t c) {
   int16_t p[6] = {cx - s, cy - s / 2, cx + s, cy - s / 2, cx, cy + s - s / 4};
   dt_poly(p, 3, c);
@@ -237,6 +241,12 @@ static void soft_keys(const ez_model_t *m) {
     int cy = by + bh / 2;
     if (m->keys[k][0] == EZ_KEY_LEFT[0])       tri_left(x + w / 2, cy, 10, c);
     else if (m->keys[k][0] == EZ_KEY_RIGHT[0]) tri_right(x + w / 2, cy, 10, c);
+    else if (m->keys[k][0] == EZ_KEY_FLIP[0]) {   // DISPLAY, then a triangle up and one down
+      int tw = dt_text_width(&dt_font_bodyb, "DISPLAY"), lx = x + w / 2 - (tw + 36) / 2;
+      dt_text(lx, cy - dt_font_bodyb.height / 2, &dt_font_bodyb, c, DT_LEFT, "DISPLAY");
+      tri_up(lx + tw + 12, cy - 1, 6, c);
+      tri_down(lx + tw + 28, cy + 1, 6, c);
+    }
     else dt_text(x + w / 2, cy - dt_font_bodyb.height / 2, &dt_font_bodyb, c, DT_CENTER, m->keys[k]);
   }
 }

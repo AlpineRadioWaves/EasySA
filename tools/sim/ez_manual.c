@@ -17,7 +17,7 @@
 #include "ez_screens.h"
 
 #ifndef EZ_DOC_VERSION
-#define EZ_DOC_VERSION "0.21"
+#define EZ_DOC_VERSION "0.22"
 #endif
 #ifndef EZ_DOC_HASH
 #define EZ_DOC_HASH "0000000"
@@ -109,8 +109,19 @@ int main(void) {
   for (int i = 0; i < 6; i++) { m.items[i].label = menu[i][0]; m.items[i].value = menu[i][1]; }
   m.n_items = 6;
   m.note = "How strong is a signal, and is it on the right frequency? Pick a frequency, read the level.";
-  m.keys[0] = "UP"; m.keys[1] = "DOWN"; m.keys[2] = "OPEN"; m.main_key = 2;
+  m.keys[0] = "UP"; m.keys[1] = "DOWN"; m.keys[2] = "OPEN"; m.keys[3] = EZ_KEY_FLIP; m.main_key = 2;
   shot(&m, "01-main-menu");
+  {
+    ez_model_t q = m;
+    q.info_title = "TURN THE DISPLAY?";
+    q.info_big[0] = "The screen turns upside down.";
+    q.info2 = "The touch and the jog turn with it. To turn it back, press DISPLAY again. "
+              "The setting is kept over power off.";
+    memset(q.keys, 0, sizeof q.keys);
+    q.keys[0] = "TURN"; q.keys[1] = "CANCEL"; q.main_key = 1;
+    q.save_keys = 0;
+    shot(&q, "01c-turn-display");
+  }
   m.sel = 2;
   m.note = "A transmitter's power and its harmonics 2H to 6H, through an attenuator. Clean or not, against a limit.";
   shot(&m, "01b-main-menu-transmitter");
