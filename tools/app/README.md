@@ -52,9 +52,11 @@ menu.
 
 ## Generator
 
-Frequency (MHz, with step buttons or the mouse wheel), level (dBm), modulation off / AM / FM
-with tone, depth and deviation, and **RF ON / OFF**. The output always starts off; Escape
-switches it off. The signal comes from the CAL port.
+Frequency in MHz with the kHz after the point (145.500); under it the steps, down on the
+left (- 1 MHz ... - 1 kHz) and up on the right (+ 1 MHz ... + 1 kHz); the mouse wheel on the
+field steps 1 kHz. Level (dBm), modulation off / AM / FM with tone, depth and deviation,
+and the **RF** key: **green RF OFF**, **red RF ON** while it sends. The output always starts
+off; Escape switches it off. The signal comes from the CAL port.
 
 ## Screen
 

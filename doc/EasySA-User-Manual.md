@@ -766,8 +766,9 @@ pillow`). Start it with `python3 easysa_app.py` (Windows: `py easysa_app.py`).
   **Run**. Live, max hold and average traces; click the plot for a marker (up to four;
   right click removes one), **Peak** and **Next peak**; the mouse wheel zooms, dragging
   over the plot zooms to that range. **CSV** and **PNG** save the sweep.
-- **Generator:** frequency, level, AM / FM, and **RF ON / OFF** (it starts off; Escape
-  switches it off).
+- **Generator:** frequency (145.500 MHz, with steps down on the left and up on the
+  right), level, AM / FM, and the **RF** key: green *RF OFF*, red *RF ON* while it sends
+  (it starts off; Escape switches it off).
 - **Screen:** the tinySA works on its own, and its screen is shown live.
 
 While the app uses the tinySA, EasySA shows *Controlled by the computer*. A touch on the

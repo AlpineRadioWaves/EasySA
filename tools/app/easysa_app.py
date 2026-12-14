@@ -527,6 +527,15 @@ ATT_CHOICES = ["auto", "0", "10", "20", "30"]
 POINT_CHOICES = ["101", "201", "290", "450", "1001", "2001", "5001"]
 
 
+RF_ON, RF_OFF = "#d32f2f", "#2e8b3a"               # the generator's RF key: red sends, green is off
+
+
+def fmt_gen(hz):
+    """MHz with the kHz after the point: 145.500, or down to Hz: 145.500250"""
+    hz = round(hz)
+    return f"{hz / 1e6:.3f}" if hz % 1000 == 0 else f"{hz / 1e6:.6f}"
+
+
 def fmt_mhz(hz):
     return f"{hz / 1e6:.6f}".rstrip("0").rstrip(".")
 
@@ -1050,27 +1059,31 @@ class App:
         self.tabs.add(f, text="  Generator  ")
         ttk.Label(f, text="The signal comes from the CAL port. It always starts switched off.").grid(
             row=0, column=0, columnspan=6, sticky="w", pady=(0, 12))
-        self.g_freq, self.g_level = tk.StringVar(value="100"), tk.StringVar(value="-30")
+        self.g_freq, self.g_level = tk.StringVar(value="100.000"), tk.StringVar(value="-30")
         ttk.Label(f, text="Frequency (MHz)").grid(row=1, column=0, sticky="w")
-        e = ttk.Entry(f, textvariable=self.g_freq, width=16, font=("Helvetica", 16))
+        e = ttk.Entry(f, textvariable=self.g_freq, width=14, font=("Helvetica", 16))
         e.grid(row=1, column=1, sticky="w")
-        e.bind("<Return>", lambda ev: self.gen_send("freq"))
+        e.bind("<Return>", lambda ev: self.gen_step(0))
+        e.bind("<FocusOut>", lambda ev: self.gen_step(0))
         e.bind("<MouseWheel>", lambda ev: self.gen_step(1e3 if ev.delta > 0 else -1e3))
+        # the steps: down on the left, up on the right
         steps = ttk.Frame(f)
-        steps.grid(row=1, column=2, columnspan=4, sticky="w", padx=8)
-        for lab, hz in (("-1 MHz", -1e6), ("-100 kHz", -1e5), ("-10 kHz", -1e4), ("-1 kHz", -1e3),
-                        ("+1 kHz", 1e3), ("+10 kHz", 1e4), ("+100 kHz", 1e5), ("+1 MHz", 1e6)):
-            ttk.Button(steps, text=lab, width=8, command=lambda hz=hz: self.gen_step(hz)).pack(side=tk.LEFT)
-        ttk.Label(f, text="Level (dBm)").grid(row=2, column=0, sticky="w", pady=8)
+        steps.grid(row=2, column=1, sticky="w", pady=(4, 8))
+        for r, (lab, hz) in enumerate((("1 MHz", 1e6), ("100 kHz", 1e5), ("10 kHz", 1e4), ("1 kHz", 1e3))):
+            ttk.Button(steps, text="- " + lab, width=10, command=lambda hz=hz: self.gen_step(-hz)).grid(
+                row=r, column=0, padx=2, pady=1)
+            ttk.Button(steps, text="+ " + lab, width=10, command=lambda hz=hz: self.gen_step(hz)).grid(
+                row=r, column=1, padx=2, pady=1)
+        ttk.Label(f, text="Level (dBm)").grid(row=3, column=0, sticky="w", pady=8)
         sp = ttk.Spinbox(f, textvariable=self.g_level, from_=-110, to=-10, increment=1, width=8,
                          font=("Helvetica", 16), command=lambda: self.gen_send("level"))
-        sp.grid(row=2, column=1, sticky="w")
+        sp.grid(row=3, column=1, sticky="w")
         sp.bind("<Return>", lambda ev: self.gen_send("level"))
 
-        ttk.Label(f, text="Modulation").grid(row=3, column=0, sticky="w", pady=8)
+        ttk.Label(f, text="Modulation").grid(row=4, column=0, sticky="w", pady=8)
         self.g_mod = tk.StringVar(value="off")
         m = ttk.Frame(f)
-        m.grid(row=3, column=1, columnspan=5, sticky="w")
+        m.grid(row=4, column=1, columnspan=5, sticky="w")
         for v in ("off", "am", "fm"):
             ttk.Radiobutton(m, text=v.upper() if v != "off" else "Off", value=v, variable=self.g_mod,
                             command=lambda: self.gen_send("mod")).pack(side=tk.LEFT, padx=4)
@@ -1084,11 +1097,13 @@ class App:
             w.bind("<Return>", lambda ev: self.gen_send("mod"))
 
         self.g_on = False
-        self.g_btn = tk.Button(f, text="RF OFF", width=14, height=2, font=("Helvetica", 16, "bold"),
-                               bg="#444444", fg="white", activebackground="#666666", command=self.gen_toggle)
-        self.g_btn.grid(row=4, column=0, columnspan=2, sticky="w", pady=16)
+        # a label as the button: a Mac draws its own buttons and would not show the colours
+        self.g_btn = tk.Label(f, text="RF OFF", width=14, height=2, font=("Helvetica", 16, "bold"),
+                              bg=RF_OFF, fg="white", relief=tk.RAISED, bd=3, cursor="hand2")
+        self.g_btn.bind("<Button-1>", lambda ev: self.gen_toggle())
+        self.g_btn.grid(row=5, column=0, columnspan=2, sticky="w", pady=16)
         ttk.Label(f, text="Max. +6 dBm into the RF port of another tinySA. Escape switches the output off."
-                  ).grid(row=5, column=0, columnspan=6, sticky="w")
+                  ).grid(row=6, column=0, columnspan=6, sticky="w")
         self.root.bind("<Escape>", lambda ev: self.gen_off())
 
     def gen_step(self, hz):
@@ -1096,7 +1111,7 @@ class App:
             f = float(self.g_freq.get()) * 1e6 + hz
         except ValueError:
             return
-        self.g_freq.set(fmt_mhz(max(f, 0)))
+        self.g_freq.set(fmt_gen(max(f, 0)))
         self.gen_send("freq")
 
     def gen_send(self, what):
@@ -1140,8 +1155,9 @@ class App:
             self.gen_toggle()
 
     def gen_show(self):
-        self.g_btn.configure(text="RF ON" if self.g_on else "RF OFF", bg=ORANGE if self.g_on else "#444444",
-                             fg="black" if self.g_on else "white")
+        # red while it sends, green when it is off
+        self.g_btn.configure(text="RF ON" if self.g_on else "RF OFF", bg=RF_ON if self.g_on else RF_OFF,
+                             relief=tk.SUNKEN if self.g_on else tk.RAISED)
 
     # =========================================================================
     # Screen
