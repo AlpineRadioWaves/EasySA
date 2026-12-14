@@ -21,7 +21,7 @@
 #pragma GCC push_options
 #pragma GCC optimize ("Os")
 
-#define EZ_VERSION "0.25"
+#define EZ_VERSION "0.26"
 
 //==============================================================================
 // What the rest of the firmware expects from ui.c
@@ -675,8 +675,9 @@ static freq_t clamp_freq(freq_t f)
 // lists show a group's bands of the region in use, by frequency. New bands go at
 // the end: the index of a band is kept over power off.
 //------------------------------------------------------------------------------
-enum { GRP_HF, GRP_VHF, GRP_DEV, GRP_LTE, GROUP_COUNT };
-#define GROUP_TOP 3                  // the groups in the first list; LTE / NR opens from Radio and devices
+enum { GRP_HF, GRP_VHF, GRP_DEV, GRP_ISM, GRP_CELL, GROUP_COUNT };
+#define GROUP_TOP 3                  // the groups in the first list; ISM and Cellular network open from Radio and devices
+static const uint8_t dev_sub[2] = {GRP_ISM, GRP_CELL};   // the lists inside Radio and devices, after its bands
 #define BAND_CUSTOM 255              // the range of your own (Custom range), not in the table
 #define R1 1
 #define R2 2
@@ -708,10 +709,10 @@ static const ezband_t bands[] = {
   {"FM radio", GRP_DEV, RALL, {87500, 88000, 76000}, {108000, 108000, 108000}},
   {"Airband",  GRP_DEV, RALL, SAME(118000, 137000)},
   {"PMR446",   GRP_DEV, R1, SAME(446000, 446200)},
-  {"ISM 433",  GRP_DEV, R1 | R3, SAME(433050, 434790)},
-  {"ISM 868",  GRP_DEV, R1, SAME(863000, 870000)},
-  {"LTE/NR 800", GRP_LTE, R1, SAME(791000, 821000)},
-  {"GSM 900",  GRP_DEV, R1 | R3, SAME(925000, 960000)},
+  {"ISM 433",  GRP_ISM, R1 | R3, SAME(433050, 434790)},
+  {"ISM 868",  GRP_ISM, R1, SAME(863000, 870000)},
+  {"LTE/NR 800", GRP_CELL, R1, SAME(791000, 821000)},
+  {"GSM 900",  GRP_CELL, R1 | R3, SAME(925000, 960000)},
   {"DAB+",     GRP_DEV, R1 | R3, SAME(174000, 240000)},
   {"WiFi 2.4", GRP_DEV, RALL, SAME(2400000, 2483500)},
   // Amateur bands of Region 2 only
@@ -721,28 +722,28 @@ static const ezband_t bands[] = {
   {"MURS",      GRP_DEV, R2, SAME(151820, 154600)},
   {"NOAA WX",   GRP_DEV, R2, SAME(162400, 162550)},
   {"FRS/GMRS",  GRP_DEV, R2, SAME(462550, 467725)},
-  {"LTE 700",   GRP_LTE, R2, SAME(729000, 756000)},
-  {"Cell 850",  GRP_LTE, R2, SAME(869000, 894000)},
-  {"ISM 915",   GRP_DEV, RALL, SAME(902000, 928000)},  // US ISM band, in every region
+  {"LTE 700",   GRP_CELL, R2, SAME(729000, 756000)},
+  {"Cell 850",  GRP_CELL, R2, SAME(869000, 894000)},
+  {"ISM 915",   GRP_ISM, RALL, SAME(902000, 928000)},  // US ISM band, in every region
   // Radio and devices of Region 3
   {"UHF CB",    GRP_DEV, R3, SAME(476400, 477420)},
-  {"LTE/NR 700", GRP_LTE, R3, SAME(758000, 803000)},
+  {"LTE/NR 700", GRP_CELL, R3, SAME(758000, 803000)},
   {"ISM 920",   GRP_DEV, 0, SAME(915000, 928000)},     // not shown: inside ISM 915; kept for the numbering
   // LTE / NR (mobile phones; downlink, what the base stations send; 3GPP bands)
-  {"LTE/NR 700",  GRP_LTE, R1, SAME(758000, 788000)},          // band 28 / n28, as in Europe
-  {"LTE/NR 1800", GRP_LTE, R1 | R3, SAME(1805000, 1880000)},   // band 3
-  {"LTE/NR 2100", GRP_LTE, R1 | R3, SAME(2110000, 2170000)},   // band 1
-  {"LTE/NR 2600", GRP_LTE, R1 | R3, SAME(2620000, 2690000)},   // band 7
-  {"NR 3500",     GRP_LTE, R1 | R3, SAME(3400000, 3800000)},   // n78
-  {"PCS 1900",    GRP_LTE, R2, SAME(1930000, 1995000)},        // band 2 / 25
-  {"AWS 2100",    GRP_LTE, R2, SAME(2110000, 2200000)},        // band 66
-  {"LTE/NR 2500", GRP_LTE, R2, SAME(2496000, 2690000)},        // band 41 / n41
-  {"NR 3700",     GRP_LTE, R2, SAME(3700000, 3980000)},        // n77, C-band
+  {"LTE/NR 700",  GRP_CELL, R1, SAME(758000, 788000)},          // band 28 / n28, as in Europe
+  {"LTE/NR 1800", GRP_CELL, R1 | R3, SAME(1805000, 1880000)},   // band 3
+  {"LTE/NR 2100", GRP_CELL, R1 | R3, SAME(2110000, 2170000)},   // band 1
+  {"LTE/NR 2600", GRP_CELL, R1 | R3, SAME(2620000, 2690000)},   // band 7
+  {"NR 3500",     GRP_CELL, R1 | R3, SAME(3400000, 3800000)},   // n78
+  {"PCS 1900",    GRP_CELL, R2, SAME(1930000, 1995000)},        // band 2 / 25
+  {"AWS 2100",    GRP_CELL, R2, SAME(2110000, 2200000)},        // band 66
+  {"LTE/NR 2500", GRP_CELL, R2, SAME(2496000, 2690000)},        // band 41 / n41
+  {"NR 3700",     GRP_CELL, R2, SAME(3700000, 3980000)},        // n77, C-band
 };
 #define BAND_COUNT (sizeof bands / sizeof bands[0])
 #define BAND_2M  10
 #define BAND_20M 4
-static const char *const group_name[GROUP_COUNT] = {"Amateur HF", "Amateur VHF / UHF", "Radio and devices", "LTE / NR"};
+static const char *const group_name[GROUP_COUNT] = {"Amateur HF", "Amateur VHF / UHF", "Radio and devices", "ISM", "Cellular network"};
 
 static uint8_t ez_region;            // 0, 1, 2: IARU Region 1, 2, 3
 static uint8_t ez_greet_off;         // 1: no greeting at power on
@@ -781,6 +782,39 @@ static int group_count(int g)
 {
   int n = 0;
   while (group_band(g, n) >= 0) n++;
+  return n;
+}
+
+// Radio and devices: its bands, then the lists inside it (ISM, Cellular network) that
+// have bands in this region. The list inside at a line of it, -1 for a band.
+static int dev_sub_at(int line)
+{
+  int k = line - group_count(GRP_DEV);
+  for (int i = 0; i < 2 && k >= 0; i++) {
+    if (!group_count(dev_sub[i])) continue;
+    if (k-- == 0) return dev_sub[i];
+  }
+  return -1;
+}
+
+// The line of a list inside Radio and devices
+static int dev_sub_line(int g)
+{
+  int line = group_count(GRP_DEV);
+  for (int i = 0; i < 2; i++) {
+    if (dev_sub[i] == g) return line;
+    if (group_count(dev_sub[i])) line++;
+  }
+  return 0;
+}
+
+static bool is_sub(int g) { return g == GRP_ISM || g == GRP_CELL; }
+
+// How many lines Radio and devices has: its bands and the lists inside
+static int dev_lines(void)
+{
+  int n = group_count(GRP_DEV);
+  for (int i = 0; i < 2; i++) if (group_count(dev_sub[i])) n++;
   return n;
 }
 
@@ -2324,7 +2358,7 @@ static int list_count(void)
 {
   return list_kind == LIST_SETTINGS ? SET_COUNT : list_kind == LIST_GROUPS ? GROUP_TOP + 1 :
          list_kind == LIST_FIRMWARE ? fw_count : list_kind == LIST_CUSTOM ? 3 :
-         group_count(list_group) + (list_group == GRP_DEV);   // Radio and devices: + LTE / NR
+         list_group == GRP_DEV ? dev_lines() : group_count(list_group);
 }
 
 EZ_GUARD static void model_list(void)
@@ -2379,7 +2413,7 @@ EZ_GUARD static void model_list(void)
     for (int i = 0; i < GROUP_TOP; i++) {
       char *e = cat_str(b, band_name(group_band(i, 0)));
       e = cat_str(e, " to ");
-      cat_str(e, i == GRP_DEV ? "LTE / NR" : band_name(group_band(i, group_count(i) - 1)));
+      cat_str(e, i == GRP_DEV ? "ISM, cellular" : band_name(group_band(i, group_count(i) - 1)));
       M.items[i] = (ez_item_t){group_name[i], keep(b), 0, 0};
     }
     if (band_ok(BAND_CUSTOM)) fmt_range(b, BAND_CUSTOM);
@@ -2410,11 +2444,14 @@ EZ_GUARD static void model_list(void)
     bool high = (freq_t)band_hi(k) * 1000 > maxFreq;
     M.items[i] = (ez_item_t){band_name(k), keep(b), 0, high};
   }
-  if (list_group == GRP_DEV && n < EZ_LIST_MAX) { // the LTE / NR bands: a list of their own
-    plot_printf(b, sizeof b, "%d bands  >", group_count(GRP_LTE));
-    M.items[n] = (ez_item_t){"LTE / NR", keep(b), 0, 0};
+  for (int i = n; list_group == GRP_DEV && i < EZ_LIST_MAX; i++) {   // the lists inside
+    int g = dev_sub_at(i);
+    if (g < 0) break;
+    plot_printf(b, sizeof b, "%d bands  >", group_count(g));
+    M.items[i] = (ez_item_t){group_name[g], keep(b), 0, 0};
   }
-  if (list_group == GRP_LTE) M.title = list_owner == EZ_SCR_TX ? "TRANSMITTER CHECK: LTE / NR" : "BAND SCAN: LTE / NR";
+  if (list_group == GRP_CELL) M.title = list_owner == EZ_SCR_TX ? "TRANSMITTER CHECK: CELLULAR" : "BAND SCAN: CELLULAR";
+  if (list_group == GRP_ISM) M.title = list_owner == EZ_SCR_TX ? "TRANSMITTER CHECK: ISM" : "BAND SCAN: ISM";
 }
 
 static void list_open(uint8_t kind, uint8_t sel)
@@ -2572,7 +2609,7 @@ static void list_choose(int i)
     // the band in use, if it is in this group (or in LTE / NR, inside Radio and devices)
     int in_use = list_owner == EZ_SCR_TX ? tx_band : bs_band;
     int sel = band_group(in_use) == i && band_pos(in_use) >= 0 ? band_pos(in_use) : 0;
-    if (i == GRP_DEV && band_group(in_use) == GRP_LTE) sel = group_count(GRP_DEV);
+    if (i == GRP_DEV && is_sub(band_group(in_use))) sel = dev_sub_line(band_group(in_use));
     list_open(LIST_BANDS, sel);
     break;
   }
@@ -2587,10 +2624,10 @@ static void list_choose(int i)
     fw_ask(i);
     break;
   case LIST_BANDS:
-    if (list_group == GRP_DEV && i == group_count(GRP_DEV)) {   // LTE / NR
+    if (list_group == GRP_DEV && dev_sub_at(i) >= 0) {   // ISM, Cellular network: their list
       int in_use = list_owner == EZ_SCR_TX ? tx_band : bs_band;
-      list_group = GRP_LTE;
-      list_open(LIST_BANDS, band_group(in_use) == GRP_LTE && band_pos(in_use) >= 0 ? band_pos(in_use) : 0);
+      list_group = dev_sub_at(i);
+      list_open(LIST_BANDS, band_group(in_use) == list_group && band_pos(in_use) >= 0 ? band_pos(in_use) : 0);
       break;
     }
     if (list_owner == EZ_SCR_TX) tx_band = group_band(list_group, i);
@@ -2604,9 +2641,10 @@ static void list_choose(int i)
 static void list_back(void)
 {
   if (list_kind == LIST_FIRMWARE) { fw_pick = -1; list_open(LIST_SETTINGS, SET_SD_UPDATE); }
-  else if (list_kind == LIST_BANDS && list_group == GRP_LTE) {
-    list_group = GRP_DEV;                         // LTE / NR: back to Radio and devices
-    list_open(LIST_BANDS, group_count(GRP_DEV));
+  else if (list_kind == LIST_BANDS && is_sub(list_group)) {
+    int line = dev_sub_line(list_group);          // back to Radio and devices, on its line
+    list_group = GRP_DEV;
+    list_open(LIST_BANDS, line);
   }
   else if (list_kind == LIST_BANDS) list_open(LIST_GROUPS, list_group);
   else if (list_kind == LIST_CUSTOM) list_open(LIST_GROUPS, GROUP_TOP);
@@ -2621,7 +2659,7 @@ static void band_list(uint8_t owner, uint8_t band)
 {
   if (tx_test != TT_IDLE) tx_test_end(TR_STOPPED);
   int g = band_group(band);
-  if (g == GRP_LTE) g = GRP_DEV;                  // LTE / NR sits in Radio and devices
+  if (is_sub(g)) g = GRP_DEV;                     // ISM, Cellular network sit in Radio and devices
   if (g < 0) g = GROUP_TOP;                       // Custom range: the last line
   list_group = g < GROUP_TOP ? g : GRP_HF;
   list_owner = owner;

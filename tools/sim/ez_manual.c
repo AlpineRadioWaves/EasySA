@@ -17,7 +17,7 @@
 #include "ez_screens.h"
 
 #ifndef EZ_DOC_VERSION
-#define EZ_DOC_VERSION "0.25"
+#define EZ_DOC_VERSION "0.26"
 #endif
 #ifndef EZ_DOC_HASH
 #define EZ_DOC_HASH "0000000"
@@ -182,7 +182,7 @@ int main(void) {
   base(&m, EZ_SCR_LIST, "BAND SCAN: GROUP");
   m.items[0] = (ez_item_t){"Amateur HF", "160 m to 10 m"};
   m.items[1] = (ez_item_t){"Amateur VHF / UHF", "6 m to 23 cm"};
-  m.items[2] = (ez_item_t){"Radio and devices", "CB to LTE / NR"};
+  m.items[2] = (ez_item_t){"Radio and devices", "CB to ISM, cellular"};
   m.items[3] = (ez_item_t){"Custom range", "433.05-434.79 MHz"};
   m.n_items = 4; m.sel = 1;
   list_keys(&m, "OPEN");
@@ -196,15 +196,15 @@ int main(void) {
   list_keys(&m, "OPEN");
   shot(&m, "06-band-list");
   // LTE / NR, inside Radio and devices; and the Custom range
-  base(&m, EZ_SCR_LIST, "BAND SCAN: LTE / NR");
+  base(&m, EZ_SCR_LIST, "BAND SCAN: CELLULAR");
   {
-    static const char *const n[6] = {"LTE/NR 700", "LTE/NR 800", "LTE/NR 1800", "LTE/NR 2100", "LTE/NR 2600", "NR 3500"};
-    static const char *const v[6] = {"758-788 MHz", "791-821 MHz", "1805-1880 MHz", "2110-2170 MHz", "2620-2690 MHz", "3400-3800 MHz"};
-    for (int i = 0; i < 6; i++) m.items[i] = (ez_item_t){n[i], v[i], 0, i > 1};
+    static const char *const n[7] = {"LTE/NR 700", "LTE/NR 800", "GSM 900", "LTE/NR 1800", "LTE/NR 2100", "LTE/NR 2600", "NR 3500"};
+    static const char *const v[7] = {"758-788 MHz", "791-821 MHz", "925-960 MHz", "1805-1880 MHz", "2110-2170 MHz", "2620-2690 MHz", "3400-3800 MHz"};
+    for (int i = 0; i < 7; i++) m.items[i] = (ez_item_t){n[i], v[i], 0, i > 2};
   }
-  m.n_items = 6; m.sel = 2;
+  m.n_items = 7; m.sel = 3;
   list_keys(&m, "OPEN");
-  shot(&m, "06e-lte-nr");
+  shot(&m, "06e-cellular");
   base(&m, EZ_SCR_LIST, "BAND SCAN: CUSTOM");
   m.items[0] = (ez_item_t){"Start", "433.05 MHz"};
   m.items[1] = (ez_item_t){"Stop", "434.79 MHz"};
@@ -239,12 +239,12 @@ int main(void) {
   shot(&m, "06c-devices-region2");
   base(&m, EZ_SCR_LIST, "BAND SCAN: BAND");
   {
-    static const char *const n[11] = {"CB", "FM radio", "Airband", "DAB+", "ISM 433", "PMR446", "ISM 868", "ISM 915", "GSM 900", "WiFi 2.4", "LTE / NR"};
-    static const char *const v[11] = {"26.965-27.405 MHz", "87.5-108 MHz", "118-137 MHz", "174-240 MHz", "433.05-434.79 MHz", "446-446.2 MHz",
-                                      "863-870 MHz", "902-928 MHz", "925-960 MHz", "2400-2483.5 MHz", "6 bands  >"};
-    for (int i = 0; i < 11; i++) m.items[i] = (ez_item_t){n[i], v[i]};
+    static const char *const n[8] = {"CB", "FM radio", "Airband", "DAB+", "PMR446", "WiFi 2.4", "ISM", "Cellular network"};
+    static const char *const v[8] = {"26.965-27.405 MHz", "87.5-108 MHz", "118-137 MHz", "174-240 MHz", "446-446.2 MHz",
+                                     "2400-2483.5 MHz", "3 bands  >", "7 bands  >"};
+    for (int i = 0; i < 8; i++) m.items[i] = (ez_item_t){n[i], v[i]};
   }
-  m.n_items = 11; m.sel = 10;
+  m.n_items = 8; m.sel = 7;
   list_keys(&m, "OPEN");
   shot(&m, "06d-devices-region1");
 
