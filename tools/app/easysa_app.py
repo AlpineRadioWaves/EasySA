@@ -1075,10 +1075,18 @@ class App:
             ttk.Button(steps, text="+ " + lab, width=10, command=lambda hz=hz: self.gen_step(hz)).grid(
                 row=r, column=1, padx=2, pady=1)
         ttk.Label(f, text="Level (dBm)").grid(row=3, column=0, sticky="w", pady=8)
-        sp = ttk.Spinbox(f, textvariable=self.g_level, from_=-110, to=-10, increment=1, width=8,
+        lv = ttk.Frame(f)
+        lv.grid(row=3, column=1, columnspan=5, sticky="w")
+        sp = ttk.Spinbox(lv, textvariable=self.g_level, from_=-110, to=-10, increment=1, width=8,
                          font=("Helvetica", 16), command=lambda: self.gen_send("level"))
-        sp.grid(row=3, column=1, sticky="w")
-        sp.bind("<Return>", lambda ev: self.gen_send("level"))
+        sp.pack(side=tk.LEFT)
+        sp.bind("<KeyRelease>", lambda ev: self.level_minus(sp))
+        sp.bind("<Return>", lambda ev: self.level_set())
+        sp.bind("<FocusOut>", lambda ev: self.level_set())
+        # fixed levels, a click away
+        for v in (-10, -20, -30, -40, -50, -60, -70, -80, -90, -100):
+            ttk.Button(lv, text=f"{v} dBm", width=8, command=lambda v=v: self.level_set(v)).pack(
+                side=tk.LEFT, padx=(8 if v == -10 else 1, 1))
 
         ttk.Label(f, text="Modulation").grid(row=4, column=0, sticky="w", pady=8)
         self.g_mod = tk.StringVar(value="off")
@@ -1105,6 +1113,22 @@ class App:
         ttk.Label(f, text="Max. +6 dBm into the RF port of another tinySA. Escape switches the output off."
                   ).grid(row=6, column=0, columnspan=6, sticky="w")
         self.root.bind("<Escape>", lambda ev: self.gen_off())
+
+    def level_minus(self, entry):
+        """The level is always below 0 dBm: the minus comes by itself."""
+        t = self.g_level.get()
+        if t and (t[0].isdigit() or t[0] == "."):
+            self.g_level.set("-" + t)
+            entry.icursor(tk.END)
+
+    def level_set(self, v=None):
+        if v is None:
+            try:
+                v = -abs(float(self.g_level.get()))
+            except ValueError:
+                return
+        self.g_level.set(f"{v:g}")
+        self.gen_send("level")
 
     def gen_step(self, hz):
         try:
@@ -1169,12 +1193,38 @@ class App:
         bar.pack(side=tk.TOP, fill=tk.X)
         ttk.Label(bar, text="The tinySA works on its own here; this shows its screen live.").pack(side=tk.LEFT)
         ttk.Button(bar, text="Save PNG", command=self.screen_save).pack(side=tk.RIGHT)
+        for z in (3, 2, 1):
+            ttk.Button(bar, text=f"x{z}", width=4, command=lambda z=z: self.screen_zoom(z)).pack(side=tk.RIGHT, padx=1)
+        ttk.Label(bar, text="Size:").pack(side=tk.RIGHT, padx=(0, 4))
         ttk.Button(bar, text="Read again", command=lambda: setattr(self.dev, "need_capture", True)
                    if self.dev else None).pack(side=tk.RIGHT, padx=4)
         self.s_view = tk.Label(f, bg="black", bd=0)
         self.s_view.pack(side=tk.TOP, pady=8)
         self.s_photo = None
+        self.s_big = None
+        self.s_zoom = 1
         self.s_ppm = None
+
+    def screen_zoom(self, z):
+        self.s_zoom = z
+        self.s_big = None
+        self.screen_show()
+        # the window to the picture's size (not larger than the screen)
+        w = min(max(1180, 480 * z + 40), self.root.winfo_screenwidth() - 40)
+        h = min(max(800, 320 * z + 160), self.root.winfo_screenheight() - 80)
+        self.root.geometry(f"{w}x{h}")
+
+    def screen_show(self):
+        if self.s_photo is None:
+            return
+        img = self.s_photo
+        if self.s_zoom > 1:
+            if self.s_big is None:
+                self.s_big = tk.PhotoImage()
+            self.s_big.blank()
+            self.s_big.tk.call(self.s_big, "copy", self.s_photo, "-zoom", self.s_zoom, self.s_zoom)
+            img = self.s_big
+        self.s_view.configure(image=img)
 
     def screen_save(self):
         if not self.s_ppm:
@@ -1193,7 +1243,7 @@ class App:
                 self.s_photo = tk.PhotoImage(data=self.s_ppm, format="PPM")
             else:
                 self.s_photo.configure(data=self.s_ppm, format="PPM")
-            self.s_view.configure(image=self.s_photo)
+            self.screen_show()
         self.root.after(40, self.tick)
 
     # =========================================================================
