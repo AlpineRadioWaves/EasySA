@@ -38,6 +38,8 @@ It finds the tinySA by itself. Options:
 | Key / click | What it does |
 |---|---|
 | Click on the picture | Touches the tinySA screen there: you can work the tinySA from the computer |
+| Arrow keys, mouse wheel, **▲ / ▼** | Turn the jog (EasySA 0.23 and newer) |
+| **Enter** or **Press** | Press the jog |
 | **S** or **Save** | Screenshot (PNG) on the Desktop |
 | **R** | Read the whole screen again |
 | **Space** or **Pause** | Stop / continue the live view |
@@ -49,7 +51,7 @@ If the program was killed, the next start switches the sending off.
 
 ## How it works
 
-It reads the whole screen once (`capture`). Then the tinySA sends every part of the screen
+It reads the whole screen once (`capture`, raw, so the colours are exact). Then the tinySA sends every part of the screen
 as it draws it (`refresh`), so the computer shows it as fast as the tinySA draws it (up to
 25 pictures a second). EasySA sends the parts packed (`capture rle`, `refresh rle`), the
 original firmware raw. When the tinySA is busy, for example while it changes screens, the

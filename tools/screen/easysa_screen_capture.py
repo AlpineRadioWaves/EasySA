@@ -9,6 +9,7 @@ live on a Mac (or a PC with Linux or Windows), over USB.
 
 In the window:
     click            touches the tinySA screen there
+    arrow keys, wheel  turn the jog (EasySA 0.23 and newer); Enter presses it
     S  or  Save      saves a screenshot (PNG) on the Desktop
     R                reads the whole screen again
     Space or Pause   stops / continues the live view
@@ -66,7 +67,7 @@ def find_port():
 
 
 TAGS = (b"bulk\r\n", b"fill\r\n", b"rle8\r\n", b"scrl\r\n")
-ECHOES = (b"touch", b"release", b"refresh", b"usage", b"version", b"HW Version", b"EasySA", b"tinySA")
+ECHOES = (b"touch", b"release", b"jog", b"refresh", b"usage", b"version", b"HW Version", b"EasySA", b"tinySA")
 
 
 def unpackbits_from(buf, pos, n):
@@ -172,7 +173,9 @@ class TinySA:
 
     # --- polling: "capture" again and again ----------------------------------
     def capture(self):
-        self.ser.write(b"capture rle\r")
+        # the raw screen: exact colours (the packed "capture rle" may round the colours of
+        # smooth text to its palette, which looks blurred)
+        self.ser.write(b"capture\r")
         self.read_until(b"\n")                    # the echo
         data = bytearray()
         while True:
@@ -235,7 +238,7 @@ class TinySA:
         self.streaming = True
 
     def request_capture(self):
-        self.ser.write(b"capture rle\r")
+        self.ser.write(b"capture\r")
 
     def poll_stream(self):
         """Reads what came and draws it."""
@@ -287,7 +290,7 @@ class TinySA:
                     self.put_rgb(x, y, w, h, b"".join(map(pal.__getitem__, got[0])))
                     p = got[1]
                 continue
-            if head.startswith(b"captur"):          # the echo of "capture rle", then a screen
+            if head.startswith(b"captur"):          # the echo of "capture", then a screen
                 e = b.find(b"\n", p)
                 if e < 0:
                     break
@@ -324,6 +327,10 @@ class TinySA:
     def touch(self, x, y, down):
         self.ser.write(f"{'touch' if down else 'release'} {x} {y}\r".encode())
 
+    def jog(self, what):
+        """The jog: "up", "down" or "press" (EasySA 0.23 and newer)."""
+        self.ser.write(f"jog {what}\r".encode())
+
 
 class Viewer:
     def __init__(self, root, port, scale, poll):
@@ -347,6 +354,10 @@ class Viewer:
         self.pause_btn.pack(side=tk.LEFT, padx=4, pady=4)
         tk.Button(bar, text="1x", command=lambda: self.set_scale(1)).pack(side=tk.LEFT, padx=2)
         tk.Button(bar, text="2x", command=lambda: self.set_scale(2)).pack(side=tk.LEFT, padx=2)
+        tk.Label(bar, text="  Jog:").pack(side=tk.LEFT)
+        tk.Button(bar, text="\u25b2", command=lambda: self.jog("up")).pack(side=tk.LEFT, padx=1)
+        tk.Button(bar, text="\u25bc", command=lambda: self.jog("down")).pack(side=tk.LEFT, padx=1)
+        tk.Button(bar, text="Press", command=lambda: self.jog("press")).pack(side=tk.LEFT, padx=1)
         tk.Label(bar, textvariable=self.status, anchor="w").pack(side=tk.LEFT, padx=8)
         self.view = tk.Label(root, bg="black", bd=0)
         self.view.pack(side=tk.TOP)
@@ -356,6 +367,14 @@ class Viewer:
                      ("r", self.ask_capture), ("R", self.ask_capture), ("q", self.quit), ("Q", self.quit),
                      ("1", lambda: self.set_scale(1)), ("2", lambda: self.set_scale(2))):
             root.bind(f"<Key-{k}>" if len(k) == 1 else f"<{k}>", lambda e, f=f: f())
+        # the jog: arrow keys, Enter, the mouse wheel / trackpad
+        for k, j in (("Up", "up"), ("Right", "up"), ("Down", "down"), ("Left", "down"),
+                     ("Return", "press"), ("KP_Enter", "press")):
+            root.bind(f"<{k}>", lambda e, j=j: self.jog(j))
+        self.view.bind("<MouseWheel>", self.on_wheel)                 # Mac, Windows
+        self.view.bind("<Button-4>", lambda e: self.jog("up"))       # Linux
+        self.view.bind("<Button-5>", lambda e: self.jog("down"))
+        self.wheel = 0.0
         root.protocol("WM_DELETE_WINDOW", self.quit)
 
         threading.Thread(target=self.worker, daemon=True).start()
@@ -379,7 +398,11 @@ class Viewer:
                     self.sa = sa
                     self.set_status(f"{sa.version}  on  {port}")
                 while not self.touches.empty():
-                    sa.touch(*self.touches.get())
+                    t = self.touches.get()
+                    if isinstance(t, str):
+                        sa.jog(t)
+                    else:
+                        sa.touch(*t)
                     if self.poll:
                         sa.read_until(PROMPT)       # its echo and prompt
                 if self.poll:
@@ -453,6 +476,16 @@ class Viewer:
         self.scale = s
         self.big = None
         self.draw()
+
+    def jog(self, what):
+        self.touches.put(what)
+
+    def on_wheel(self, e):
+        # a trackpad sends many small steps: one jog step per notch
+        self.wheel += e.delta / 2 if abs(e.delta) < 100 else e.delta / 120
+        while abs(self.wheel) >= 1:
+            self.jog("up" if self.wheel > 0 else "down")
+            self.wheel -= 1 if self.wheel > 0 else -1
 
     def on_mouse(self, e, down):
         x, y = e.x // self.scale, e.y // self.scale

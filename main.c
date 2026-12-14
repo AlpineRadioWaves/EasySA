@@ -1068,6 +1068,17 @@ VNA_SHELL_FUNCTION(cmd_release)
   handle_touch_interrupt();
 }
 
+#ifdef __EASY__
+// jog up | down | press: the jog from the computer (EasySA Screen Capture)
+VNA_SHELL_FUNCTION(cmd_jog)
+{
+  static const char cmd[] = "up|down|press";
+  int i = argc == 1 ? get_str_index(argv[0], cmd) : -1;
+  if (i < 0) { usage_printf("jog %s\r\n", cmd); return; }
+  ez_remote_jog(i == 0 ? 1 : i == 1 ? -1 : 2);
+}
+#endif
+
 #endif
 
 #ifdef __UI_OFF__
@@ -2869,6 +2880,9 @@ static const VNAShellCommand commands[] =
     {"refresh"     , cmd_refresh     , CMD_DISK_OK},
     {"touch"       , cmd_touch       , CMD_DISK_OK},
     {"release"     , cmd_release     , CMD_DISK_OK},
+#ifdef __EASY__
+    {"jog"         , cmd_jog         , CMD_DISK_OK},
+#endif
 #endif
 #ifdef __UI_OFF__
     {"ui"          , cmd_ui          , CMD_WAIT_MUTEX},     // draws: runs in the sweep thread

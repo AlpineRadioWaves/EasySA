@@ -21,7 +21,7 @@
 #pragma GCC push_options
 #pragma GCC optimize ("Os")
 
-#define EZ_VERSION "0.22"
+#define EZ_VERSION "0.23"
 
 //==============================================================================
 // What the rest of the firmware expects from ui.c
@@ -3019,6 +3019,16 @@ void ui_init(void)
   ez_dirty = true;
 }
 
+static volatile int8_t remote_jog;
+
+void ez_remote_jog(int j)
+{
+  remote_jog = j;
+  chSysLock();
+  operation_requested |= OP_LEVER;                // stop the sweep, see to the UI
+  chSysUnlock();
+}
+
 void ui_process(void)
 {
   static bool greeted;
@@ -3043,6 +3053,13 @@ void ui_process(void)
 #ifdef __UI_OFF__
   bool wake = false;
 #endif
+  if (remote_jog) {                               // the jog from the computer ("jog" command)
+    int j = remote_jog;
+    remote_jog = 0;
+    if (j == 2) on_jog_press();
+    else on_jog_move(j);
+    ez_dirty = true;
+  }
   static uint16_t previous_button_state = 0;
   int button_state = READ_PORT() & BUTTON_MASK;
   if ((operation_requested&OP_LEVER) || previous_button_state != button_state) {
