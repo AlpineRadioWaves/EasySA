@@ -21,7 +21,7 @@
 #pragma GCC push_options
 #pragma GCC optimize ("Os")
 
-#define EZ_VERSION "0.23"
+#define EZ_VERSION "0.24"
 
 //==============================================================================
 // What the rest of the firmware expects from ui.c
@@ -111,6 +111,12 @@ static void ui_off_line(const char *s, int line)
   ili9341_drawstring_10x14(s, (LCD_WIDTH - w)/2, (LCD_HEIGHT - wFONT_GET_HEIGHT)/2 + line*2*wFONT_STR_HEIGHT);
 }
 
+// "ui off" from a computer program (the EasySA App, the tinySA-App): EasySA steps
+// aside and says so; a touch, the jog or "ui on" brings it back, in the main menu
+// (the program may have changed the mode, the RBW, ...)
+static void show_now(const char *title, const char *big0, const char *big1, const char *text, const char *key);
+static bool ui_back;
+
 void set_ui(bool on)
 {
   if (on == !ui_off)
@@ -118,13 +124,13 @@ void set_ui(bool on)
   if (on) {
     ui_off = false;
     ui_on_notice = true;
+    ui_back = true;
     ez_dirty = true;
     return;
   }
-  ili9341_set_foreground(LCD_FG_COLOR);
-  ili9341_set_background(LCD_BG_COLOR);
-  ili9341_clear_screen();
-  ui_off_line("Remote only mode. Touch screen to enable UI", 0);
+  show_now("REMOTE", "Controlled by the computer", NULL,
+           "A program on the computer uses the tinySA. Touch the screen or press the jog "
+           "to use it here again.", NULL);
   ui_off = true;
 }
 
@@ -3053,6 +3059,10 @@ void ui_process(void)
 #ifdef __UI_OFF__
   bool wake = false;
 #endif
+  if (ui_back) {                                  // back from "ui off": start clean in the main menu
+    ui_back = false;
+    go(EZ_SCR_MENU);
+  }
   if (remote_jog) {                               // the jog from the computer ("jog" command)
     int j = remote_jog;
     remote_jog = 0;

@@ -27,4 +27,5 @@ tools/sim/ez_sim32
 !doc/manual/*.png
 !tools/manual/*.py
 !tools/screen/*.py
+!tools/app/*.py
 __pycache__/
