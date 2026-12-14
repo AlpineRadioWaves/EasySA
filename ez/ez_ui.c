@@ -21,7 +21,7 @@
 #pragma GCC push_options
 #pragma GCC optimize ("Os")
 
-#define EZ_VERSION "0.24"
+#define EZ_VERSION "0.25"
 
 //==============================================================================
 // What the rest of the firmware expects from ui.c
@@ -675,7 +675,9 @@ static freq_t clamp_freq(freq_t f)
 // lists show a group's bands of the region in use, by frequency. New bands go at
 // the end: the index of a band is kept over power off.
 //------------------------------------------------------------------------------
-enum { GRP_HF, GRP_VHF, GRP_DEV, GROUP_COUNT };
+enum { GRP_HF, GRP_VHF, GRP_DEV, GRP_LTE, GROUP_COUNT };
+#define GROUP_TOP 3                  // the groups in the first list; LTE / NR opens from Radio and devices
+#define BAND_CUSTOM 255              // the range of your own (Custom range), not in the table
 #define R1 1
 #define R2 2
 #define R3 4
@@ -708,7 +710,7 @@ static const ezband_t bands[] = {
   {"PMR446",   GRP_DEV, R1, SAME(446000, 446200)},
   {"ISM 433",  GRP_DEV, R1 | R3, SAME(433050, 434790)},
   {"ISM 868",  GRP_DEV, R1, SAME(863000, 870000)},
-  {"LTE 800",  GRP_DEV, R1, SAME(791000, 821000)},
+  {"LTE/NR 800", GRP_LTE, R1, SAME(791000, 821000)},
   {"GSM 900",  GRP_DEV, R1 | R3, SAME(925000, 960000)},
   {"DAB+",     GRP_DEV, R1 | R3, SAME(174000, 240000)},
   {"WiFi 2.4", GRP_DEV, RALL, SAME(2400000, 2483500)},
@@ -719,26 +721,44 @@ static const ezband_t bands[] = {
   {"MURS",      GRP_DEV, R2, SAME(151820, 154600)},
   {"NOAA WX",   GRP_DEV, R2, SAME(162400, 162550)},
   {"FRS/GMRS",  GRP_DEV, R2, SAME(462550, 467725)},
-  {"LTE 700",   GRP_DEV, R2, SAME(729000, 756000)},
-  {"Cell 850",  GRP_DEV, R2, SAME(869000, 894000)},
+  {"LTE 700",   GRP_LTE, R2, SAME(729000, 756000)},
+  {"Cell 850",  GRP_LTE, R2, SAME(869000, 894000)},
   {"ISM 915",   GRP_DEV, RALL, SAME(902000, 928000)},  // US ISM band, in every region
   // Radio and devices of Region 3
   {"UHF CB",    GRP_DEV, R3, SAME(476400, 477420)},
-  {"LTE 700",   GRP_DEV, R3, SAME(758000, 803000)},
+  {"LTE/NR 700", GRP_LTE, R3, SAME(758000, 803000)},
   {"ISM 920",   GRP_DEV, 0, SAME(915000, 928000)},     // not shown: inside ISM 915; kept for the numbering
+  // LTE / NR (mobile phones; downlink, what the base stations send; 3GPP bands)
+  {"LTE/NR 700",  GRP_LTE, R1, SAME(758000, 788000)},          // band 28 / n28, as in Europe
+  {"LTE/NR 1800", GRP_LTE, R1 | R3, SAME(1805000, 1880000)},   // band 3
+  {"LTE/NR 2100", GRP_LTE, R1 | R3, SAME(2110000, 2170000)},   // band 1
+  {"LTE/NR 2600", GRP_LTE, R1 | R3, SAME(2620000, 2690000)},   // band 7
+  {"NR 3500",     GRP_LTE, R1 | R3, SAME(3400000, 3800000)},   // n78
+  {"PCS 1900",    GRP_LTE, R2, SAME(1930000, 1995000)},        // band 2 / 25
+  {"AWS 2100",    GRP_LTE, R2, SAME(2110000, 2200000)},        // band 66
+  {"LTE/NR 2500", GRP_LTE, R2, SAME(2496000, 2690000)},        // band 41 / n41
+  {"NR 3700",     GRP_LTE, R2, SAME(3700000, 3980000)},        // n77, C-band
 };
 #define BAND_COUNT (sizeof bands / sizeof bands[0])
 #define BAND_2M  10
 #define BAND_20M 4
-static const char *const group_name[GROUP_COUNT] = {"Amateur HF", "Amateur VHF / UHF", "Radio and devices"};
+static const char *const group_name[GROUP_COUNT] = {"Amateur HF", "Amateur VHF / UHF", "Radio and devices", "LTE / NR"};
 
 static uint8_t ez_region;            // 0, 1, 2: IARU Region 1, 2, 3
 static uint8_t ez_greet_off;         // 1: no greeting at power on
 static const char *const region_name[3] = {"1 Europe, Africa", "2 Americas", "3 Asia, Pacific"};
 
-static bool band_ok(int b)       { return b >= 0 && b < (int)BAND_COUNT && (bands[b].regions >> ez_region) & 1; }
-static uint32_t band_lo(int b)   { return bands[b].lo[ez_region]; }   // kHz
-static uint32_t band_hi(int b)   { return bands[b].hi[ez_region]; }
+static uint32_t cust_lo, cust_hi;                 // Custom range, kHz; 0 0: none yet
+
+static bool band_ok(int b)
+{
+  if (b == BAND_CUSTOM) return cust_lo < cust_hi;
+  return b >= 0 && b < (int)BAND_COUNT && (bands[b].regions >> ez_region) & 1;
+}
+static uint32_t band_lo(int b)   { return b == BAND_CUSTOM ? cust_lo : bands[b].lo[ez_region]; }   // kHz
+static uint32_t band_hi(int b)   { return b == BAND_CUSTOM ? cust_hi : bands[b].hi[ez_region]; }
+static const char *band_name(int b) { return b == BAND_CUSTOM ? "Custom" : bands[b].name; }
+static int band_group(int b)     { return b == BAND_CUSTOM ? -1 : bands[b].group; }
 
 // The n-th band of a group in the region in use, lowest first; -1 none
 static int group_band(int g, int n)
@@ -768,7 +788,7 @@ static int group_count(int g)
 static int band_pos(int b)
 {
   for (int n = 0; ; n++) {
-    int k = group_band(bands[b].group, n);
+    int k = group_band(band_group(b), n);
     if (k < 0) return -1;
     if (k == b) return n;
   }
@@ -876,7 +896,8 @@ static uint32_t filt_start = 1000, filt_stop = 30000;
 static void ez_store(void)
 {
   EZ_BKP[13] = (uint32_t)sc_target;
-  EZ_BKP[14] = (uint32_t)(sc_target >> 32);
+  EZ_BKP[14] = (uint32_t)(sc_target >> 32 & 0xff) | cust_hi << 8;   // Custom range: stop, kHz
+  EZ_BKP[8]  = cust_lo;                                               // start
   EZ_BKP[15] = (EZ_MAGIC << 24) | ((uint32_t)bs_band << 16) | ((uint32_t)sc_span << 8) | ((uint32_t)ez_greet_off << 7) | (ez_region << 4) | ez_theme;
   EZ_BKP[12] = (EZ_MAGIC << 24) | ((uint32_t)tx_band << 16) | ((uint32_t)tx_limit << 8) | tx_att;
   EZ_BKP[10] = (uint32_t)gen_freq;
@@ -894,14 +915,15 @@ static void ez_recall(void)
   if (((f >> 4) & 0x03) < 3)             ez_region = (f >> 4) & 0x03;
   ez_greet_off = (f >> 7) & 1;
   if (((f >> 8) & 0xff) < SC_SPANS)       sc_span = (f >> 8) & 0xff;
-  if (((f >> 16) & 0xff) < BAND_COUNT)    bs_band = (f >> 16) & 0xff;
-  freq_t t = ((freq_t)EZ_BKP[14] << 32) | EZ_BKP[13];
+  if (((f >> 16) & 0xff) < BAND_COUNT || ((f >> 16) & 0xff) == BAND_CUSTOM) bs_band = (f >> 16) & 0xff;
+  freq_t t = ((freq_t)(EZ_BKP[14] & 0xff) << 32) | EZ_BKP[13];
+  if (EZ_BKP[8] < (EZ_BKP[14] >> 8) && (EZ_BKP[14] >> 8) <= 7000000) { cust_lo = EZ_BKP[8]; cust_hi = EZ_BKP[14] >> 8; }
   if (t > 0 && t <= 10000000000ULL) sc_target = t;
   f = EZ_BKP[12];
   if ((f >> 24) != EZ_MAGIC) return;
   if ((f & 0xff) <= TX_ATT_MAX && (f & 0xff) % 10 == 0) tx_att = f & 0xff;
   if (((f >> 8) & 0xff) < TX_LIMITS)      tx_limit = (f >> 8) & 0xff;
-  if (((f >> 16) & 0xff) < BAND_COUNT)    tx_band = (f >> 16) & 0xff;
+  if (((f >> 16) & 0xff) < BAND_COUNT || ((f >> 16) & 0xff) == BAND_CUSTOM) tx_band = (f >> 16) & 0xff;
   f = EZ_BKP[9];
   if ((f >> 24) != EZ_MAGIC) return;
   int16_t l = (int16_t)(f & 0xffff);
@@ -1190,11 +1212,11 @@ EZ_GUARD __attribute__((noinline)) static void model_scan_info(void)
 EZ_GUARD static void model_scan(void)
 {
   char b[EZ_LINE], *e;
-  const ezband_t *bd = &bands[bs_band];
+  const char *bd_name = band_name(bs_band);
   M.screen = EZ_SCR_SCAN;
   M.title = "BAND SCAN";
   M.help = 0;
-  e = cat_str(b, bd->name);
+  e = cat_str(b, bd_name);
   e = cat_str(e, "  ");
   fmt_range(e, bs_band);
   M.chip[0] = keep(b);
@@ -1395,11 +1417,11 @@ static float tx_held_input(void) { return tx_res[0] - (float)tx_att; }
 EZ_GUARD static void model_tx(void)
 {
   char b[EZ_LINE], *e;
-  const ezband_t *bd = &bands[tx_band];
+  const char *bd_name = band_name(tx_band);
   float lim = tx_limits[tx_limit];
   M.screen = EZ_SCR_TX;
   M.title = "TRANSMITTER CHECK";
-  M.chip[0] = bd->name;
+  M.chip[0] = bd_name;
   if (tx_att) {
     e = cat_str(b, "EXT ATT ");
     e = ez_fmt_uint(e, tx_att);
@@ -1448,7 +1470,7 @@ EZ_GUARD static void model_tx(void)
     M.verdict_warn = !tx_found;
     if (!tx_found) {
       e = cat_str(b, "Key the transmitter on ");
-      e = cat_str(e, bd->name);
+      e = cat_str(e, bd_name);
       M.sub = keep(b);
     } else {
       e = cat_str(b, "Harmonic ");
@@ -2109,6 +2131,15 @@ static void kp_key(int k)
   freq_t unit = k == EZ_KP_GHZ ? 1000000000u : k == EZ_KP_MHZ ? 1000000u : 1000u;
   freq_t f = kp_parse(kp_text, unit);
   ez_screen = kp_return;
+  if (kp_target == 3 || kp_target == 4) {        // Custom range
+    uint32_t k = (uint32_t)(f / 1000);
+    if (f && k <= 7000000) {
+      if (kp_target == 3) cust_lo = k; else cust_hi = k;
+      if (cust_lo && cust_hi && cust_lo >= cust_hi) note("Stop must be above start");
+      ez_store();
+    }
+    return;
+  }
   if (f && kp_return == EZ_SCR_FILTER) {
     uint32_t k = (uint32_t)(f / 1000);
     if (k < 10) k = 10;                           // 10 kHz
@@ -2150,7 +2181,7 @@ EZ_GUARD static void model_keypad(void)
 //------------------------------------------------------------------------------
 // Lists: Settings, band groups, bands
 //------------------------------------------------------------------------------
-enum { LIST_SETTINGS, LIST_GROUPS, LIST_BANDS, LIST_FIRMWARE };
+enum { LIST_SETTINGS, LIST_GROUPS, LIST_BANDS, LIST_FIRMWARE, LIST_CUSTOM };
 static uint8_t list_kind, list_sel, list_group, list_owner = EZ_SCR_SCAN;
 
 enum { SET_THEME, SET_REGION, SET_CLOCK, SET_ULTRA, SET_SELFTEST, SET_TOUCH_CAL, SET_GREETING,
@@ -2291,8 +2322,9 @@ static void fw_install(void)
 
 static int list_count(void)
 {
-  return list_kind == LIST_SETTINGS ? SET_COUNT : list_kind == LIST_GROUPS ? (int)GROUP_COUNT :
-         list_kind == LIST_FIRMWARE ? fw_count : group_count(list_group);
+  return list_kind == LIST_SETTINGS ? SET_COUNT : list_kind == LIST_GROUPS ? GROUP_TOP + 1 :
+         list_kind == LIST_FIRMWARE ? fw_count : list_kind == LIST_CUSTOM ? 3 :
+         group_count(list_group) + (list_group == GRP_DEV);   // Radio and devices: + LTE / NR
 }
 
 EZ_GUARD static void model_list(void)
@@ -2344,12 +2376,30 @@ EZ_GUARD static void model_list(void)
   M.keys[2] = "OPEN";
   if (list_kind == LIST_GROUPS) {
     M.title = list_owner == EZ_SCR_TX ? "TRANSMITTER CHECK: GROUP" : "BAND SCAN: GROUP";
-    for (int i = 0; i < GROUP_COUNT; i++) {
-      char *e = cat_str(b, bands[group_band(i, 0)].name);
+    for (int i = 0; i < GROUP_TOP; i++) {
+      char *e = cat_str(b, band_name(group_band(i, 0)));
       e = cat_str(e, " to ");
-      cat_str(e, bands[group_band(i, group_count(i) - 1)].name);
+      cat_str(e, i == GRP_DEV ? "LTE / NR" : band_name(group_band(i, group_count(i) - 1)));
       M.items[i] = (ez_item_t){group_name[i], keep(b), 0, 0};
     }
+    if (band_ok(BAND_CUSTOM)) fmt_range(b, BAND_CUSTOM);
+    else cat_str(b, "your own start and stop");
+    M.items[GROUP_TOP] = (ez_item_t){"Custom range", keep(b), 0, 0};
+    return;
+  }
+  if (list_kind == LIST_CUSTOM) {                 // Custom range: start, stop, use it
+    M.title = list_owner == EZ_SCR_TX ? "TRANSMITTER CHECK: CUSTOM" : "BAND SCAN: CUSTOM";
+    M.keys[2] = "CHOOSE";
+    for (int i = 0; i < 2; i++) {
+      uint32_t k = i ? cust_hi : cust_lo;
+      if (k) { e = fmt_khz_mhz(b, k); cat_str(e, " MHz"); }
+      else cat_str(b, "-");
+      M.items[i] = (ez_item_t){i ? "Stop" : "Start", keep(b), 0, 0};
+    }
+    bool ok = band_ok(BAND_CUSTOM);
+    if (ok) fmt_range(b, BAND_CUSTOM);
+    M.items[2] = (ez_item_t){"Use this range", ok ? keep(b) : "set start and stop first", 0,
+                             ok && (freq_t)cust_hi * 1000 > maxFreq};
     return;
   }
   M.title = list_owner == EZ_SCR_TX ? "TRANSMITTER CHECK: BAND" : "BAND SCAN: BAND";
@@ -2358,8 +2408,13 @@ EZ_GUARD static void model_list(void)
     int k = group_band(list_group, i);
     fmt_range(b, k);
     bool high = (freq_t)band_hi(k) * 1000 > maxFreq;
-    M.items[i] = (ez_item_t){bands[k].name, keep(b), 0, high};
+    M.items[i] = (ez_item_t){band_name(k), keep(b), 0, high};
   }
+  if (list_group == GRP_DEV && n < EZ_LIST_MAX) { // the LTE / NR bands: a list of their own
+    plot_printf(b, sizeof b, "%d bands  >", group_count(GRP_LTE));
+    M.items[n] = (ez_item_t){"LTE / NR", keep(b), 0, 0};
+  }
+  if (list_group == GRP_LTE) M.title = list_owner == EZ_SCR_TX ? "TRANSMITTER CHECK: LTE / NR" : "BAND SCAN: LTE / NR";
 }
 
 static void list_open(uint8_t kind, uint8_t sel)
@@ -2424,8 +2479,8 @@ EZ_GUARD static void model_menu(void)
   }
   ez_fmt_freq(b, sc_target, 3);
   M.items[MENU_SIGNAL].value = keep(b);
-  M.items[MENU_SCAN].value = bands[bs_band].name;
-  M.items[MENU_TX].value = bands[tx_band].name;
+  M.items[MENU_SCAN].value = band_name(bs_band);
+  M.items[MENU_TX].value = band_name(tx_band);
   M.items[MENU_GEN].value = gen_on ? "ON" : "off";
   {
     char *e = ez_fmt_freq(b, (freq_t)filt_start * 1000, 0);
@@ -2512,16 +2567,32 @@ static void list_choose(int i)
     }
     break;
   case LIST_GROUPS: {
+    if (i == GROUP_TOP) { list_open(LIST_CUSTOM, band_ok(BAND_CUSTOM) ? 2 : 0); break; }
     list_group = i;
-    // the band in use, if it is in this group
+    // the band in use, if it is in this group (or in LTE / NR, inside Radio and devices)
     int in_use = list_owner == EZ_SCR_TX ? tx_band : bs_band;
-    list_open(LIST_BANDS, bands[in_use].group == i && band_pos(in_use) >= 0 ? band_pos(in_use) : 0);
+    int sel = band_group(in_use) == i && band_pos(in_use) >= 0 ? band_pos(in_use) : 0;
+    if (i == GRP_DEV && band_group(in_use) == GRP_LTE) sel = group_count(GRP_DEV);
+    list_open(LIST_BANDS, sel);
     break;
   }
+  case LIST_CUSTOM:
+    if (i < 2) { kp_open_for(3 + i, i ? "STOP" : "START"); break; }
+    if (!band_ok(BAND_CUSTOM)) { note("Set start and stop first"); break; }
+    if (list_owner == EZ_SCR_TX) tx_band = BAND_CUSTOM;
+    else bs_band = BAND_CUSTOM;
+    go(list_owner);
+    break;
   case LIST_FIRMWARE:
     fw_ask(i);
     break;
   case LIST_BANDS:
+    if (list_group == GRP_DEV && i == group_count(GRP_DEV)) {   // LTE / NR
+      int in_use = list_owner == EZ_SCR_TX ? tx_band : bs_band;
+      list_group = GRP_LTE;
+      list_open(LIST_BANDS, band_group(in_use) == GRP_LTE && band_pos(in_use) >= 0 ? band_pos(in_use) : 0);
+      break;
+    }
     if (list_owner == EZ_SCR_TX) tx_band = group_band(list_group, i);
     else bs_band = group_band(list_group, i);
     go(list_owner);
@@ -2533,7 +2604,12 @@ static void list_choose(int i)
 static void list_back(void)
 {
   if (list_kind == LIST_FIRMWARE) { fw_pick = -1; list_open(LIST_SETTINGS, SET_SD_UPDATE); }
+  else if (list_kind == LIST_BANDS && list_group == GRP_LTE) {
+    list_group = GRP_DEV;                         // LTE / NR: back to Radio and devices
+    list_open(LIST_BANDS, group_count(GRP_DEV));
+  }
   else if (list_kind == LIST_BANDS) list_open(LIST_GROUPS, list_group);
+  else if (list_kind == LIST_CUSTOM) list_open(LIST_GROUPS, GROUP_TOP);
   else if (list_kind == LIST_GROUPS) go(list_owner);
   else go(EZ_SCR_MENU);
 }
@@ -2544,8 +2620,10 @@ static void list_back(void)
 static void band_list(uint8_t owner, uint8_t band)
 {
   if (tx_test != TT_IDLE) tx_test_end(TR_STOPPED);
-  unsigned g = bands[band].group;
-  list_group = g;
+  int g = band_group(band);
+  if (g == GRP_LTE) g = GRP_DEV;                  // LTE / NR sits in Radio and devices
+  if (g < 0) g = GROUP_TOP;                       // Custom range: the last line
+  list_group = g < GROUP_TOP ? g : GRP_HF;
   list_owner = owner;
   sweep_off();
   no_external_gain();
