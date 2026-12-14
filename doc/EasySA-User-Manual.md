@@ -1,6 +1,6 @@
 # EasySA User Manual
 
-**Task screens for the tinySA Ultra. Version 0.26. By OE4JHW.**
+**Task screens for the tinySA Ultra. Version 0.27. By OE4JHW.**
 
 EasySA replaces the menus of the tinySA Ultra with five task screens. Each one
 answers one question with a big number and a verdict: how strong is this signal,
@@ -72,7 +72,7 @@ To copy the file without taking the card out, use *SD card as USB drive* in
 EasySA, or STORAGE → USB DISK in the original firmware. The rest of this section
 is the way with a computer and DFU: for older firmware, or to make a backup.
 
-**With DFU.** You need the firmware file `EasySA-0.26-tinySA-Ultra.bin` from the
+**With DFU.** You need the firmware file `EasySA-0.27-tinySA-Ultra.bin` from the
 [Releases](https://github.com/AlpineRadioWaves/EasySA/releases) page and the
 program **dfu-util**:
 
@@ -109,7 +109,7 @@ Keep `tinysa-backup.bin` somewhere safe.
 **Step 3: flash EasySA.**
 
 ```
-dfu-util -d 0483:df11 -a 0 -s 0x08000000:leave -D EasySA-0.26-tinySA-Ultra.bin
+dfu-util -d 0483:df11 -a 0 -s 0x08000000:leave -D EasySA-0.27-tinySA-Ultra.bin
 ```
 
 The tinySA restarts with the EasySA main menu. Your calibration is kept.
@@ -350,13 +350,22 @@ what is common in Asia and the Pacific:
 | 3 | CB, FM radio (76-108 MHz, with Japan's band), Airband, DAB+, UHF CB (Australia, New Zealand), WiFi 2.4; **ISM**; **Cellular network** |
 
 **ISM** and **Cellular network**, the last lines of *Radio and devices*, open
-lists of their own (BACK returns to *Radio and devices*):
+lists of their own (BACK returns to *Radio and devices*).
 
-| Region | ISM | Cellular network (downlink) |
-|---|---|---|
-| 1 | ISM 433, ISM 868, ISM 915 | LTE/NR 700 (758-788 MHz), LTE/NR 800 (791-821), GSM 900 (925-960), LTE/NR 1800 (1805-1880), 2100 (2110-2170), 2600 (2620-2690), NR 3500 (3400-3800) |
-| 2 | ISM 915 | LTE 700 (729-756 MHz), Cell 850 (869-894), PCS 1900 (1930-1995), AWS 2100 (2110-2200), LTE/NR 2500 (2496-2690), NR 3700 (3700-3980) |
-| 3 | ISM 433, ISM 915 | LTE/NR 700 (758-803 MHz), GSM 900, LTE/NR 1800, 2100, 2600, NR 3500 (as in Region 1) |
+**ISM:** Region 1: ISM 433, ISM 868, ISM 915. Region 2: ISM 915. Region 3: ISM 433, ISM 915.
+
+**Cellular network** shows the frequencies used for mobile phones around the
+world (GSM, LTE and 5G NR alike), the same list in every region. The ranges are
+the downlink, what the base stations send:
+
+| Line | Range | Line | Range |
+|---|---|---|---|
+| 700 MHz | 729-803 MHz | 2100 MHz | 2110-2200 MHz |
+| 800 MHz | 791-821 MHz | 2300 MHz | 2300-2400 MHz |
+| 850 MHz | 869-894 MHz | 2600 MHz | 2496-2690 MHz |
+| 900 MHz | 925-960 MHz | 3500 MHz | 3300-3800 MHz |
+| 1800 MHz | 1805-1880 MHz | 3700 MHz | 3700-4200 MHz |
+| 1900 MHz | 1930-1995 MHz | | |
 
 Bands above 800 MHz (900 MHz on the ZS406 and ZS407) need Ultra mode; the list shows
 them in red without it.
@@ -641,7 +650,7 @@ The reference is dropped when you leave the Filter Test.
 | **SD card as USB drive** | The SD card appears as a drive on the computer (USB cable): copy the BMP and CSV files without taking the card out. Measuring stops meanwhile. Eject the drive on the computer, then touch the screen or press the jog. |
 | **Install firmware from SD card** | Lists the .bin files on the card (top folder). Choose one: EasySA shows the installed and the new version and asks; **INSTALL** checks the whole file, writes it and restarts the tinySA (about 15 s). Settings and calibration are kept. Needs a battery that is not almost empty. |
 | **Firmware update (DFU)** | Press once: *press again* appears. Press again: the tinySA goes into update mode for a new firmware. |
-| **EasySA 0.26** | The version, and on the right the exact build. |
+| **EasySA 0.27** | The version, and on the right the exact build. |
 
 **BACK** or a long press returns to the main menu.
 
@@ -834,7 +843,8 @@ waits for it. It also works with the original tinySA firmware.
 
 | Version | What changed |
 |---|---|
-| **0.26** | Radio and devices: ISM and Cellular network (GSM 900, LTE / NR) as lists of their own |
+| **0.27** | Cellular network: lines named by frequency (700 to 3700 MHz), the same in every region |
+| 0.26 | Radio and devices: ISM and Cellular network (GSM 900, LTE / NR) as lists of their own |
 | 0.25 | Band choice: LTE / NR (700 to 3500 MHz) inside Radio and devices; Custom range |
 | 0.24 | *Controlled by the computer* while the EasySA App (or the tinySA-App) uses the tinySA; back in the main menu |
 | 0.23 | `jog` command over USB (up, down, press) |
