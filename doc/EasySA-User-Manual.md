@@ -1,6 +1,6 @@
 # EasySA User Manual
 
-**Task screens for the tinySA Ultra. Version 0.20. By OE4JHW.**
+**Task screens for the tinySA Ultra. Version 0.21. By OE4JHW.**
 
 EasySA replaces the menus of the tinySA Ultra with five task screens. Each one
 answers one question with a big number and a verdict: how strong is this signal,
@@ -60,7 +60,7 @@ firmware (see [section 15](#15-going-back-to-the-original-firmware)).
 
 ## 2. Installing EasySA
 
-You need the firmware file `EasySA-0.20-tinySA-Ultra.bin` from the
+You need the firmware file `EasySA-0.21-tinySA-Ultra.bin` from the
 [Releases](https://github.com/AlpineRadioWaves/EasySA/releases) page and the
 program **dfu-util**:
 
@@ -97,7 +97,7 @@ Keep `tinysa-backup.bin` somewhere safe.
 **Step 3: flash EasySA.**
 
 ```
-dfu-util -d 0483:df11 -a 0 -s 0x08000000:leave -D EasySA-0.20-tinySA-Ultra.bin
+dfu-util -d 0483:df11 -a 0 -s 0x08000000:leave -D EasySA-0.21-tinySA-Ultra.bin
 ```
 
 The tinySA restarts with the EasySA main menu. Your calibration is kept.
@@ -592,8 +592,10 @@ The reference is dropped when you leave the Filter Test.
 | **Self test** | Opens the [self test](#12-self-test). On the right: the result of the last run. |
 | **Touch calibration** | Touch the five crosses one after the other: the four corners, then the middle. Saved in the tinySA (see below). |
 | **Greeting at power on** | ON / OFF. At power on, EasySA greets you like an old computer terminal in a 1983 film. A touch or the jog skips it. |
+| **SD card as USB drive** | The SD card appears as a drive on the computer (USB cable): copy the BMP and CSV files without taking the card out. Measuring stops meanwhile. Eject the drive on the computer, then touch the screen or press the jog. |
+| **Install firmware from SD card** | Lists the .bin files on the card (top folder). Choose one: EasySA shows the installed and the new version and asks; **INSTALL** checks the whole file, writes it and restarts the tinySA (about 15 s). Settings and calibration are kept. Needs a battery that is not almost empty. |
 | **Firmware update (DFU)** | Press once: *press again* appears. Press again: the tinySA goes into update mode for a new firmware. |
-| **EasySA 0.20** | The version, and on the right the exact build. |
+| **EasySA 0.21** | The version, and on the right the exact build. |
 
 **BACK** or a long press returns to the main menu.
 
@@ -610,7 +612,21 @@ the limits.
 
 ---
 
-![Typing the date](manual/12b-date.png) ![The greeting at power on](manual/00-greeting.png)
+![Typing the date](manual/12b-date.png) ![The SD card as a USB drive](manual/12c-usb-disk.png)
+
+![The .bin files on the card](manual/12d-firmware-files.png) ![Install firmware?](manual/12e-firmware-ask.png)
+
+**Firmware from the SD card.** Copy the .bin file to the card (for example with
+*SD card as USB drive*), then *Install firmware from SD card*. This way you can
+switch between EasySA and the original firmware without a computer, in both
+directions: the original firmware has *UPDATE FIRMWARE* in its STORAGE menu. Only
+firmware files with the update header can be installed this way: EasySA's, and
+the original firmware from version 1.4-245 on; for older ones use DFU (section 2).
+A bad file or a weak battery is found before anything is written, and the old
+firmware stays. If the power fails while writing, the update mode of section 2
+still works: it is built into the chip.
+
+![The greeting at power on](manual/00-greeting.png)
 
 ## 12. Self test
 
@@ -693,7 +709,9 @@ expected, what happened. A photo of the screen helps a lot.
 ## 15. Going back to the original firmware
 
 EasySA does not include the original firmware's menus, its level calibration,
-its file browser or loading files from the SD card. For those, flash the original firmware again:
+its file browser or loading files from the SD card. For those, install the
+original firmware again: from the SD card (Settings, *Install firmware from SD
+card*, section 11), or with DFU:
 
 1. Put the tinySA in update mode (section 2, step 1).
 2. Flash your backup, or the latest tinySA Ultra firmware from tinysa.org:
@@ -746,7 +764,8 @@ waits for it. It also works with the original tinySA firmware.
 
 | Version | What changed |
 |---|---|
-| **0.20** | Date and time in Settings: sets the tinySA's clock |
+| **0.21** | SD card as USB drive; Install firmware from SD card |
+| 0.20 | Date and time in Settings: sets the tinySA's clock |
 | 0.19 | The greeting types twice as fast |
 | 0.18 | A greeting at power on (Settings: Greeting at power on) |
 | 0.17 | SAVE BMP and SAVE CSV in the status bar: pictures and measurements to the SD card |

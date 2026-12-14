@@ -28,7 +28,7 @@ GitHub) or as [PDF](doc/EasySA-User-Manual.pdf) to download and print.
 **Hardware:** the tinySA Ultra (tinySA4, STM32F303, 4" screen). Not for the
 tinySA Basic. Other tinySA4 models have not been tried.
 
-**Status:** 0.20, tested on a real tinySA Ultra. A hobby project: use it at your
+**Status:** 0.21. 0.20 was tested on a real tinySA Ultra; 0.21 adds the SD card as USB drive and installing firmware from the SD card. A hobby project: use it at your
 own risk, and keep a backup of your unit (see *Install*).
 
 ## The screens
@@ -80,6 +80,9 @@ own risk, and keep a backup of your unit (see *Install*).
   (a nod to a 1983 film), firmware update (DFU).
 - **SAVE BMP / SAVE CSV** in the status bar: the screen as a picture, the
   measurement as a table, on the microSD card.
+- **SD card as USB drive** (copy the files without taking the card out) and
+  **Install firmware from SD card** (switch to the original firmware, or to a new
+  EasySA, without a computer).
 
 Kept over power off (battery backed registers, the flash with your calibration
 is not touched): theme, IARU region, greeting on/off, the frequencies and bands
