@@ -21,7 +21,7 @@
 #pragma GCC push_options
 #pragma GCC optimize ("Os")
 
-#define EZ_VERSION "0.26"
+#define EZ_VERSION "0.27"
 
 //==============================================================================
 // What the rest of the firmware expects from ui.c
@@ -711,8 +711,8 @@ static const ezband_t bands[] = {
   {"PMR446",   GRP_DEV, R1, SAME(446000, 446200)},
   {"ISM 433",  GRP_ISM, R1 | R3, SAME(433050, 434790)},
   {"ISM 868",  GRP_ISM, R1, SAME(863000, 870000)},
-  {"LTE/NR 800", GRP_CELL, R1, SAME(791000, 821000)},
-  {"GSM 900",  GRP_CELL, R1 | R3, SAME(925000, 960000)},
+  {"800 MHz",  GRP_CELL, RALL, SAME(791000, 821000)},    // band 20
+  {"900 MHz",  GRP_CELL, RALL, SAME(925000, 960000)},    // band 8
   {"DAB+",     GRP_DEV, R1 | R3, SAME(174000, 240000)},
   {"WiFi 2.4", GRP_DEV, RALL, SAME(2400000, 2483500)},
   // Amateur bands of Region 2 only
@@ -722,23 +722,25 @@ static const ezband_t bands[] = {
   {"MURS",      GRP_DEV, R2, SAME(151820, 154600)},
   {"NOAA WX",   GRP_DEV, R2, SAME(162400, 162550)},
   {"FRS/GMRS",  GRP_DEV, R2, SAME(462550, 467725)},
-  {"LTE 700",   GRP_CELL, R2, SAME(729000, 756000)},
-  {"Cell 850",  GRP_CELL, R2, SAME(869000, 894000)},
+  {"700 MHz",   GRP_CELL, RALL, SAME(729000, 803000)},   // bands 12, 13, 14, 17, 28
+  {"850 MHz",   GRP_CELL, RALL, SAME(869000, 894000)},   // band 5
   {"ISM 915",   GRP_ISM, RALL, SAME(902000, 928000)},  // US ISM band, in every region
   // Radio and devices of Region 3
   {"UHF CB",    GRP_DEV, R3, SAME(476400, 477420)},
-  {"LTE/NR 700", GRP_CELL, R3, SAME(758000, 803000)},
+  {"LTE/NR 700", GRP_CELL, 0, SAME(758000, 803000)},     // not shown: inside 700 MHz
   {"ISM 920",   GRP_DEV, 0, SAME(915000, 928000)},     // not shown: inside ISM 915; kept for the numbering
-  // LTE / NR (mobile phones; downlink, what the base stations send; 3GPP bands)
-  {"LTE/NR 700",  GRP_CELL, R1, SAME(758000, 788000)},          // band 28 / n28, as in Europe
-  {"LTE/NR 1800", GRP_CELL, R1 | R3, SAME(1805000, 1880000)},   // band 3
-  {"LTE/NR 2100", GRP_CELL, R1 | R3, SAME(2110000, 2170000)},   // band 1
-  {"LTE/NR 2600", GRP_CELL, R1 | R3, SAME(2620000, 2690000)},   // band 7
-  {"NR 3500",     GRP_CELL, R1 | R3, SAME(3400000, 3800000)},   // n78
-  {"PCS 1900",    GRP_CELL, R2, SAME(1930000, 1995000)},        // band 2 / 25
-  {"AWS 2100",    GRP_CELL, R2, SAME(2110000, 2200000)},        // band 66
-  {"LTE/NR 2500", GRP_CELL, R2, SAME(2496000, 2690000)},        // band 41 / n41
-  {"NR 3700",     GRP_CELL, R2, SAME(3700000, 3980000)},        // n77, C-band
+  // Cellular network: the frequencies used for mobile phones around the world, the
+  // same in every region (downlink, what the base stations send; 3GPP bands)
+  {"LTE/NR 700",  GRP_CELL, 0, SAME(758000, 788000)},       // not shown: inside 700 MHz
+  {"1800 MHz",    GRP_CELL, RALL, SAME(1805000, 1880000)},  // band 3
+  {"2100 MHz",    GRP_CELL, RALL, SAME(2110000, 2200000)},  // bands 1, 66
+  {"2600 MHz",    GRP_CELL, RALL, SAME(2496000, 2690000)},  // bands 7, 38, 41
+  {"3500 MHz",    GRP_CELL, RALL, SAME(3300000, 3800000)},  // n78
+  {"1900 MHz",    GRP_CELL, RALL, SAME(1930000, 1995000)},  // bands 2, 25
+  {"AWS 2100",    GRP_CELL, 0, SAME(2110000, 2200000)},     // not shown: inside 2100 MHz
+  {"LTE/NR 2500", GRP_CELL, 0, SAME(2496000, 2690000)},     // not shown: inside 2600 MHz
+  {"3700 MHz",    GRP_CELL, RALL, SAME(3700000, 4200000)},  // n77 (USA, Japan)
+  {"2300 MHz",    GRP_CELL, RALL, SAME(2300000, 2400000)},  // band 40 (Asia, India)
 };
 #define BAND_COUNT (sizeof bands / sizeof bands[0])
 #define BAND_2M  10
