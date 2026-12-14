@@ -16,11 +16,12 @@
 #include <math.h>
 #include "ez_screens.h"
 #include "ez_touchcal.h"
+#include "fw_update.h"
 
 #pragma GCC push_options
 #pragma GCC optimize ("Os")
 
-#define EZ_VERSION "0.20"
+#define EZ_VERSION "0.21"
 
 //==============================================================================
 // What the rest of the firmware expects from ui.c
@@ -87,12 +88,6 @@ void ui_measure(int m, int argc, char *argv[])
 
 void save_csv(uint8_t mask) { (void)mask; }
 
-#ifdef __USE_USB_MSC__
-void usb_disk_mode(void)
-{
-  shell_printf("usbdisk: not in EasySA, use the original tinySA firmware\r\n");
-}
-#endif
 
 // Called by the self test: back to the mode's defaults
 void menu_autosettings_cb(int item, uint16_t data)
@@ -2149,19 +2144,154 @@ EZ_GUARD static void model_keypad(void)
 //------------------------------------------------------------------------------
 // Lists: Settings, band groups, bands
 //------------------------------------------------------------------------------
-enum { LIST_SETTINGS, LIST_GROUPS, LIST_BANDS };
+enum { LIST_SETTINGS, LIST_GROUPS, LIST_BANDS, LIST_FIRMWARE };
 static uint8_t list_kind, list_sel, list_group, list_owner = EZ_SCR_SCAN;
 
-enum { SET_THEME, SET_REGION, SET_CLOCK, SET_ULTRA, SET_SELFTEST, SET_TOUCH_CAL, SET_GREETING, SET_DFU, SET_ABOUT, SET_COUNT };
+enum { SET_THEME, SET_REGION, SET_CLOCK, SET_ULTRA, SET_SELFTEST, SET_TOUCH_CAL, SET_GREETING,
+       SET_USB_DISK, SET_SD_UPDATE, SET_DFU, SET_ABOUT, SET_COUNT };
+
+//------------------------------------------------------------------------------
+// The SD card as a USB drive, and a firmware from the SD card
+//------------------------------------------------------------------------------
+static void show_now(const char *title, const char *big0, const char *big1, const char *text, const char *key);
+
+#ifdef __USE_USB_MSC__
+// USB DISK: the SD card is a USB drive on the computer (usb_msc.c), sweeping and
+// drawing stop until it is ejected there, or a touch or the jog ends it. Also from
+// the shell ("usbdisk on"). As ui.c of the original firmware.
+void usb_disk_mode(void)
+{
+  DWORD blocks = 0;
+  const char *error = NULL;
+  chSysLock();
+  msc_disk_mode = true;
+  chSysUnlock();
+  systime_t start = chVTGetSystemTimeX();
+  while (shell_direct_cmd && chVTGetSystemTimeX() - start < MS2ST(2000))   // a command may use SPI1
+    chThdSleepMilliseconds(5);
+  if (shell_direct_cmd)
+    error = "The tinySA is busy: try again.";
+  else if (!SD_Inserted())
+    error = "No SD card inserted.";
+  else {
+#ifdef __MCU_CLOCK_SHIFT__
+    clock_at_48MHz();                             // the sweep shifts the MCU clock, which also clocks USB
+#endif
+    SD_PowerOff();                                // a full card initialization
+    if ((disk_initialize(0) & STA_NOINIT) || disk_ioctl(0, GET_SECTOR_COUNT, &blocks) != RES_OK || blocks == 0)
+      error = "SD card error.";
+  }
+  char b[40];
+  plot_printf(b, sizeof b, "SD card, %d MB", (int)(blocks / 2048));
+  if (error)
+    show_now("USB DISK", error, NULL, "Touch the screen or press the jog to go back.", "BACK");
+  else
+    show_now("USB DISK", "The SD card is a USB drive", b,
+             "Copy the files on the computer. Measuring is stopped. When you are done, eject "
+             "the drive on the computer, then touch the screen or press the jog.", "DONE");
+  ili9341_bulk_finish();                          // no SPI1 use from here until msc_medium_stop()
+  msc_exit_request = false;
+  touch_wait_release();
+  if (!error)
+    msc_medium_start(blocks);
+  while (true) {
+    if (touch_check() == EVT_TOUCH_PRESSED) break;
+    if (btn_check() & EVT_BUTTON_SINGLE_CLICK) break;
+    if (msc_exit_request) break;
+    if (!error && (msc_eject_requested() || !SD_Inserted())) break;
+    chThdSleepMilliseconds(40);
+#ifdef __WATCHDOG__
+    wdgReset(&WDGD1);
+#endif
+  }
+  if (!error)
+    msc_medium_stop();
+  SD_PowerOff();                                  // the computer may have changed the card
+  msc_exit_request = false;
+  msc_enter_request = false;
+  msc_disk_mode = false;
+  touch_wait_release();
+  operation_requested = OP_NONE;
+  dirty = true;                                   // the hardware settings again on the next sweep
+  ez_dirty = true;
+}
+#endif
+
+// Install firmware from SD card: the .bin files in the card's top folder, then
+// the versions side by side, then fw_update.c does the rest (and restarts).
+#define FW_FILES 12
+static char fw_name[FW_FILES][FF_LFN_BUF + 1];
+static uint8_t fw_count;
+static int8_t fw_pick = -1;                       // the file asked about, -1 none
+static fw_header_t fw_new;
+
+static bool is_bin(const char *n)
+{
+  int l = strlen(n);
+  return l > 4 && n[l - 4] == '.' && (n[l - 3] | 32) == 'b' && (n[l - 2] | 32) == 'i' && (n[l - 1] | 32) == 'n';
+}
+
+// Read the list of .bin files; false and a note if there is no card or none
+static bool fw_scan(void)
+{
+  fw_count = 0;
+  fw_pick = -1;
+  if (!SD_Inserted()) { note("No SD card inserted"); return false; }
+  DIR dir;
+  FILINFO fi;
+  SD_PowerOff();
+  if (f_mount(fs_volume, "", 1) != FR_OK || f_opendir(&dir, "") != FR_OK) { note("SD card error"); return false; }
+  while (fw_count < FW_FILES && f_readdir(&dir, &fi) == FR_OK && fi.fname[0]) {
+    if (fi.fattrib & (AM_DIR | AM_HID | AM_SYS)) continue;
+    const char *n = is_bin(fi.fname) ? fi.fname : fi.altname;
+    if (!is_bin(n)) continue;
+    strncpy(fw_name[fw_count], n, FF_LFN_BUF);
+    fw_name[fw_count][FF_LFN_BUF] = 0;
+    fw_count++;
+  }
+  f_closedir(&dir);
+  if (!fw_count) { note("No .bin file on the SD card"); return false; }
+  return true;
+}
+
+// A file chosen: read its header, then ask
+static void fw_ask(int i)
+{
+  int err = fwu_begin();
+  if (err == FWU_OK) err = fwu_read_header(fw_name[i], &fw_new);
+  fwu_end();
+  if (err != FWU_OK) { note(fwu_error_text(err)); return; }
+  fw_pick = i;
+}
+
+// INSTALL: check the whole file, then update; returns only on an error
+static void fw_install(void)
+{
+  int i = fw_pick;
+  fw_pick = -1;
+  int err = fwu_begin();
+  if (err == FWU_OK) err = fwu_read_header(fw_name[i], &fw_new);
+  if (err == FWU_OK) {
+    show_now("INSTALL FIRMWARE", "Checking the file ...", NULL, "This takes a few seconds.", NULL);
+    err = fwu_prepare(fw_name[i], &fw_new);
+  }
+  if (err == FWU_OK) {
+    fwu_draw_screen(&fw_new);
+    fwu_start();                                  // writes the flash and restarts the tinySA
+  }
+  fwu_end();
+  note(fwu_error_text(err));
+}
 
 static int list_count(void)
 {
-  return list_kind == LIST_SETTINGS ? SET_COUNT : list_kind == LIST_GROUPS ? (int)GROUP_COUNT : group_count(list_group);
+  return list_kind == LIST_SETTINGS ? SET_COUNT : list_kind == LIST_GROUPS ? (int)GROUP_COUNT :
+         list_kind == LIST_FIRMWARE ? fw_count : group_count(list_group);
 }
 
 EZ_GUARD static void model_list(void)
 {
-  char b[EZ_LINE];
+  char b[EZ_LINE], *e;
   M.screen = EZ_SCR_LIST;
   M.n_items = list_count();
   M.sel = list_sel;
@@ -2177,8 +2307,32 @@ EZ_GUARD static void model_list(void)
     M.items[SET_SELFTEST]   = (ez_item_t){"Self test", st_result, st_failed == 0 && st_result, st_failed > 0};
     M.items[SET_TOUCH_CAL]  = (ez_item_t){"Touch calibration", "5 points", 0, 0};
     M.items[SET_GREETING]   = (ez_item_t){"Greeting at power on", ez_greet_off ? "OFF" : "ON", 0, 0};
+    M.items[SET_USB_DISK]   = (ez_item_t){"SD card as USB drive", NULL, 0, 0};
+    M.items[SET_SD_UPDATE]  = (ez_item_t){"Install firmware from SD card", NULL, 0, 0};
     M.items[SET_DFU]        = (ez_item_t){"Firmware update (DFU)", dfu_armed ? "press again" : NULL, 0, dfu_armed};
     M.items[SET_ABOUT]      = (ez_item_t){"EasySA " EZ_VERSION, VERSION, 0, 0};
+    return;
+  }
+  if (list_kind == LIST_FIRMWARE) {
+    if (fw_pick >= 0) {                           // ask: the versions side by side
+      e = cat_str(b, "Installed: ");
+      cat_str(e, fw_header.version);
+      M.info_big[0] = keep(b);
+      e = cat_str(b, "New: ");
+      cat_str(e, fw_new.version);
+      M.info_big[1] = keep(b);
+      M.info_title = "INSTALL FIRMWARE?";
+      M.info = fw_name[fw_pick];
+      M.info2 = "Settings and calibration are kept. It takes about 15 seconds, then the "
+                "tinySA restarts. Do not switch it off meanwhile.";
+      memset(M.keys, 0, sizeof M.keys);
+      M.keys[0] = "INSTALL"; M.keys[1] = "CANCEL"; M.main_key = 1;
+      M.title = "INSTALL FIRMWARE";
+      return;
+    }
+    M.title = "INSTALL FIRMWARE: FILE";
+    M.keys[2] = "CHOOSE";
+    for (int i = 0; i < fw_count; i++) M.items[i] = (ez_item_t){fw_name[i], NULL, 0, 0};
     return;
   }
   M.keys[2] = "OPEN";
@@ -2322,6 +2476,10 @@ static void list_choose(int i)
     case SET_SELFTEST:   st_phase = ST_IDLE; go(EZ_SCR_SELFTEST); break;
     case SET_TOUCH_CAL:  touch_cal_exec(); break;
     case SET_GREETING:   ez_greet_off = !ez_greet_off; ez_store(); break;
+#ifdef __USE_USB_MSC__
+    case SET_USB_DISK:   usb_disk_mode(); break;
+#endif
+    case SET_SD_UPDATE:  if (fw_scan()) list_open(LIST_FIRMWARE, 0); break;
     case SET_DFU:
       if (dfu_armed) enter_dfu();
       dfu_armed = 1;
@@ -2335,6 +2493,9 @@ static void list_choose(int i)
     list_open(LIST_BANDS, bands[in_use].group == i && band_pos(in_use) >= 0 ? band_pos(in_use) : 0);
     break;
   }
+  case LIST_FIRMWARE:
+    fw_ask(i);
+    break;
   case LIST_BANDS:
     if (list_owner == EZ_SCR_TX) tx_band = group_band(list_group, i);
     else bs_band = group_band(list_group, i);
@@ -2346,7 +2507,8 @@ static void list_choose(int i)
 
 static void list_back(void)
 {
-  if (list_kind == LIST_BANDS) list_open(LIST_GROUPS, list_group);
+  if (list_kind == LIST_FIRMWARE) { fw_pick = -1; list_open(LIST_SETTINGS, SET_SD_UPDATE); }
+  else if (list_kind == LIST_BANDS) list_open(LIST_GROUPS, list_group);
   else if (list_kind == LIST_GROUPS) go(list_owner);
   else go(EZ_SCR_MENU);
 }
@@ -2372,6 +2534,7 @@ static void on_jog_move(int dir)
   switch (ez_screen) {
   case EZ_SCR_MENU:   menu_sel = (menu_sel + MENU_COUNT + dir) % MENU_COUNT; break;
   case EZ_SCR_LIST: {
+    if (list_kind == LIST_FIRMWARE && fw_pick >= 0) break;
     int n = list_count();
     list_sel = (list_sel + n + dir) % n;
     dfu_armed = 0;
@@ -2396,7 +2559,10 @@ static void on_jog_press(void)
   if (ez_screen == EZ_SCR_SCAN && bs_info) { bs_info = false; return; }
   switch (ez_screen) {
   case EZ_SCR_MENU:   menu_open(menu_sel); break;
-  case EZ_SCR_LIST:   list_choose(list_sel); break;
+  case EZ_SCR_LIST:
+    if (list_kind == LIST_FIRMWARE && fw_pick >= 0) fw_pick = -1;   // the jog: CANCEL
+    else list_choose(list_sel);
+    break;
   case EZ_SCR_SIGNAL: sc_span = (sc_span + 1) % SC_SPANS; sc_apply(); break;
   case EZ_SCR_SCAN:   bs_check(); break;
   case EZ_SCR_TX:     ez_screen = EZ_SCR_TXDETAIL; break;   // the big view
@@ -2432,6 +2598,11 @@ static void on_key(int k)
     else if (k == 2) menu_open(menu_sel);
     break;
   case EZ_SCR_LIST:
+    if (list_kind == LIST_FIRMWARE && fw_pick >= 0) {   // INSTALL, CANCEL
+      if (k == 0) fw_install();
+      else fw_pick = -1;
+      break;
+    }
     if (k == 0) on_jog_move(-1);
     else if (k == 1) on_jog_move(1);
     else if (k == 2) list_choose(list_sel);
@@ -2644,6 +2815,8 @@ static void on_touch(int x, int y)
     int rh = (EZ_KEYS_Y - EZ_STATUS_H) / MENU_COUNT; if (rh > 44) rh = 44;
     int i = (y - EZ_STATUS_H) / rh;
     if (i < MENU_COUNT) { if (i == menu_sel) menu_open(i); else menu_sel = i; }
+  } else if (ez_screen == EZ_SCR_LIST && list_kind == LIST_FIRMWARE && fw_pick >= 0) {
+    // asking: only the keys count
   } else if (ez_screen == EZ_SCR_LIST && y >= EZ_STATUS_H) {
     int n = list_count();
     int rh = (EZ_KEYS_Y - EZ_STATUS_H) / n; if (rh > 34) rh = 34;
@@ -2741,6 +2914,25 @@ static void greeting(void)
     chThdSleepMilliseconds(150);
     if (greet_skip()) return;
   }
+}
+
+// A message on the whole screen, drawn at once (the keys as given, NULL none)
+static void show_now(const char *title, const char *big0, const char *big1, const char *text, const char *key)
+{
+  memset(&M, 0, sizeof M);
+  txt_n = 0;
+  M.theme = ez_theme;
+  M.battery = battery_percent();
+  M.screen = ez_screen;
+  M.title = title;
+  M.info_title = title;
+  M.info_big[0] = big0;
+  M.info_big[1] = big1;
+  M.info2 = text;
+  M.keys[0] = key;
+  M.main_key = key ? 0 : -1;
+  ez_build(&M);
+  dt_gfx_render(0, DT_H, spi_buffer, SPI_BUFFER_SIZE, flush);
 }
 
 EZ_GUARD static void ez_redraw(void)

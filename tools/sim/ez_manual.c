@@ -17,7 +17,7 @@
 #include "ez_screens.h"
 
 #ifndef EZ_DOC_VERSION
-#define EZ_DOC_VERSION "0.20"
+#define EZ_DOC_VERSION "0.21"
 #endif
 #ifndef EZ_DOC_HASH
 #define EZ_DOC_HASH "0000000"
@@ -329,15 +329,45 @@ int main(void) {
   m.items[4] = (ez_item_t){"Self test", "pass", 1, 0};
   m.items[5] = (ez_item_t){"Touch calibration", "5 points"};
   m.items[6] = (ez_item_t){"Greeting at power on", "ON"};
-  m.items[7] = (ez_item_t){"Firmware update (DFU)", NULL};
-  m.items[8] = (ez_item_t){"EasySA " EZ_DOC_VERSION, "EasySA4_" EZ_DOC_HASH};
-  m.n_items = 9; m.sel = 2;
+  m.items[7] = (ez_item_t){"SD card as USB drive", NULL};
+  m.items[8] = (ez_item_t){"Install firmware from SD card", NULL};
+  m.items[9] = (ez_item_t){"Firmware update (DFU)", NULL};
+  m.items[10] = (ez_item_t){"EasySA " EZ_DOC_VERSION, "EasySA4_" EZ_DOC_HASH};
+  m.n_items = 11; m.sel = 7;
   list_keys(&m, "CHANGE");
   shot(&m, "12-settings");
   base(&m, EZ_SCR_KEYPAD, "DATE");
   m.kp_value = "2026-12-1"; m.kp_sel = 11; m.kp_plain = true;
   m.kp_hint = "TYPE THE DATE: YYYYMMDD, THEN OK.  NOW 2026-12-13 20:27";
   shot(&m, "12b-date");
+  // the SD card as a USB drive
+  base(&m, EZ_SCR_LIST, "USB DISK");
+  m.save_keys = 0;
+  m.info_title = "USB DISK";
+  m.info_big[0] = "The SD card is a USB drive";
+  m.info_big[1] = "SD card, 30436 MB";
+  m.info2 = "Copy the files on the computer. Measuring is stopped. When you are done, eject "
+            "the drive on the computer, then touch the screen or press the jog.";
+  m.keys[0] = "DONE"; m.main_key = 0;
+  shot(&m, "12c-usb-disk");
+  // install firmware from the SD card: the files, then the question
+  base(&m, EZ_SCR_LIST, "INSTALL FIRMWARE: FILE");
+  m.items[0] = (ez_item_t){"EasySA-0.21-tinySA-Ultra.bin", NULL};
+  m.items[1] = (ez_item_t){"EasySA-0.20-tinySA-Ultra.bin", NULL};
+  m.items[2] = (ez_item_t){"tinySA4_v1.4-345.bin", NULL};
+  m.n_items = 3; m.sel = 2;
+  list_keys(&m, "CHOOSE");
+  shot(&m, "12d-firmware-files");
+  base(&m, EZ_SCR_LIST, "INSTALL FIRMWARE");
+  m.save_keys = 0;
+  m.info_title = "INSTALL FIRMWARE?";
+  m.info_big[0] = "Installed: EasySA4_" EZ_DOC_HASH;
+  m.info_big[1] = "New: tinySA4_v1.4-345-gf38c7d7";
+  m.info = "tinySA4_v1.4-345.bin";
+  m.info2 = "Settings and calibration are kept. It takes about 15 seconds, then the "
+            "tinySA restarts. Do not switch it off meanwhile.";
+  m.keys[0] = "INSTALL"; m.keys[1] = "CANCEL"; m.main_key = 1;
+  shot(&m, "12e-firmware-ask");
 
   // Self test
   base(&m, EZ_SCR_SELFTEST, "SELF TEST");
