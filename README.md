@@ -28,7 +28,7 @@ GitHub) or as [PDF](doc/EasySA-User-Manual.pdf) to download and print.
 **Hardware:** the tinySA Ultra (tinySA4, STM32F303, 4" screen). Not for the
 tinySA Basic. Other tinySA4 models have not been tried.
 
-**Status:** 0.25. 0.24 runs on a real tinySA Ultra; 0.25 adds LTE / NR bands and a custom range. A hobby project: use it at your
+**Status:** 0.26. 0.25 runs on a real tinySA Ultra; 0.26 sorts the ISM and cellular bands into lists of their own. A hobby project: use it at your
 own risk, and keep a backup of your unit (see *Install*).
 
 ## The screens
@@ -45,8 +45,8 @@ own risk, and keep a backup of your unit (see *Install*).
   to 23 cm with the region's limits (Region 2 adds 1.25 m and 33 cm), and the
   radio and device bands of the region, e.g. PMR446, ISM 868, DAB+ in Region 1;
   FRS/GMRS, MURS, NOAA WX in Region 2; UHF CB in Region 3; the US ISM band
-  902-928 MHz (ISM 915) in all of them. The mobile bands are in their own list, **LTE / NR**
-  (700 to 3500 MHz), and **Custom range** scans a start and stop of your own.
+  902-928 MHz (ISM 915) in all of them. The ISM bands and the mobile bands (GSM 900, LTE / NR from
+  700 to 3500 MHz) have lists of their own, **ISM** and **Cellular network**, and **Custom range** scans a start and stop of your own.
   HOLD keeps the
   peaks, for signals that come and go. CHECK opens Signal Check on the selected
   signal.

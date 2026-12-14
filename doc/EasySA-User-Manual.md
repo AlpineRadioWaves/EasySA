@@ -1,6 +1,6 @@
 # EasySA User Manual
 
-**Task screens for the tinySA Ultra. Version 0.25. By OE4JHW.**
+**Task screens for the tinySA Ultra. Version 0.26. By OE4JHW.**
 
 EasySA replaces the menus of the tinySA Ultra with five task screens. Each one
 answers one question with a big number and a verdict: how strong is this signal,
@@ -72,7 +72,7 @@ To copy the file without taking the card out, use *SD card as USB drive* in
 EasySA, or STORAGE → USB DISK in the original firmware. The rest of this section
 is the way with a computer and DFU: for older firmware, or to make a backup.
 
-**With DFU.** You need the firmware file `EasySA-0.25-tinySA-Ultra.bin` from the
+**With DFU.** You need the firmware file `EasySA-0.26-tinySA-Ultra.bin` from the
 [Releases](https://github.com/AlpineRadioWaves/EasySA/releases) page and the
 program **dfu-util**:
 
@@ -109,7 +109,7 @@ Keep `tinysa-backup.bin` somewhere safe.
 **Step 3: flash EasySA.**
 
 ```
-dfu-util -d 0483:df11 -a 0 -s 0x08000000:leave -D EasySA-0.25-tinySA-Ultra.bin
+dfu-util -d 0483:df11 -a 0 -s 0x08000000:leave -D EasySA-0.26-tinySA-Ultra.bin
 ```
 
 The tinySA restarts with the EasySA main menu. Your calibration is kept.
@@ -312,7 +312,7 @@ without a change. The Transmitter Check chooses its band the same way.
 |---|---|
 | Amateur HF | 160 m, 80 m, 40 m, 30 m, 20 m, 17 m, 15 m, 12 m, 10 m |
 | Amateur VHF / UHF | 6 m, 2 m, 70 cm, 23 cm; in Region 2 also 1.25 m and 33 cm |
-| Radio and devices | depends on the region, see below; the last line, **LTE / NR**, opens the mobile phone bands |
+| Radio and devices | depends on the region, see below; its last lines, **ISM** and **Cellular network**, open lists of their own |
 | Custom range | your own start and stop, see below |
 
 The lists are sorted by frequency and show each band's exact limits.
@@ -345,23 +345,23 @@ what is common in Asia and the Pacific:
 
 | Region | Radio and devices |
 |---|---|
-| 1 | CB, FM radio (87.5-108 MHz), Airband, DAB+, ISM 433, PMR446, ISM 868, ISM 915, GSM 900, WiFi 2.4 |
-| 2 | CB, FM radio (88-108 MHz), Airband, MURS, NOAA WX, FRS/GMRS, ISM 915, WiFi 2.4 |
-| 3 | CB, FM radio (76-108 MHz, with Japan's band), Airband, DAB+, ISM 433, UHF CB (Australia, New Zealand), ISM 915, GSM 900, WiFi 2.4 |
+| 1 | CB, FM radio (87.5-108 MHz), Airband, DAB+, PMR446, WiFi 2.4; **ISM**; **Cellular network** |
+| 2 | CB, FM radio (88-108 MHz), Airband, MURS, NOAA WX, FRS/GMRS, WiFi 2.4; **ISM**; **Cellular network** |
+| 3 | CB, FM radio (76-108 MHz, with Japan's band), Airband, DAB+, UHF CB (Australia, New Zealand), WiFi 2.4; **ISM**; **Cellular network** |
 
-**LTE / NR**, the last line of *Radio and devices*, opens the mobile phone bands
-(BACK returns to *Radio and devices*):
+**ISM** and **Cellular network**, the last lines of *Radio and devices*, open
+lists of their own (BACK returns to *Radio and devices*):
 
-| Region | LTE / NR (downlink) |
-|---|---|
-| 1 | LTE/NR 700 (758-788 MHz), 800 (791-821), 1800 (1805-1880), 2100 (2110-2170), 2600 (2620-2690), NR 3500 (3400-3800) |
-| 2 | LTE 700 (729-756 MHz), Cell 850 (869-894), PCS 1900 (1930-1995), AWS 2100 (2110-2200), LTE/NR 2500 (2496-2690), NR 3700 (3700-3980) |
-| 3 | LTE/NR 700 (758-803 MHz), 1800, 2100, 2600, NR 3500 (as in Region 1) |
+| Region | ISM | Cellular network (downlink) |
+|---|---|---|
+| 1 | ISM 433, ISM 868, ISM 915 | LTE/NR 700 (758-788 MHz), LTE/NR 800 (791-821), GSM 900 (925-960), LTE/NR 1800 (1805-1880), 2100 (2110-2170), 2600 (2620-2690), NR 3500 (3400-3800) |
+| 2 | ISM 915 | LTE 700 (729-756 MHz), Cell 850 (869-894), PCS 1900 (1930-1995), AWS 2100 (2110-2200), LTE/NR 2500 (2496-2690), NR 3700 (3700-3980) |
+| 3 | ISM 433, ISM 915 | LTE/NR 700 (758-803 MHz), GSM 900, LTE/NR 1800, 2100, 2600, NR 3500 (as in Region 1) |
 
 Bands above 800 MHz (900 MHz on the ZS406 and ZS407) need Ultra mode; the list shows
 them in red without it.
 
-![LTE / NR](manual/06e-lte-nr.png)
+![Cellular network](manual/06e-cellular.png)
 
 **Custom range** (the last line of the groups) scans a range of your own:
 *Start* and *Stop* open the keypad (type the frequency, then its unit),
@@ -641,7 +641,7 @@ The reference is dropped when you leave the Filter Test.
 | **SD card as USB drive** | The SD card appears as a drive on the computer (USB cable): copy the BMP and CSV files without taking the card out. Measuring stops meanwhile. Eject the drive on the computer, then touch the screen or press the jog. |
 | **Install firmware from SD card** | Lists the .bin files on the card (top folder). Choose one: EasySA shows the installed and the new version and asks; **INSTALL** checks the whole file, writes it and restarts the tinySA (about 15 s). Settings and calibration are kept. Needs a battery that is not almost empty. |
 | **Firmware update (DFU)** | Press once: *press again* appears. Press again: the tinySA goes into update mode for a new firmware. |
-| **EasySA 0.25** | The version, and on the right the exact build. |
+| **EasySA 0.26** | The version, and on the right the exact build. |
 
 **BACK** or a long press returns to the main menu.
 
@@ -834,7 +834,8 @@ waits for it. It also works with the original tinySA firmware.
 
 | Version | What changed |
 |---|---|
-| **0.25** | Band choice: LTE / NR (700 to 3500 MHz) inside Radio and devices; Custom range |
+| **0.26** | Radio and devices: ISM and Cellular network (GSM 900, LTE / NR) as lists of their own |
+| 0.25 | Band choice: LTE / NR (700 to 3500 MHz) inside Radio and devices; Custom range |
 | 0.24 | *Controlled by the computer* while the EasySA App (or the tinySA-App) uses the tinySA; back in the main menu |
 | 0.23 | `jog` command over USB (up, down, press) |
 | 0.22 | DISPLAY ▲▼ in the main menu: the screen upside down |
