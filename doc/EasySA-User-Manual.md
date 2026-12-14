@@ -367,6 +367,17 @@ the downlink, what the base stations send:
 | 1800 MHz | 1805-1880 MHz | 3700 MHz | 3700-4200 MHz |
 | 1900 MHz | 1930-1995 MHz | | |
 
+The lines are named by frequency only, because one range is used by several
+systems: 900 MHz, for example, carries GSM, LTE and 5G NR, depending on the
+country and the operator. Some ranges overlap (700 / 800 MHz, 3500 / 3700 MHz),
+as they do in the 3GPP band plans. Transmitter Check offers the same lists.
+
+**What you see in a cellular band:** base stations send all the time, so a Band
+Scan shows wide, flat blocks: about 5 MHz wide for LTE, 10 to 100 MHz for 5G NR,
+and narrow 200 kHz carriers for GSM. The level shown depends on the RBW, so
+compare blocks at the same RBW. Phones send on other frequencies (the uplink),
+which these lines do not cover; use **Custom range** for them.
+
 Bands above 800 MHz (900 MHz on the ZS406 and ZS407) need Ultra mode; the list shows
 them in red without it.
 
@@ -731,7 +742,9 @@ firmware uses to remember its last settings:
 - Filter Test: the frequency range.
 
 If this memory is ever lost (for example after the battery was completely
-empty), EasySA starts with its defaults. Ultra mode and the touch calibration are
+empty), EasySA starts with its defaults. If a remembered band is no longer in the
+list (after an update that changed the lists, as 0.27 did for the cellular bands),
+Band Scan starts on 2 m and Transmitter Check on 20 m; choose your band once again. Ultra mode and the touch calibration are
 saved in the tinySA's flash instead, together with its calibration.
 
 ---
