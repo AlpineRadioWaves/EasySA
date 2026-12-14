@@ -65,6 +65,19 @@ off; Escape switches it off. The signal comes from the CAL port.
 The tinySA works on its own again, and the app shows its screen live (as EasySA Screen
 Capture). **x1 / x2 / x3** sets the size, **Save PNG** saves it. Back on Spectrum or Generator, the computer takes over again.
 
+## As a program of its own (PyInstaller)
+
+The icon is in `icon/` (`easysa.icns` for the Mac, `easysa.ico` for Windows; `make_icon.py`
+draws it again). With `pip3 install pyinstaller`:
+
+```
+Mac:      pyinstaller --windowed --onefile --name "EasySA App" --icon icon/easysa.icns easysa_app.py
+Windows:  pyinstaller --windowed --onefile --name "EasySA App" --icon icon/easysa.ico easysa_app.py
+```
+
+The program is then in `dist/`. Build it on the system it is for: a Mac makes the .app,
+Windows the .exe.
+
 ## How it works
 
 Commands over the USB serial port: `ui off` and `pause` (the app takes over), `scanraw` (one

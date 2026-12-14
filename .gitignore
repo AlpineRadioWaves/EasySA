@@ -29,3 +29,4 @@ tools/sim/ez_sim32
 !tools/screen/*.py
 !tools/app/*.py
 __pycache__/
+!tools/app/icon/*
