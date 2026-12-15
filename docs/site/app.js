@@ -70,13 +70,42 @@ const SA_BANDS = [
   ["WiFi 2.4", 2400, 2483.5], ["13 cm", 2300, 2450],
 ];
 
+// ============================================================================ the two models
+// The tinySA Ultra and the small tinySA (2.8", "Basic") differ in screen, commands and ranges
+const SA_MODELS = {
+  ultra: {name: "tinySA Ultra", width: 480, height: 320, zero: 174, maxMHz: 6000,
+          rbw: ["auto", "1", "3", "10", "30", "100", "300", "850"],
+          mods: [["off", "off"], ["am", "AM"], ["fm", "FM"]]},
+  basic: {name: "small tinySA (2.8\")", width: 320, height: 240, zero: 128, maxMHz: 960,
+          rbw: ["auto", "3", "10", "30", "100", "300", "600"],
+          mods: [["off", "off"], ["am", "AM"], ["nfm", "FM narrow"], ["wfm", "FM wide"]],
+          lowMax: 350e6, highMin: 240e6,                       // LOW and HIGH connectors
+          level: {low: [-76, -6], high: [-38, 13]}},
+};
+// The model from the version: EasySA / tinySA4 is the Ultra, EasySA-Lite / tinySA the small one
+function modelOf(version, lines) {
+  if (/EasySA-Lite_/.test(version)) return "basic";
+  if (/EasySA4_|tinySA4_/.test(version)) return "ultra";
+  if (/^tinySA_/.test(version)) return "basic";
+  if (lines.some(l => /HW Version/.test(l))) return "ultra";
+  return null;                                   // unknown: the app asks
+}
+// The connector of the small tinySA for a range: "low", "high", or null if it spans both
+function basicPort(lo, hi) {
+  const b = SA_MODELS.basic;
+  if (hi <= b.lowMax) return "low";
+  if (lo >= b.highMin) return "high";
+  return null;
+}
+
 // ============================================================================ the tinySA over Web Serial
 // USB ids: the tinySA Ultra has its own (1781:0a44), the first tinySA the ST pair (0483:5740)
 const USB_SERIAL = [{usbVendorId: 0x1781, usbProductId: 0x0a44}, {usbVendorId: 0x0483, usbProductId: 0x5740}];
 class TinySA {
   constructor(port) {
     this.port = port; this.q = new ByteQueue(); this.waiter = null; this.closed = false;
-    this.info = {easy: false, version: "", width: 480, height: 320, title: "tinySA", zero: 174};
+    this.info = {easy: false, version: "", width: 480, height: 320, title: "tinySA", zero: 174, model: "ultra"};
+    this.conn = "low";                           // the small tinySA: the connector in use
     this.lock = Promise.resolve();
   }
   run(fn) { const p = this.lock.then(fn, fn); this.lock = p.catch(() => {}); return p; }
@@ -167,11 +196,21 @@ class TinySA {
     const i = this.info;
     const v = await this.command("version");
     i.version = (v[0] || "tinySA").trim();
-    const ultra = v.some(l => /HW Version/.test(l)) || /tinySA4|EasySA4/.test(i.version);
-    i.width = ultra ? 480 : 320; i.height = ultra ? 320 : 240; i.zero = ultra ? 174 : 128;
-    i.ultra = ultra;
+    i.detected = modelOf(i.version, v);
     i.easy = /^EasySA/.test(i.version);
     i.title = i.version;
+    this.setModel(i.detected || "ultra");
+  }
+  setModel(m) {
+    const i = this.info, d = SA_MODELS[m];
+    i.model = m; i.ultra = m === "ultra";
+    i.width = d.width; i.height = d.height; i.zero = d.zero;
+  }
+  // the small tinySA: switch the connector (mode low|high input|output) when it changes
+  async setPort(port, io) {
+    if (this.info.model !== "basic" || (this.conn === port && this.io === io)) return;
+    await this.command(`mode ${port} ${io}`);
+    this.conn = port; this.io = io;
   }
   // the screen as RGBA ImageData ("capture": raw RGB565, or "BM" RLE8 in some firmware)
   async capture() {
@@ -231,7 +270,13 @@ class TinySA {
       if (!await this.waitData(20000)) throw new DeviceError("the sweep did not start");
     }
     while (n < points) {
+      if (this.q.length && this.q.peek(0) === 0x7d) {       // "}": the sweep ended early
+        this.q.skip(1);
+        await this.endPrompt(1000);
+        throw new BusyError("sweep stopped at the tinySA");
+      }
       while (this.q.length >= 3 && n < points) {
+        if (this.q.peek(0) === 0x7d) break;
         if (this.q.peek(0) !== 0x78) throw new DeviceError("sweep data damaged");
         let v = this.q.peek(1) | (this.q.peek(2) << 8);
         if (v >= 32768) v -= 65536;
@@ -239,24 +284,31 @@ class TinySA {
         this.q.skip(3);
       }
       if (partial && performance.now() - last > 150) { partial(lv, n); last = performance.now(); }
-      if (n < points && !await this.waitData(20000)) throw new DeviceError("the sweep stopped");
+      const ended = this.q.length && this.q.peek(0) === 0x7d;
+      if (n < points && !ended && !await this.waitData(20000)) throw new DeviceError("the sweep stopped");
     }
     await this.endPrompt(3000);
     return lv;
   }
   // the program takes the tinySA (EasySA shows "REMOTE"), or gives it back
   async enter(mode, old) {
-    if (old === "generator" && mode !== "generator") { await this.command("output off"); await this.command("mode input"); }
+    const basic = this.info.model === "basic";
+    this.io = null;                              // the small tinySA: set its mode again
+    const input = () => basic ? this.setPort(this.conn, "input") : this.command("mode input");
+    if (old === "generator" && mode !== "generator") { await this.command("output off"); await input(); }
     if (mode === "mirror") {
       if (old && old !== "mirror") { await this.command("resume"); await this.command("ui on"); }
     } else {
       await this.command("pause"); await this.command("ui off");
-      if (mode === "generator") { await this.command("mode output"); await this.command("output off"); }
-      else await this.command("mode input");
+      if (mode === "generator") {
+        if (basic) await this.setPort(this.conn, "output"); else await this.command("mode output");
+        await this.command("output off");
+      } else await input();
     }
   }
   async leave() {
-    for (const c of ["output off", "mode input", "rbw auto", "attenuate auto", "resume", "ui on"])
+    const input = this.info.model === "basic" ? "mode low input" : "mode input";
+    for (const c of ["output off", input, "rbw auto", "attenuate auto", "resume", "ui on"])
       try { await this.command(c); } catch (e) {}
   }
 }
@@ -266,7 +318,8 @@ const DEMO_SCREENS = ["01-main-menu", "04-band-scan", "04c-waterfall", "02-signa
                       "07c-harmonics", "09-signal-generator", "11-filter-test", "12-settings"];
 class DemoSA {
   constructor() {
-    this.info = {easy: true, version: "EasySA 0.28 (demo device)", width: 480, height: 320, title: "EasySA 0.28 (demo device)", zero: 174};
+    this.info = {easy: true, version: "EasySA 0.29 (demo device)", width: 480, height: 320, title: "EasySA 0.29 (demo device)",
+                 zero: 174, model: "ultra", ultra: true, detected: "ultra"};
     this.lock = Promise.resolve(); this.cache = {}; this.t0 = Date.now(); this.shown = -1;
     this.gen = {on: false, f: 0, level: 0};
   }
@@ -305,6 +358,8 @@ class DemoSA {
   async command() { return []; }
   async enter() {}
   async leave() {}
+  setModel() {}
+  async setPort() {}
 }
 
 // ============================================================================ spectrum chart
@@ -424,9 +479,16 @@ function appInit() {
   $("a-save").onclick = saveScreen; $("a-copy").onclick = copyScreen;
   sizeScreen(); blankScreen("connect a tinySA");
   // spectrum
+  $("a-model").onchange = async () => {
+    const d = app.dev; if (!d) return;
+    sv("model-" + d.info.version, $("a-model").value);
+    d.setModel($("a-model").value);
+    applyModel(); connectedStatus();
+    const s = app.mode; app.mode = null;
+    await enterMode(s || subMode());
+  };
   const bs = $("s-band");
-  bs.add(new Option("Custom", "Custom"));
-  for (const [n] of SA_BANDS) bs.add(new Option(n, n));
+  for (const [v] of [["Custom"]].concat(SA_BANDS)) bs.add(new Option(v, v));
   bs.value = st("band", "FM radio");
   $("s-start").value = st("start", "87.5"); $("s-stop").value = st("stop", "108");
   for (const id of ["s-points", "s-rbw", "s-att"]) $(id).value = st(id, $(id).value);
@@ -465,7 +527,7 @@ function appInit() {
   for (const id of ["g-mod", "g-modf", "g-depth", "g-dev"]) $(id).onchange = () => genSend("mod");
   $("g-rf").onclick = () => { app.gen.on = !app.gen.on; genShow(); devCall(d => d.command(app.gen.on ? "output on" : "output off")); };
   document.addEventListener("keydown", e => { if (e.key === "Escape" && app.gen.on) $("g-rf").click(); });
-  genShow(); genSend("ui");
+  genShow(); applyModel();
   showSub(subMode());
   setConnected(false);
 }
@@ -477,6 +539,7 @@ function showSub(s) {
 }
 async function subTab(s) {
   sv("sub", s); showSub(s);
+  if (app.dev) connectedStatus();                 // no old message from another tab
   if (s !== "spectrum") setRun(false);
   if (app.dev) await enterMode(s);
   if (s === "mirror") scheduleFrame(50);
@@ -509,9 +572,13 @@ async function connectDev(dev) {
   }
   app.dev = dev; app.mode = null;
   dev.onlost = () => lost("connection lost");
+  // the model: as chosen before for this firmware, as recognized, or asked
+  let m = st("model-" + dev.info.version, "") || dev.info.detected;
+  if (!m) m = await askModel(dev.info.version);
+  dev.setModel(m);
   setConnected(true);
-  appStatus("Connected: " + dev.info.title + (dev.info.ultra === false
-    ? " (small tinySA): Screen Mirror works; Spectrum and Generator are made for the tinySA Ultra" : ""), "ok");
+  applyModel();
+  connectedStatus();
   await enterMode(subMode());
   scheduleFrame(200);
 }
@@ -523,6 +590,39 @@ async function disconnect() {
   if (d) await d.close();
   appStatus("Disconnected. The tinySA works on its own again.");
 }
+function connectedStatus() {
+  const d = app.dev; if (!d) return;
+  appStatus("Connected: " + d.info.title + " · " + SA_MODELS[d.info.model].name +
+    (d.info.model === "basic" ? " – LOW up to 350 MHz, HIGH 240 to 960 MHz" : ""), "ok");
+}
+function askModel(version) {
+  const dlg = $("a-ask");
+  $("a-ask-v").textContent = version || "(no version)";
+  return new Promise(res => {
+    dlg.querySelectorAll("button").forEach(b => b.onclick = () => {
+      dlg.close(); sv("model-" + version, b.dataset.m); res(b.dataset.m);
+    });
+    dlg.oncancel = e => e.preventDefault();      // an answer is needed
+    dlg.showModal();
+  });
+}
+// Controls that depend on the model: RBW, bands, modulation, the model's picker
+function applyModel() {
+  const m = app.dev ? app.dev.info.model : "ultra", d = SA_MODELS[m];
+  $("a-model").hidden = !app.dev || app.dev instanceof DemoSA;
+  $("a-model").value = m;
+  const fill = (sel, opts, keep) => {
+    const old = sel.value; sel.innerHTML = "";
+    for (const [v, n] of opts) sel.add(new Option(n, v));
+    sel.value = opts.some(o => o[0] === old) ? old : keep;
+  };
+  fill($("s-rbw"), d.rbw.map(v => [v, v]), "auto");
+  const bands = [["Custom", "Custom"]].concat(SA_BANDS.filter(b => b[2] <= d.maxMHz).map(b => [b[0], b[0]]));
+  fill($("s-band"), bands, "Custom");
+  fill($("g-mod"), d.mods, "off");
+  genSend("ui");
+  sizeScreen();
+}
 function lost(why) {
   if (!app.dev) return;
   const d = app.dev; app.dev = null; app.mode = null; app.running = false; app.gen.on = false; genShow();
@@ -533,6 +633,7 @@ function setConnected(on) {
   $("a-connect").textContent = on ? "Disconnect" : "Connect";
   $("a-connect").disabled = !on && !("serial" in navigator);
   $("a-demo").disabled = on;
+  $("a-model").hidden = !on || app.dev instanceof DemoSA;
   $("a-device").textContent = on ? app.dev.info.title : "not connected";
   for (const id of ["s-run", "s-single", "g-rf"]) $(id).disabled = !on;
   if (!on) { setRun(false); blankScreen("connect a tinySA"); }
@@ -543,7 +644,8 @@ async function devCall(fn) {
   if (!d) return;
   try { return await d.run(() => fn(d)); }
   catch (e) {
-    if (e instanceof DeviceError) {
+    if (e instanceof BusyError) appStatus("The tinySA is busy (" + e.message + ").");
+    else if (e instanceof DeviceError) {
       appStatus(String(e.message), "err");
       try { await d.run(() => d.sync && d.sync()); } catch (e2) { lost(e2.message); }
     } else lost(e.message || String(e));
@@ -633,6 +735,15 @@ async function specLoop() {
     while (app.dev && (app.running || app.single) && subMode() === "spectrum") {
       if (app.mode !== "spectrum") await enterMode("spectrum");
       const cfg = app.cfg, t0 = performance.now();
+      let port = "";
+      if (app.dev.info.model === "basic") {      // the small tinySA: LOW or HIGH input for the range
+        port = basicPort(cfg[0], cfg[1]);
+        if (!port || cfg[1] > SA_MODELS.basic.maxMHz * 1e6) {
+          appStatus("On the small tinySA a sweep stays within LOW (up to 350 MHz) or HIGH (240 to 960 MHz).", "err");
+          setRun(false); app.single = false; break;
+        }
+        await devCall(d => d.setPort(port, "input"));
+      }
       const lv = await devCall(d => d.sweep(cfg[0], cfg[1], cfg[2], (l, n) => { if (cfg === app.cfg) { app.live = l; app.n = n; showTraces(); } }));
       app.single = false;
       if (!lv || cfg !== app.cfg) continue;
@@ -645,7 +756,8 @@ async function specLoop() {
       }
       if (app.marker && app.marker.peak) markerPeak(false);
       showTraces();
-      $("s-info").textContent = `Sweep ${dt.toFixed(2)} s · ${cfg[2]} points · ${fmtFreq((cfg[1] - cfg[0]) / (cfg[2] - 1))} per point`;
+      $("s-info").textContent = `Sweep ${dt.toFixed(2)} s · ${cfg[2]} points · ${fmtFreq((cfg[1] - cfg[0]) / (cfg[2] - 1))} per point` +
+        (port ? ` · ${port.toUpperCase()} IN` : "");
       if (app.dev instanceof DemoSA) await delay(50);
     }
   } finally { app.looping = false; }
@@ -703,21 +815,43 @@ function genShow() {
 function genSend(what) {
   sv("g-freq", $("g-freq").value); sv("g-level", $("g-level").value); sv("g-mod", $("g-mod").value);
   sv("g-modf", $("g-modf").value); sv("g-depth", $("g-depth").value); sv("g-dev", $("g-dev").value);
-  const mod = $("g-mod").value;
-  $("g-am").hidden = mod !== "am"; $("g-fm").hidden = mod !== "fm"; $("g-mf").hidden = mod === "off";
+  const mod = $("g-mod").value, basic = app.dev && app.dev.info.model === "basic";
+  // the small tinySA: fixed depth and deviations, only the tone can be set
+  $("g-am").hidden = basic || mod !== "am"; $("g-fm").hidden = basic || mod !== "fm"; $("g-mf").hidden = mod === "off";
+  let f = NaN;
+  try { f = num($("g-freq").value) * 1e6; } catch (e) {}
+  const port = basic ? (f <= SA_MODELS.basic.lowMax ? "low" : "high") : "";
+  if (basic) {
+    const [a, b] = SA_MODELS.basic.level[port];
+    $("g-range").textContent = `${port.toUpperCase()} OUT: ${a} to ${b} dBm` + (f > SA_MODELS.basic.maxMHz * 1e6 ? " – the small tinySA ends at 960 MHz" : "");
+  } else $("g-range").textContent = "";
   if (!app.dev || app.mode !== "generator") return;
-  let f, lv, mf, dp, dv;
+  let lv, mf, dp, dv;
   try {
-    f = Math.round(num($("g-freq").value) * 1e6); lv = num($("g-level").value.replace("−", "-"));
+    lv = num($("g-level").value.replace("−", "-"));
     mf = Math.round(num($("g-modf").value)); dp = Math.round(num($("g-depth").value)); dv = Math.round(num($("g-dev").value));
+    if (!isFinite(f)) throw new Error("frequency?");
   } catch (e) { appStatus(e.message, "err"); return; }
-  const cmds = [];
-  if (what === "freq" || what === "all") cmds.push("freq " + f);
-  if (what === "level" || what === "all") cmds.push("level " + lv);
-  if (what === "mod" || what === "all") {
-    cmds.push("modulation " + mod);
-    if (mod !== "off") { cmds.push("modulation freq " + mf); cmds.push(mod === "am" ? "modulation depth " + dp : "modulation deviation " + dv); }
-  }
-  if (what === "all") cmds.push(app.gen.on ? "output on" : "output off");
-  devCall(async d => { for (const c of cmds) await d.command(c); });
+  if (basic && f > SA_MODELS.basic.maxMHz * 1e6) { appStatus("The small tinySA sends up to 960 MHz.", "err"); return; }
+  const cmds = w => {
+    const c = [];
+    if (w === "freq" || w === "all") c.push("freq " + Math.round(f));
+    if (w === "level" || w === "all") c.push("level " + lv);
+    if (w === "mod" || w === "all") {
+      c.push("modulation " + mod);
+      if (mod !== "off") {
+        c.push("modulation freq " + mf);
+        if (!basic) c.push(mod === "am" ? "modulation depth " + dp : "modulation deviation " + dv);
+      }
+    }
+    if (w === "all") c.push(app.gen.on ? "output on" : "output off");
+    return c;
+  };
+  devCall(async d => {
+    let w = what;
+    if (basic && (d.conn !== port || d.io !== "output")) {     // another connector: set everything again
+      await d.setPort(port, "output"); w = "all";
+    }
+    for (const c of cmds(w)) await d.command(c);
+  });
 }

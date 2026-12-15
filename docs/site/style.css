@@ -115,3 +115,7 @@ footer { text-align: center; color: var(--mut); font-size: 13px; padding: 10px 2
 .shots .cap { flex-basis: 100%; margin: 2px 0 -4px; font-size: 13px; color: var(--mut); text-align: center; }
 .shots img.lite { width: 160px; height: 120px; }
 @media (max-width: 700px) { .shots img.lite { width: 120px; height: 90px; } }
+#a-model { margin-left: 4px; }
+dialog#a-ask { background: var(--card); color: var(--tx); border: 1px solid var(--or); border-radius: 10px; padding: 18px 22px; }
+dialog#a-ask::backdrop { background: rgba(0, 0, 0, .6); }
+dialog#a-ask h3 { margin: 0 0 6px; color: var(--or); }

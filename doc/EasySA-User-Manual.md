@@ -855,6 +855,14 @@ Web App without a tinySA.
 While Spectrum or Generator have the tinySA, EasySA shows *REMOTE*. Disconnect,
 or Screen Mirror, gives it back.
 
+**Which tinySA.** The Web App recognizes the model from the firmware (EasySA or
+tinySA4: tinySA Ultra; EasySA Lite or tinySA: the small tinySA) and shows it next
+to the device name, where it can be changed. If the firmware does not say, it asks.
+On the **small tinySA** it uses its two connectors as EasySA Lite does: a sweep
+stays within LOW (up to 350 MHz) or HIGH (240 to 960 MHz), the generator takes
+LOW up to 350 MHz and HIGH above, with the levels and modulations of that model
+(AM, FM narrow, FM wide).
+
 ### EasySA App
 
 **EasySA App** (`tools/app/easysa_app.py` on GitHub) works the tinySA from a Mac or a
