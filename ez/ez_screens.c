@@ -436,13 +436,13 @@ static void build_menu(const ez_model_t *m) {
     if (sel) { dt_rect(0, y, lw, rh - 1, T->panel); dt_rect(0, y, 6, rh - 1, T->accent); }
     dt_hline(0, y + rh - 1, lw, 1, T->rule);
     num[0] = '0'; num[1] = '1' + i; num[2] = 0;
-    dt_text(18, y + (rh - dt_font_small.height) / 2, &dt_font_small, T->muted, DT_LEFT, dt_strdup(num));
+    dt_text(18, y + (rh - dt_font_small.height) / 2, &dt_font_small, T->text, DT_LEFT, dt_strdup(num));
     dt_text(42, y + (rh - dt_font_big.height) / 2, &dt_font_big, sel ? T->accent_text : T->text, DT_LEFT, it->label);
     int r = lw - 12;
     if (sel) { tri_right(r - 4, y + rh / 2, 6, T->accent_text); r -= 16; }
     if (it->value)
       dt_text(r, y + (rh - dt_font_small.height) / 2, &dt_font_small,
-              it->good ? T->good : it->warn ? T->warn : T->muted, DT_RIGHT, it->value);
+              it->good ? T->good : it->warn ? T->warn : T->text, DT_RIGHT, it->value);
   }
   // note panel
   dt_vline(lw, EZ_STATUS_H, EZ_KEYS_Y - EZ_STATUS_H, 1, T->border);
@@ -466,7 +466,7 @@ static void build_list(const ez_model_t *m) {
     dt_text(20, y + (rh - dt_font_big.height) / 2, &dt_font_big, sel ? T->accent_text : T->text, DT_LEFT, it->label);
     if (it->value)
       dt_text(DT_W - 16, y + (rh - dt_font_body.height) / 2, &dt_font_body,
-              it->good ? T->good : it->warn ? T->warn : T->muted, DT_RIGHT, it->value);
+              it->good ? T->good : it->warn ? T->warn : T->text, DT_RIGHT, it->value);
   }
 }
 

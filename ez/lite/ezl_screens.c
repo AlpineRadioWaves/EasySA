@@ -263,9 +263,9 @@ static void draw_menu(void)
     bool sel = i == M->sel;
     if (sel) { ezl_rect(0, ry, EZL_MENU_W, EZL_MENU_ROW_H - 1, EZL_PANEL); ezl_rect(0, ry, 3, EZL_MENU_ROW_H - 1, EZL_ACCENT); }
     ezl_rect(0, ry + EZL_MENU_ROW_H - 1, EZL_MENU_W, 1, EZL_RULE);
-    ezl_text(8, ry + 8, EZL_F_S, EZL_MUTED, EZL_LEFT, num[i]);
+    ezl_text(8, ry + 8, EZL_F_S, EZL_TEXT, EZL_LEFT, num[i]);
     ezl_text(24, ry + 6, EZL_F_L, sel ? EZL_ACCENT : EZL_STRONG, EZL_LEFT, M->items[i].label);
-    ezl_text(EZL_MENU_W - 6, ry + 25, EZL_F_S, EZL_MUTED, EZL_RIGHT, M->items[i].value);
+    ezl_text(EZL_MENU_W - 6, ry + 25, EZL_F_S, EZL_TEXT, EZL_RIGHT, M->items[i].value);
   }
   ezl_end();
   ezl_begin(EZL_MENU_W, y, EZL_W - EZL_MENU_W, EZL_KEYS_Y - y, EZL_PANEL);
@@ -287,7 +287,7 @@ static void draw_list(void)
     ezl_rect(0, ry + EZL_LIST_ROW_H - 1, EZL_W, 1, EZL_RULE);
     ezl_text(10, ry + 6, EZL_F_M, sel ? EZL_ACCENT : EZL_STRONG, EZL_LEFT, M->items[i].label);
     const ezl_item_t *it = &M->items[i];
-    ezl_text(EZL_W - 8, ry + 8, EZL_F_S, it->good ? EZL_GOOD : it->warn ? EZL_WARN : EZL_MUTED, EZL_RIGHT, it->value);
+    ezl_text(EZL_W - 8, ry + 8, EZL_F_S, it->good ? EZL_GOOD : it->warn ? EZL_WARN : EZL_TEXT, EZL_RIGHT, it->value);
   }
   if (first > 0) ezl_text(EZL_W / 2, y + 1, EZL_F_S, EZL_MUTED, EZL_CENTER, "^");
   ezl_end();
