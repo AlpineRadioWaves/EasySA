@@ -28,7 +28,7 @@ GitHub) or as [PDF](doc/EasySA-User-Manual.pdf) to download and print.
 **Hardware:** the tinySA Ultra (tinySA4, STM32F303, 4" screen). Not for the
 tinySA Basic. Other tinySA4 models have not been tried.
 
-**Status:** 0.27. 0.26 runs on a real tinySA Ultra; 0.27 names the cellular bands by frequency, the same in every region. A hobby project: use it at your
+**Status:** 0.28. 0.27 runs on a real tinySA Ultra; 0.28 adds a waterfall to the Band Scan. A hobby project: use it at your
 own risk, and keep a backup of your unit (see *Install*).
 
 ## The screens
@@ -48,8 +48,8 @@ own risk, and keep a backup of your unit (see *Install*).
   902-928 MHz (ISM 915) in all of them. The ISM bands and the mobile phone frequencies (700 to
   3700 MHz) have lists of their own, **ISM** and **Cellular network**, and **Custom range** scans a start and stop of your own.
   HOLD keeps the
-  peaks, for signals that come and go. CHECK opens Signal Check on the selected
-  signal.
+  peaks, for signals that come and go. **WATERFALL** shows the band over time in
+  place of the list. CHECK opens Signal Check on the selected signal.
 - **Transmitter Check**: a transmitter's power and its harmonics 2H to 6H in dBc,
   against a limit you choose (-40 to -70 dBc), through an external attenuator
   (0 to 70 dB, set with the jog; the reading is corrected for it). It always

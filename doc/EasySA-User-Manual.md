@@ -1,6 +1,6 @@
 # EasySA User Manual
 
-**Task screens for the tinySA Ultra. Version 0.27. By OE4JHW.**
+**Task screens for the tinySA Ultra. Version 0.28. By OE4JHW.**
 
 EasySA replaces the menus of the tinySA Ultra with five task screens. Each one
 answers one question with a big number and a verdict: how strong is this signal,
@@ -90,7 +90,7 @@ To copy the file without taking the card out, use *SD card as USB drive* in
 EasySA, or STORAGE → USB DISK in the original firmware. The rest of this section
 is the way with a computer and DFU: for older firmware, or to make a backup.
 
-**With DFU.** You need the firmware file `EasySA-0.27-tinySA-Ultra.bin` from the
+**With DFU.** You need the firmware file `EasySA-0.28-tinySA-Ultra.bin` from the
 [Releases](https://github.com/AlpineRadioWaves/EasySA/releases) page and the
 program **dfu-util**:
 
@@ -127,7 +127,7 @@ Keep `tinysa-backup.bin` somewhere safe.
 **Step 3: flash EasySA.**
 
 ```
-dfu-util -d 0483:df11 -a 0 -s 0x08000000:leave -D EasySA-0.27-tinySA-Ultra.bin
+dfu-util -d 0483:df11 -a 0 -s 0x08000000:leave -D EasySA-0.28-tinySA-Ultra.bin
 ```
 
 The tinySA restarts with the EasySA main menu. Your calibration is kept.
@@ -310,12 +310,35 @@ closes it.
 | Jog up / down | Select a signal |
 | Jog press, **CHECK**, or tap the selected row | Open [Signal Check](#5-signal-check) on that signal |
 | **HOLD** / **LIVE** | Hold the peaks, or show the live sweep |
+| **WATERFALL** / **LIST** | Show the waterfall in place of the list, or the list again |
 | **BAND** | Choose another band |
 | **MENU**, long press | Main menu |
 
 **HOLD** keeps the highest level seen at every frequency. Use it for signals that
 come and go (APRS, LoRa, a key fob): leave it running and the short bursts stay
 on the chart. The status bar shows MAX HOLD.
+
+**Waterfall**
+
+![Band Scan with the waterfall](manual/04c-waterfall.png)
+
+**WATERFALL** shows the band over time in place of the list: every sweep adds one
+line on top, and the older lines move down. The colors show the level, from blue
+(the noise) through green to red (strong); the bar in the heading gives the scale
+in dBm, from just under the noise to 70 dB above it. The waterfall stands exactly
+under the chart, so a signal is right under its peak.
+
+What it shows at a glance: a carrier that stays (a line), a conversation (blocks
+with gaps), short bursts such as APRS or a key fob (short dashes), a weak signal
+that comes and goes. About 100 lines fit; how much time that is depends on how
+long a sweep of the band takes.
+
+- **HOLD** pauses the waterfall; **LIVE** lets it run on.
+- **LIST** shows the list again; the waterfall starts empty when you come back,
+  and also after a change of band.
+- **SAVE BMP** saves the screen with the waterfall; the message about the file
+  appears in the heading of the waterfall.
+- The waterfall is kept only on the display: it is not saved over power off.
 
 **Choosing a band**
 
@@ -679,7 +702,7 @@ The reference is dropped when you leave the Filter Test.
 | **SD card as USB drive** | The SD card appears as a drive on the computer (USB cable): copy the BMP and CSV files without taking the card out. Measuring stops meanwhile. Eject the drive on the computer, then touch the screen or press the jog. |
 | **Install firmware from SD card** | Lists the .bin files on the card (top folder). Choose one: EasySA shows the installed and the new version and asks; **INSTALL** checks the whole file, writes it and restarts the tinySA (about 15 s). Settings and calibration are kept. Needs a battery that is not almost empty. |
 | **Firmware update (DFU)** | Press once: *press again* appears. Press again: the tinySA goes into update mode for a new firmware. |
-| **EasySA 0.27** | The version, and on the right the exact build. |
+| **EasySA 0.28** | The version, and on the right the exact build. |
 
 **BACK** or a long press returns to the main menu.
 
@@ -874,7 +897,8 @@ waits for it. It also works with the original tinySA firmware.
 
 | Version | What changed |
 |---|---|
-| **0.27** | Cellular network: lines named by frequency (700 to 3700 MHz), the same in every region |
+| **0.28** | Band Scan: waterfall (WATERFALL / LIST key) |
+| 0.27 | Cellular network: lines named by frequency (700 to 3700 MHz), the same in every region |
 | 0.26 | Radio and devices: ISM and Cellular network (GSM 900, LTE / NR) as lists of their own |
 | 0.25 | Band choice: LTE / NR (700 to 3500 MHz) inside Radio and devices; Custom range |
 | 0.24 | *Controlled by the computer* while the EasySA App (or the tinySA-App) uses the tinySA; back in the main menu |
