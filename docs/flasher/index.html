@@ -12,7 +12,7 @@
   header { border-bottom: 3px solid var(--or); padding: 18px 20px 12px; display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
   header h1 { margin: 0; color: var(--or); font-size: 28px; letter-spacing: 1px; }
   header .sub { color: var(--mut); }
-  header .lang { margin-left: auto; }
+  header .lang { margin-left: auto; display: flex; flex-wrap: wrap; gap: 4px; }
   header .lang button { background: none; border: 1px solid #555; color: var(--tx); border-radius: 4px; padding: 2px 8px; cursor: pointer; }
   header .lang button.on { border-color: var(--or); color: var(--or); }
   main { max-width: 760px; margin: 0 auto; padding: 20px; }
@@ -78,7 +78,7 @@
   </div>
 </main>
 <footer>
-  EasySA Web Flasher 1.2 · by OE4JHW · <a href="https://youtube.com/@AH6UN_OE4JHW">youtube.com/@AH6UN_OE4JHW</a> ·
+  EasySA Web Flasher 1.3 · by OE4JHW · <a href="https://youtube.com/@AH6UN_OE4JHW">youtube.com/@AH6UN_OE4JHW</a> ·
   <a href="https://github.com/AlpineRadioWaves/EasySA">GitHub</a> ·
   <a href="https://github.com/AlpineRadioWaves/EasySA/blob/main/doc/EasySA-User-Manual.pdf" data-t="manual"></a>
 </footer>
@@ -261,6 +261,145 @@ const TXT = {
     e_sha: "A transferência está danificada (soma de verificação errada). Recarregue a página.",
     e_access: "Sem acesso ao dispositivo. Windows: instalar o controlador WinUSB com o Zadig. Linux: criar a regra udev. Fechar outros programas que usem o tinySA.",
     e_fail: m => `Erro: ${m}`,
+  },  ru: {
+    subtitle: "Веб-прошивальщик для tinySA Ultra",
+    nousb_h: "Браузер не поддерживается",
+    nousb: "Веб-прошивальщику нужен WebUSB. Используйте Google Chrome, Microsoft Edge или другой браузер на основе Chromium на компьютере (не Firefox и не Safari).",
+    s1_h: "1. Перевести tinySA в режим DFU",
+    s1_a: "Выключите tinySA Ultra и подключите его к компьютеру USB-кабелем для передачи данных.",
+    s1_b: "Удерживая кнопку джойстика нажатой, включите прибор. Экран остаётся тёмным – в режиме DFU это нормально. С установленной EasySA можно также выбрать Settings → Firmware update (DFU), нажав дважды; на экране появится «DFU».",
+    s1_c: "Теперь компьютер видит устройство «STM32 BOOTLOADER».",
+    s1_win: "Windows: если браузер не показывает устройство, установите драйвер «WinUSB» для «STM32 BOOTLOADER» программой Zadig (zadig.akeo.ie; Options → List All Devices).",
+    s1_linux: "Linux: один раз создайте правило udev, например /etc/udev/rules.d/50-tinysa-dfu.rules со строкой",
+    s2_h: "2. Выбрать прошивку",
+    fw_latest: "Текущая версия EasySA (рекомендуется)",
+    fw_file: "Свой файл .bin (например, оригинальная прошивка tinySA4_….bin):",
+    s3_h: "3. Прошить",
+    s3_keep: "Стирается только область прошивки: калибровка и настройки сохраняются. Не отключайте кабель во время прошивки.",
+    flash: "Подключить и прошить",
+    s4_h: "4. После прошивки",
+    s4: "tinySA сам запустится с новой прошивкой. Если экран остаётся тёмным, выключите и снова включите прибор. Калибровка сохраняется, в том числе при переходе с оригинальной прошивки. Если что-то пошло не так, просто прошейте ещё раз: режим DFU встроен в микросхему.",
+    manual: "Руководство (на английском)",
+    version: v => `Текущая версия: EasySA ${v}`,
+    st_select: "Выберите устройство …",
+    st_connect: "Подключение …",
+    st_detect: kb => `Обнаружено: STM32F303 (tinySA Ultra), флеш-память ${kb} КБ`,
+    st_load: f => `Загрузка ${f} …`,
+    st_check: (k, v) => `Файл проверен: ${k}, ${v}`,
+    st_erase: "Стирание …",
+    st_write: "Запись …",
+    st_verify: "Проверка …",
+    st_done: "Готово! tinySA перезапускается.",
+    e_nodev: "Устройство не выбрано. tinySA находится в режиме DFU?",
+    e_nofile: "Выберите файл .bin.",
+    e_sha: "Загруженный файл повреждён (контрольная сумма не совпадает). Перезагрузите страницу.",
+    e_access: "Нет доступа к устройству. Windows: установите драйвер WinUSB программой Zadig. Linux: создайте правило udev. Закройте другие программы, работающие с tinySA.",
+    e_fail: m => `Ошибка: ${m}`,
+  },
+  zh: {
+    subtitle: "tinySA Ultra 网页刷写工具",
+    nousb_h: "不支持此浏览器",
+    nousb: "网页刷写工具需要 WebUSB。请在电脑上使用 Google Chrome、Microsoft Edge 或其他基于 Chromium 的浏览器（不支持 Firefox 和 Safari）。",
+    s1_h: "1. 让 tinySA 进入 DFU 模式",
+    s1_a: "关闭 tinySA Ultra，用 USB 数据线连接到电脑。",
+    s1_b: "按住拨轮开关的同时开机。屏幕保持黑屏——这在 DFU 模式下是正常的。已安装 EasySA 时，也可以选择 Settings → Firmware update (DFU)，按两次；屏幕随后显示“DFU”。",
+    s1_c: "电脑现在会识别到设备“STM32 BOOTLOADER”。",
+    s1_win: "Windows：如果浏览器没有列出该设备，请用 Zadig 程序（zadig.akeo.ie；Options → List All Devices）为“STM32 BOOTLOADER”安装“WinUSB”驱动。",
+    s1_linux: "Linux：需一次性添加 udev 规则，例如 /etc/udev/rules.d/50-tinysa-dfu.rules，内容为",
+    s2_h: "2. 选择固件",
+    fw_latest: "EasySA 当前版本（推荐）",
+    fw_file: "自选 .bin 文件（例如原厂固件 tinySA4_….bin）：",
+    s3_h: "3. 刷写",
+    s3_keep: "只擦除固件区域：校准数据和设置都会保留。刷写过程中请勿拔掉数据线。",
+    flash: "连接并刷写",
+    s4_h: "4. 完成之后",
+    s4: "tinySA 会自动以新固件启动。如果屏幕一直黑屏，请关机后再开机。校准数据会保留，从原厂固件切换过来也一样。如果出了问题，重新刷写即可：DFU 模式固化在芯片中。",
+    manual: "使用手册（英文）",
+    version: v => `当前版本：EasySA ${v}`,
+    st_select: "请选择设备 …",
+    st_connect: "正在连接 …",
+    st_detect: kb => `已识别：STM32F303（tinySA Ultra），闪存 ${kb} KB`,
+    st_load: f => `正在下载 ${f} …`,
+    st_check: (k, v) => `文件已检查：${k}，${v}`,
+    st_erase: "正在擦除 …",
+    st_write: "正在写入 …",
+    st_verify: "正在校验 …",
+    st_done: "完成！tinySA 正在重新启动。",
+    e_nodev: "未选择设备。tinySA 是否处于 DFU 模式？",
+    e_nofile: "请选择一个 .bin 文件。",
+    e_sha: "下载的文件已损坏（校验和不符）。请刷新页面。",
+    e_access: "无法访问设备。Windows：用 Zadig 安装 WinUSB 驱动。Linux：添加 udev 规则。请关闭其他正在使用 tinySA 的程序。",
+    e_fail: m => `错误：${m}`,
+  },
+  ja: {
+    subtitle: "tinySA Ultra 用ウェブフラッシャー",
+    nousb_h: "このブラウザには対応していません",
+    nousb: "ウェブフラッシャーには WebUSB が必要です。パソコンで Google Chrome、Microsoft Edge、またはその他の Chromium 系ブラウザをお使いください（Firefox と Safari は非対応）。",
+    s1_h: "1. tinySA を DFU モードにする",
+    s1_a: "tinySA Ultra の電源を切り、データ通信対応の USB ケーブルでパソコンに接続します。",
+    s1_b: "ジョグスイッチを押したまま電源を入れます。画面は暗いままですが、DFU モードではこれが正常です。EasySA がインストール済みなら、Settings → Firmware update (DFU) を 2 回押しても入れます。その場合は画面に「DFU」と表示されます。",
+    s1_c: "パソコンに「STM32 BOOTLOADER」というデバイスが認識されます。",
+    s1_win: "Windows：ブラウザにデバイスが表示されない場合は、Zadig（zadig.akeo.ie；Options → List All Devices）で「STM32 BOOTLOADER」に「WinUSB」ドライバーをインストールしてください。",
+    s1_linux: "Linux：udev ルールを一度だけ追加します。例：/etc/udev/rules.d/50-tinysa-dfu.rules に次の行",
+    s2_h: "2. ファームウェアを選ぶ",
+    fw_latest: "EasySA 最新版（推奨）",
+    fw_file: "手持ちの .bin ファイル（例：純正ファームウェア tinySA4_….bin）：",
+    s3_h: "3. 書き込む",
+    s3_keep: "消去するのはファームウェア領域だけです。校正データと設定はそのまま残ります。書き込み中はケーブルを抜かないでください。",
+    flash: "接続して書き込む",
+    s4_h: "4. 書き込み後",
+    s4: "tinySA は新しいファームウェアで自動的に起動します。画面が暗いままなら、電源を入れ直してください。校正データは残ります。純正ファームウェアから切り替えた場合も同じです。うまくいかなかったときは、もう一度書き込むだけで大丈夫です。DFU モードはチップに内蔵されています。",
+    manual: "マニュアル（英語）",
+    version: v => `最新版：EasySA ${v}`,
+    st_select: "デバイスを選んでください …",
+    st_connect: "接続中 …",
+    st_detect: kb => `検出：STM32F303（tinySA Ultra）、フラッシュ ${kb} KB`,
+    st_load: f => `${f} を読み込み中 …`,
+    st_check: (k, v) => `ファイル確認済み：${k}、${v}`,
+    st_erase: "消去中 …",
+    st_write: "書き込み中 …",
+    st_verify: "検証中 …",
+    st_done: "完了しました。tinySA が再起動します。",
+    e_nodev: "デバイスが選ばれていません。tinySA は DFU モードになっていますか？",
+    e_nofile: ".bin ファイルを選んでください。",
+    e_sha: "ダウンロードしたファイルが壊れています（チェックサム不一致）。ページを再読み込みしてください。",
+    e_access: "デバイスにアクセスできません。Windows：Zadig で WinUSB ドライバーをインストール。Linux：udev ルールを追加。tinySA を使っているほかのプログラムを閉じてください。",
+    e_fail: m => `エラー：${m}`,
+  },
+  ko: {
+    subtitle: "tinySA Ultra용 웹 플래셔",
+    nousb_h: "지원되지 않는 브라우저",
+    nousb: "웹 플래셔에는 WebUSB가 필요합니다. 컴퓨터에서 Google Chrome, Microsoft Edge 또는 다른 Chromium 기반 브라우저를 사용하세요(Firefox와 Safari는 지원되지 않음).",
+    s1_h: "1. tinySA를 DFU 모드로 전환",
+    s1_a: "tinySA Ultra의 전원을 끄고 데이터용 USB 케이블로 컴퓨터에 연결합니다.",
+    s1_b: "조그 스위치를 누른 채로 전원을 켭니다. 화면은 꺼진 상태로 남는데, DFU 모드에서는 정상입니다. EasySA가 설치되어 있으면 Settings → Firmware update (DFU)를 두 번 눌러도 됩니다. 이때 화면에 \"DFU\"가 표시됩니다.",
+    s1_c: "이제 컴퓨터가 \"STM32 BOOTLOADER\" 장치를 인식합니다.",
+    s1_win: "Windows: 브라우저에 장치가 보이지 않으면 Zadig 프로그램(zadig.akeo.ie, Options → List All Devices)으로 \"STM32 BOOTLOADER\"에 \"WinUSB\" 드라이버를 설치하세요.",
+    s1_linux: "Linux: udev 규칙을 한 번 추가합니다. 예: /etc/udev/rules.d/50-tinysa-dfu.rules 파일에 다음 줄",
+    s2_h: "2. 펌웨어 선택",
+    fw_latest: "EasySA 최신 버전(권장)",
+    fw_file: "직접 고른 .bin 파일(예: 순정 펌웨어 tinySA4_….bin):",
+    s3_h: "3. 플래시",
+    s3_keep: "펌웨어 영역만 지웁니다. 교정 데이터와 설정은 그대로 유지됩니다. 플래시하는 동안 케이블을 뽑지 마세요.",
+    flash: "연결 후 플래시",
+    s4_h: "4. 그다음",
+    s4: "tinySA가 새 펌웨어로 자동으로 시작됩니다. 화면이 계속 꺼져 있으면 전원을 껐다가 다시 켜세요. 순정 펌웨어에서 바꾼 경우에도 교정 데이터는 유지됩니다. 문제가 생기면 다시 플래시하면 됩니다. DFU 모드는 칩에 내장되어 있습니다.",
+    manual: "설명서(영문)",
+    version: v => `최신 버전: EasySA ${v}`,
+    st_select: "장치를 선택하세요 …",
+    st_connect: "연결 중 …",
+    st_detect: kb => `감지됨: STM32F303(tinySA Ultra), 플래시 ${kb} KB`,
+    st_load: f => `${f} 불러오는 중 …`,
+    st_check: (k, v) => `파일 확인됨: ${k}, ${v}`,
+    st_erase: "지우는 중 …",
+    st_write: "쓰는 중 …",
+    st_verify: "확인하는 중 …",
+    st_done: "완료! tinySA가 다시 시작됩니다.",
+    e_nodev: "선택한 장치가 없습니다. tinySA가 DFU 모드인가요?",
+    e_nofile: ".bin 파일을 선택하세요.",
+    e_sha: "다운로드한 파일이 손상되었습니다(체크섬 불일치). 페이지를 새로 고치세요.",
+    e_access: "장치에 접근할 수 없습니다. Windows: Zadig으로 WinUSB 드라이버를 설치하세요. Linux: udev 규칙을 추가하세요. tinySA를 사용하는 다른 프로그램을 닫으세요.",
+    e_fail: m => `오류: ${m}`,
   },
 };
 const LANGS = Object.keys(TXT);
@@ -286,9 +425,9 @@ function applyLang() {
 }
 for (const k of LANGS) {
   const b = document.createElement("button");
-  b.id = "l-" + k; b.textContent = k.toUpperCase();
+  b.id = "l-" + k; b.textContent = k.toUpperCase(); b.lang = k;
   b.onclick = () => { lang = k; applyLang(); };
-  $("langs").append(b, " ");
+  $("langs").append(b);
 }
 
 function log(msg) { const l = $("log"); l.textContent += msg + "\n"; l.scrollTop = l.scrollHeight; }
