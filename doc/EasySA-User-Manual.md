@@ -1,6 +1,6 @@
 # EasySA User Manual
 
-**Task screens for the tinySA Ultra. Version 0.28. By OE4JHW.**
+**Task screens for the tinySA Ultra. Version 0.29. By OE4JHW.**
 
 EasySA replaces the menus of the tinySA Ultra with five task screens. Each one
 answers one question with a big number and a verdict: how strong is this signal,
@@ -90,7 +90,7 @@ To copy the file without taking the card out, use *SD card as USB drive* in
 EasySA, or STORAGE → USB DISK in the original firmware. The rest of this section
 is the way with a computer and DFU: for older firmware, or to make a backup.
 
-**With DFU.** You need the firmware file `EasySA-0.28-tinySA-Ultra.bin` from the
+**With DFU.** You need the firmware file `EasySA-0.29-tinySA-Ultra.bin` from the
 [Releases](https://github.com/AlpineRadioWaves/EasySA/releases) page and the
 program **dfu-util**:
 
@@ -127,7 +127,7 @@ Keep `tinysa-backup.bin` somewhere safe.
 **Step 3: flash EasySA.**
 
 ```
-dfu-util -d 0483:df11 -a 0 -s 0x08000000:leave -D EasySA-0.28-tinySA-Ultra.bin
+dfu-util -d 0483:df11 -a 0 -s 0x08000000:leave -D EasySA-0.29-tinySA-Ultra.bin
 ```
 
 The tinySA restarts with the EasySA main menu. Your calibration is kept.
@@ -254,7 +254,7 @@ press CHECK on the signal.
 
 ![Keypad](manual/03-keypad.png)
 
-The keypad opens from Signal Check (FREQ), the Signal Generator (TYPE) and the
+The keypad opens from Signal Check (FREQ), the Signal Generator (FREQ) and the
 Filter Test (START, STOP).
 
 1. Type the number with the digits and the point. **DEL** removes the last
@@ -606,8 +606,8 @@ The generator sends a signal of the frequency and level you set from the
 |---|---|
 | Jog press, **FIELD**, or tap a field | Next field |
 | **STEP** | Next jog step for the frequency |
-| **TYPE**, or tap the frequency again | Type a frequency ([keypad](#6-typing-a-frequency-the-keypad)) |
-| **ON / OFF**, or tap the OUTPUT box | Switch the output on or off |
+| **FREQ**, or tap the frequency again | Type a frequency ([keypad](#6-typing-a-frequency-the-keypad)) |
+| Tap the **OUTPUT** box | Switch the output on or off |
 | **MENU**, long press | Main menu |
 
 **Sine or square wave.** Up to 800 MHz the output is a sine wave with a
@@ -702,7 +702,7 @@ The reference is dropped when you leave the Filter Test.
 | **SD card as USB drive** | The SD card appears as a drive on the computer (USB cable): copy the BMP and CSV files without taking the card out. Measuring stops meanwhile. Eject the drive on the computer, then touch the screen or press the jog. |
 | **Install firmware from SD card** | Lists the .bin files on the card (top folder). Choose one: EasySA shows the installed and the new version and asks; **INSTALL** checks the whole file, writes it and restarts the tinySA (about 15 s). Settings and calibration are kept. Needs a battery that is not almost empty. |
 | **Firmware update (DFU)** | Press once: *press again* appears. Press again: the tinySA goes into update mode for a new firmware. |
-| **EasySA 0.28** | The version, and on the right the exact build. |
+| **EasySA 0.29** | The version, and on the right the exact build. |
 
 **BACK** or a long press returns to the main menu.
 
@@ -915,7 +915,8 @@ waits for it. It also works with the original tinySA firmware.
 
 | Version | What changed |
 |---|---|
-| **0.28** | Band Scan: waterfall (WATERFALL / LIST key) |
+| **0.29** | Signal Generator: no ON / OFF key (tap the OUTPUT box), FREQ in place of TYPE |
+| 0.28 | Band Scan: waterfall (WATERFALL / LIST key) |
 | 0.27 | Cellular network: lines named by frequency (700 to 3700 MHz), the same in every region |
 | 0.26 | Radio and devices: ISM and Cellular network (GSM 900, LTE / NR) as lists of their own |
 | 0.25 | Band choice: LTE / NR (700 to 3500 MHz) inside Radio and devices; Custom range |
