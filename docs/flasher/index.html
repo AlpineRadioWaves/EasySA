@@ -38,7 +38,7 @@
 <body>
 <header>
   <h1>EasySA</h1><span class="sub" data-t="subtitle"></span>
-  <span class="lang"><button id="l-de">DE</button> <button id="l-en">EN</button></span>
+  <span class="lang" id="langs"></span>
 </header>
 <main>
   <div class="card warn" id="nousb" hidden><h2 data-t="nousb_h"></h2><p data-t="nousb"></p></div>
@@ -78,7 +78,7 @@
   </div>
 </main>
 <footer>
-  EasySA Web Flasher 1.1 · by OE4JHW · <a href="https://youtube.com/@AH6UN_OE4JHW">youtube.com/@AH6UN_OE4JHW</a> ·
+  EasySA Web Flasher 1.2 · by OE4JHW · <a href="https://youtube.com/@AH6UN_OE4JHW">youtube.com/@AH6UN_OE4JHW</a> ·
   <a href="https://github.com/AlpineRadioWaves/EasySA">GitHub</a> ·
   <a href="https://github.com/AlpineRadioWaves/EasySA/blob/main/doc/EasySA-User-Manual.pdf" data-t="manual"></a>
 </footer>
@@ -157,8 +157,120 @@ const TXT = {
     e_access: "No access to the device. Windows: install the WinUSB driver with Zadig. Linux: add the udev rule. Close other programs that use the tinySA.",
     e_fail: m => `Error: ${m}`,
   },
+  fr: {
+    subtitle: "Web Flasher pour le tinySA Ultra",
+    nousb_h: "Navigateur non pris en charge",
+    nousb: "Le Web Flasher a besoin de WebUSB. Veuillez utiliser Google Chrome, Microsoft Edge ou un autre navigateur Chromium sur un ordinateur (pas Firefox ni Safari).",
+    s1_h: "1. Mettre le tinySA en mode DFU",
+    s1_a: "Éteindre le tinySA Ultra et le relier à l'ordinateur avec un câble USB de données.",
+    s1_b: "Maintenir le bouton jog enfoncé et allumer. L'écran reste noir – c'est normal en mode DFU. Avec EasySA installé, on peut aussi passer par Settings → Firmware update (DFU), appuyé deux fois ; l'écran affiche alors « DFU ».",
+    s1_c: "L'ordinateur voit maintenant un appareil « STM32 BOOTLOADER ».",
+    s1_win: "Windows : si le navigateur n'affiche pas l'appareil, installer le pilote « WinUSB » pour « STM32 BOOTLOADER » avec le programme Zadig (zadig.akeo.ie ; Options → List All Devices).",
+    s1_linux: "Linux : créer une fois une règle udev, par ex. /etc/udev/rules.d/50-tinysa-dfu.rules avec",
+    s2_h: "2. Choisir le firmware",
+    fw_latest: "Version actuelle d'EasySA (recommandé)",
+    fw_file: "Fichier .bin personnel (par ex. le firmware d'origine tinySA4_….bin) :",
+    s3_h: "3. Flasher",
+    s3_keep: "Seule la zone du firmware est effacée : l'étalonnage et les réglages sont conservés. Ne pas débrancher le câble pendant le flashage.",
+    flash: "Connecter et flasher",
+    s4_h: "4. Ensuite",
+    s4: "Le tinySA démarre seul avec le nouveau firmware. Si l'écran reste noir, l'éteindre et le rallumer. L'étalonnage est conservé, même en venant du firmware d'origine. En cas de problème, il suffit de flasher à nouveau : le mode DFU est intégré à la puce.",
+    manual: "Manuel (en anglais)",
+    version: v => `Version actuelle : EasySA ${v}`,
+    st_select: "Choisir l'appareil …",
+    st_connect: "Connexion …",
+    st_detect: kb => `Détecté : STM32F303 (tinySA Ultra) avec ${kb} Ko de flash`,
+    st_load: f => `Chargement de ${f} …`,
+    st_check: (k, v) => `Fichier vérifié : ${k}, ${v}`,
+    st_erase: "Effacement …",
+    st_write: "Écriture …",
+    st_verify: "Vérification …",
+    st_done: "Terminé ! Le tinySA redémarre.",
+    e_nodev: "Aucun appareil choisi. Le tinySA est-il en mode DFU ?",
+    e_nofile: "Veuillez choisir un fichier .bin.",
+    e_sha: "Le téléchargement est endommagé (somme de contrôle incorrecte). Rechargez la page.",
+    e_access: "Pas d'accès à l'appareil. Windows : installer le pilote WinUSB avec Zadig. Linux : créer la règle udev. Fermer les autres programmes qui utilisent le tinySA.",
+    e_fail: m => `Erreur : ${m}`,
+  },
+  es: {
+    subtitle: "Web Flasher para el tinySA Ultra",
+    nousb_h: "Navegador no compatible",
+    nousb: "El Web Flasher necesita WebUSB. Utilice Google Chrome, Microsoft Edge u otro navegador Chromium en un ordenador (no Firefox ni Safari).",
+    s1_h: "1. Poner el tinySA en modo DFU",
+    s1_a: "Apagar el tinySA Ultra y conectarlo al ordenador con un cable USB de datos.",
+    s1_b: "Mantener pulsado el mando jog y encender. La pantalla queda oscura – es normal en modo DFU. Con EasySA instalado también se puede usar Settings → Firmware update (DFU), pulsado dos veces; la pantalla muestra entonces «DFU».",
+    s1_c: "El ordenador detecta ahora un dispositivo «STM32 BOOTLOADER».",
+    s1_win: "Windows: si el navegador no muestra el dispositivo, instalar el controlador «WinUSB» para «STM32 BOOTLOADER» con el programa Zadig (zadig.akeo.ie; Options → List All Devices).",
+    s1_linux: "Linux: crear una vez una regla udev, p. ej. /etc/udev/rules.d/50-tinysa-dfu.rules con",
+    s2_h: "2. Elegir el firmware",
+    fw_latest: "Versión actual de EasySA (recomendado)",
+    fw_file: "Archivo .bin propio (p. ej. el firmware original tinySA4_….bin):",
+    s3_h: "3. Grabar",
+    s3_keep: "Solo se borra la zona del firmware: la calibración y los ajustes se conservan. No desconectar el cable durante la grabación.",
+    flash: "Conectar y grabar",
+    s4_h: "4. Después",
+    s4: "El tinySA arranca solo con el nuevo firmware. Si la pantalla queda oscura, apagarlo y encenderlo. La calibración se conserva, también al venir del firmware original. Si algo sale mal, basta con grabar de nuevo: el modo DFU está integrado en el chip.",
+    manual: "Manual (en inglés)",
+    version: v => `Versión actual: EasySA ${v}`,
+    st_select: "Elegir el dispositivo …",
+    st_connect: "Conectando …",
+    st_detect: kb => `Detectado: STM32F303 (tinySA Ultra) con ${kb} KB de flash`,
+    st_load: f => `Cargando ${f} …`,
+    st_check: (k, v) => `Archivo comprobado: ${k}, ${v}`,
+    st_erase: "Borrando …",
+    st_write: "Escribiendo …",
+    st_verify: "Comprobando …",
+    st_done: "¡Listo! El tinySA se reinicia.",
+    e_nodev: "Ningún dispositivo elegido. ¿Está el tinySA en modo DFU?",
+    e_nofile: "Elija un archivo .bin.",
+    e_sha: "La descarga está dañada (la suma de comprobación no coincide). Recargue la página.",
+    e_access: "Sin acceso al dispositivo. Windows: instalar el controlador WinUSB con Zadig. Linux: crear la regla udev. Cerrar otros programas que usen el tinySA.",
+    e_fail: m => `Error: ${m}`,
+  },
+  pt: {
+    subtitle: "Web Flasher para o tinySA Ultra",
+    nousb_h: "Navegador não suportado",
+    nousb: "O Web Flasher precisa de WebUSB. Use o Google Chrome, o Microsoft Edge ou outro navegador Chromium num computador (não o Firefox nem o Safari).",
+    s1_h: "1. Pôr o tinySA em modo DFU",
+    s1_a: "Desligar o tinySA Ultra e ligá-lo ao computador com um cabo USB de dados.",
+    s1_b: "Manter o botão jog premido e ligar. O ecrã fica escuro – é normal no modo DFU. Com o EasySA instalado também se pode usar Settings → Firmware update (DFU), premido duas vezes; o ecrã mostra então «DFU».",
+    s1_c: "O computador reconhece agora um dispositivo «STM32 BOOTLOADER».",
+    s1_win: "Windows: se o navegador não mostrar o dispositivo, instalar o controlador «WinUSB» para «STM32 BOOTLOADER» com o programa Zadig (zadig.akeo.ie; Options → List All Devices).",
+    s1_linux: "Linux: criar uma vez uma regra udev, p. ex. /etc/udev/rules.d/50-tinysa-dfu.rules com",
+    s2_h: "2. Escolher o firmware",
+    fw_latest: "Versão atual do EasySA (recomendado)",
+    fw_file: "Ficheiro .bin próprio (p. ex. o firmware original tinySA4_….bin):",
+    s3_h: "3. Gravar",
+    s3_keep: "Só a zona do firmware é apagada: a calibração e as definições mantêm-se. Não desligar o cabo durante a gravação.",
+    flash: "Ligar e gravar",
+    s4_h: "4. Depois",
+    s4: "O tinySA arranca sozinho com o novo firmware. Se o ecrã ficar escuro, desligar e voltar a ligar. A calibração mantém-se, também ao vir do firmware original. Se algo correr mal, basta gravar de novo: o modo DFU está integrado no chip.",
+    manual: "Manual (em inglês)",
+    version: v => `Versão atual: EasySA ${v}`,
+    st_select: "Escolher o dispositivo …",
+    st_connect: "A ligar …",
+    st_detect: kb => `Detetado: STM32F303 (tinySA Ultra) com ${kb} KB de flash`,
+    st_load: f => `A carregar ${f} …`,
+    st_check: (k, v) => `Ficheiro verificado: ${k}, ${v}`,
+    st_erase: "A apagar …",
+    st_write: "A escrever …",
+    st_verify: "A verificar …",
+    st_done: "Concluído! O tinySA reinicia.",
+    e_nodev: "Nenhum dispositivo escolhido. O tinySA está em modo DFU?",
+    e_nofile: "Escolha um ficheiro .bin.",
+    e_sha: "A transferência está danificada (soma de verificação errada). Recarregue a página.",
+    e_access: "Sem acesso ao dispositivo. Windows: instalar o controlador WinUSB com o Zadig. Linux: criar a regra udev. Fechar outros programas que usem o tinySA.",
+    e_fail: m => `Erro: ${m}`,
+  },
 };
-let lang = (navigator.language || "de").startsWith("de") ? "de" : "en";
+const LANGS = Object.keys(TXT);
+let lang = (() => {
+  for (const l of navigator.languages || [navigator.language || "en"]) {
+    const k = String(l).slice(0, 2).toLowerCase();
+    if (TXT[k]) return k;
+  }
+  return "en";
+})();
 let manifest = null;
 const $ = id => document.getElementById(id);
 const t = (k, ...a) => { const v = TXT[lang][k]; return typeof v === "function" ? v(...a) : v; };
@@ -166,15 +278,18 @@ const t = (k, ...a) => { const v = TXT[lang][k]; return typeof v === "function" 
 function applyLang() {
   document.documentElement.lang = lang;
   document.querySelectorAll("[data-t]").forEach(e => { e.textContent = t(e.dataset.t); });
-  $("l-de").classList.toggle("on", lang === "de");
-  $("l-en").classList.toggle("on", lang === "en");
+  for (const k of LANGS) $("l-" + k).classList.toggle("on", lang === k);
   if (manifest) {
     $("version").textContent = t("version", manifest.version);
     $("fw-latest").textContent = `${t("fw_latest")} – ${manifest.file}`;
   }
 }
-$("l-de").onclick = () => { lang = "de"; applyLang(); };
-$("l-en").onclick = () => { lang = "en"; applyLang(); };
+for (const k of LANGS) {
+  const b = document.createElement("button");
+  b.id = "l-" + k; b.textContent = k.toUpperCase();
+  b.onclick = () => { lang = k; applyLang(); };
+  $("langs").append(b, " ");
+}
 
 function log(msg) { const l = $("log"); l.textContent += msg + "\n"; l.scrollTop = l.scrollHeight; }
 function status(msg, cls) { const s = $("status"); s.textContent = msg; s.className = cls || ""; }
