@@ -1,353 +1,266 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="de">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>EasySA WebFlasher</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%226%22 fill=%22%23ff8c00%22/%3E%3Ctext x=%2216%22 y=%2222%22 font-family=%22Arial%22 font-weight=%22bold%22 font-size=%2215%22 text-anchor=%22middle%22%3EEZ%3C/text%3E%3C/svg%3E">
+<title>EasySA Web Flasher</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%226%22 fill=%22%23ff8a0a%22/%3E%3Ctext x=%2216%22 y=%2222%22 font-family=%22Arial%22 font-weight=%22bold%22 font-size=%2215%22 text-anchor=%22middle%22%3EEZ%3C/text%3E%3C/svg%3E">
 <style>
-  :root {
-    --bg: #14110e; --panel: #1c1814; --panel2: #2e2822; --line: #5c5044;
-    --text: #e8e8e8; --dim: #968c82; --soft: #d2cdc8;
-    --accent: #ff8c00; --accent2: #ff9614; --on-accent: #000;
-    --good: #2ee07f; --bad: #ff4838;
-  }
+  :root { --or: #ff8a0a; --bg: #111; --card: #1c1c1c; --tx: #eee; --mut: #aaa; --ok: #19c219; --err: #ff4d4d; }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--text);
-         font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  header { display: flex; align-items: center; gap: 14px; background: #000;
-           border-bottom: 2px solid var(--accent); padding: 0 20px 0 0; height: 56px; }
-  .ez { background: var(--accent); color: var(--on-accent); font-weight: 800; height: 100%;
-        display: flex; align-items: center; padding: 0 14px; font-size: 20px; letter-spacing: .5px; }
-  header h1 { font-size: 20px; margin: 0; font-weight: 700; }
-  header .by { margin-left: auto; color: var(--dim); font-size: 14px; }
-  main { max-width: 760px; margin: 0 auto; padding: 24px 20px 60px; }
-  .intro { color: var(--soft); margin: 0 0 22px; }
-  .banner { border: 1px solid var(--bad); background: #2a0f0b; color: #ffb3a8; border-radius: 8px;
-            padding: 12px 16px; margin-bottom: 20px; }
-  .banner b { color: #fff; }
-  .step { background: var(--panel); border: 1px solid var(--panel2); border-radius: 10px;
-          padding: 18px 20px; margin-bottom: 16px; }
-  .step.off { opacity: .55; }
-  .step h2 { margin: 0 0 10px; font-size: 18px; display: flex; align-items: center; gap: 10px; }
-  .num { background: var(--accent); color: var(--on-accent); width: 28px; height: 28px; border-radius: 50%;
-         display: inline-flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 800; flex: none; }
-  .step.done .num { background: var(--good); }
-  .step p, .step li { color: var(--soft); }
-  .step ul, .step ol { margin: 6px 0 0; padding-left: 22px; }
-  .choice { display: flex; gap: 10px; flex-wrap: wrap; margin: 10px 0 4px; }
-  button, .filebtn { font: inherit; font-weight: 700; border-radius: 8px; padding: 10px 18px; cursor: pointer;
-           border: 2px solid var(--accent); background: transparent; color: var(--accent2); }
-  button.main { background: var(--accent); color: var(--on-accent); }
-  button:disabled { border-color: var(--line); color: var(--dim); background: transparent; cursor: default; }
-  button:not(:disabled):hover, .filebtn:hover { filter: brightness(1.15); }
-  input[type=file] { display: none; }
-  .fw { margin-top: 10px; padding: 10px 14px; border-radius: 8px; background: var(--panel2); display: none; }
-  .fw.ok { display: block; border-left: 4px solid var(--good); }
-  .fw.bad { display: block; border-left: 4px solid var(--bad); }
-  .fw small { color: var(--dim); display: block; word-break: break-all; }
-  .state { margin-top: 10px; color: var(--soft); }
-  .state.ok { color: var(--good); }
-  .state.bad { color: var(--bad); }
-  .bar { height: 22px; background: var(--panel2); border-radius: 11px; overflow: hidden; margin: 14px 0 6px; }
-  .bar div { height: 100%; width: 0; background: var(--accent); transition: width .15s; }
-  .bar.ok div { background: var(--good); }
-  .bar.bad div { background: var(--bad); }
-  .phase { color: var(--soft); font-size: 15px; min-height: 22px; }
-  .warn { color: var(--accent2); font-weight: 600; }
-  details { background: var(--panel); border: 1px solid var(--panel2); border-radius: 10px; padding: 12px 18px; margin-bottom: 10px; }
-  summary { cursor: pointer; font-weight: 700; color: var(--accent2); }
-  details p, details li { color: var(--soft); }
-  code, pre { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 14px; }
-  code { background: var(--panel2); padding: 1px 6px; border-radius: 4px; }
-  pre { background: #000; border: 1px solid var(--panel2); padding: 10px 12px; border-radius: 6px; overflow-x: auto; color: var(--soft); }
-  #log { max-height: 220px; overflow-y: auto; white-space: pre-wrap; margin: 8px 0 0; }
-  h3 { margin: 30px 0 10px; font-size: 17px; }
-  footer { color: var(--dim); font-size: 14px; margin-top: 30px; border-top: 1px solid var(--panel2); padding-top: 14px; }
-  a { color: var(--accent2); }
+  body { margin: 0; background: var(--bg); color: var(--tx); font: 16px/1.5 system-ui, "Segoe UI", Arial, sans-serif; }
+  header { border-bottom: 3px solid var(--or); padding: 18px 20px 12px; display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+  header h1 { margin: 0; color: var(--or); font-size: 28px; letter-spacing: 1px; }
+  header .sub { color: var(--mut); }
+  header .lang { margin-left: auto; }
+  header .lang button { background: none; border: 1px solid #555; color: var(--tx); border-radius: 4px; padding: 2px 8px; cursor: pointer; }
+  header .lang button.on { border-color: var(--or); color: var(--or); }
+  main { max-width: 760px; margin: 0 auto; padding: 20px; }
+  .card { background: var(--card); border: 1px solid #333; border-radius: 8px; padding: 16px 20px; margin: 0 0 16px; }
+  .card h2 { margin: 0 0 8px; font-size: 18px; color: var(--or); }
+  ol { margin: 4px 0; padding-left: 22px; }
+  label { display: block; padding: 6px 0; cursor: pointer; }
+  input[type=radio] { accent-color: var(--or); }
+  .mut { color: var(--mut); font-size: 14px; }
+  code { background: #000; padding: 1px 5px; border-radius: 3px; font-size: 13px; word-break: break-all; }
+  #flash { display: block; width: 100%; padding: 14px; font-size: 20px; font-weight: 600; color: #111; background: var(--or); border: 0; border-radius: 8px; cursor: pointer; }
+  #flash:disabled { background: #555; color: #999; cursor: default; }
+  .bar { height: 22px; background: #333; border-radius: 4px; overflow: hidden; margin: 12px 0 6px; }
+  .bar div { height: 100%; width: 0; background: var(--or); transition: width .2s; }
+  #status { min-height: 24px; font-weight: 600; }
+  #status.ok { color: var(--ok); } #status.err { color: var(--err); }
+  #log { background: #000; color: #9c9; font: 12px/1.4 ui-monospace, Consolas, monospace; padding: 8px; height: 150px; overflow: auto; border-radius: 4px; white-space: pre-wrap; margin-top: 8px; }
+  .warn { border-color: var(--err); }
+  a { color: var(--or); }
+  footer { text-align: center; color: var(--mut); font-size: 13px; padding: 10px 20px 30px; }
 </style>
 </head>
 <body>
 <header>
-  <div class="ez">EZ</div>
-  <h1>EasySA WebFlasher</h1>
-  <span class="by">by OE4JHW</span>
+  <h1>EasySA</h1><span class="sub" data-t="subtitle"></span>
+  <span class="lang"><button id="l-de">DE</button> <button id="l-en">EN</button></span>
 </header>
 <main>
-  <p class="intro">Installs EasySA on a <b>tinySA Ultra</b> straight from this page, over USB. Nothing to
-  install on the computer. Works in <b>Chrome, Edge, Opera, Brave</b> and other Chromium browsers.
-  Your calibration stays: only the firmware area is erased, never the settings.</p>
+  <div class="card warn" id="nousb" hidden><h2 data-t="nousb_h"></h2><p data-t="nousb"></p></div>
 
-  <div class="banner" id="nousb" hidden>
-    <b>This browser cannot reach USB devices.</b> The WebFlasher needs WebUSB, which Chrome, Edge,
-    Opera and Brave have (on Windows, macOS, Linux and ChromeOS). Firefox and Safari do not.
-    Please open this page in one of those browsers.
+  <div class="card">
+    <h2 data-t="s1_h"></h2>
+    <ol>
+      <li data-t="s1_a"></li>
+      <li data-t="s1_b"></li>
+      <li data-t="s1_c"></li>
+    </ol>
+    <p class="mut" data-t="s1_win"></p>
+    <p class="mut"><span data-t="s1_linux"></span>
+      <code>SUBSYSTEM=="usb", ATTR{idVendor}=="0483", ATTR{idProduct}=="df11", TAG+="uaccess"</code></p>
   </div>
 
-  <section class="step" id="s1">
-    <h2><span class="num">1</span> Choose the firmware</h2>
-    <div class="choice">
-      <button class="main" id="latest" disabled>Latest EasySA</button>
-      <label class="filebtn" for="file">A .bin file on this computer</label>
-      <input type="file" id="file" accept=".bin,application/octet-stream">
-    </div>
-    <div class="fw" id="fw"></div>
-  </section>
+  <div class="card">
+    <h2 data-t="s2_h"></h2>
+    <label><input type="radio" name="fw" value="latest" checked> <span id="fw-latest" data-t="fw_latest"></span></label>
+    <label><input type="radio" name="fw" value="file"> <span data-t="fw_file"></span>
+      <input type="file" id="file" accept=".bin"></label>
+    <p class="mut" id="version"></p>
+  </div>
 
-  <section class="step" id="s2">
-    <h2><span class="num">2</span> Put the tinySA in update mode</h2>
-    <ul>
-      <li><b>In EasySA:</b> Settings → <i>Firmware update (DFU)</i>, pressed twice.</li>
-      <li><b>Always works</b> (also with the original firmware): switch off, then hold the jog wheel
-        <i>pressed in</i> while you switch on.</li>
-    </ul>
-    <p>In update mode the screen stays <b>dark</b>. Connect the tinySA with a USB <b>data</b> cable.</p>
-  </section>
+  <div class="card">
+    <h2 data-t="s3_h"></h2>
+    <p class="mut" data-t="s3_keep"></p>
+    <button id="flash" data-t="flash"></button>
+    <div class="bar"><div id="bar"></div></div>
+    <div id="status"></div>
+    <div id="log"></div>
+  </div>
 
-  <section class="step off" id="s3">
-    <h2><span class="num">3</span> Connect</h2>
-    <p>Choose <b>STM32 BOOTLOADER</b> (or <i>DFU in FS Mode</i>) in the browser's list.</p>
-    <button class="main" id="connect" disabled>Connect</button>
-    <div class="state" id="dev"></div>
-  </section>
-
-  <section class="step off" id="s4">
-    <h2><span class="num">4</span> Install</h2>
-    <p class="warn">Do not unplug the tinySA while it installs (about half a minute).</p>
-    <button class="main" id="flash" disabled>Install</button>
-    <div class="bar" id="bar"><div></div></div>
-    <div class="phase" id="phase"></div>
-  </section>
-
-  <details>
-    <summary>Details (log)</summary>
-    <pre id="log"></pre>
-  </details>
-
-  <h3>Help</h3>
-
-  <details>
-    <summary>The tinySA is not in the browser's list</summary>
-    <ul>
-      <li>Is the screen dark? Only in update mode does the tinySA show up here (step 2).</li>
-      <li>Use a USB <b>data</b> cable; some cables only charge. Try another USB port, without a hub.</li>
-      <li><b>Windows:</b> the browser needs the WinUSB driver for the bootloader, see below.</li>
-      <li><b>Linux:</b> the browser needs access to the device, see below.</li>
-      <li>Close other programs that use the tinySA in update mode (DfuSe, STM32CubeProgrammer, dfu-util).</li>
-    </ul>
-  </details>
-
-  <details>
-    <summary>Windows: install the WinUSB driver once</summary>
-    <ol>
-      <li>Download <b>Zadig</b> from <a href="https://zadig.akeo.ie" target="_blank" rel="noopener">zadig.akeo.ie</a> and start it.</li>
-      <li>Put the tinySA in update mode and connect it.</li>
-      <li>Options → <i>List All Devices</i>. Choose <b>STM32 BOOTLOADER</b> in the list.</li>
-      <li>On the right, choose <b>WinUSB</b> and press <i>Replace Driver</i> (or <i>Install Driver</i>).</li>
-      <li>Unplug the tinySA, plug it in again and reload this page.</li>
-    </ol>
-    <p>This only changes the driver of the update mode; the tinySA as such keeps its own.
-    dfu-util works with WinUSB too. ST's DfuSe and STM32CubeProgrammer want ST's driver instead:
-    to go back, uninstall the device in the Device Manager (with its driver).</p>
-  </details>
-
-  <details>
-    <summary>Linux: allow the browser to use the device</summary>
-    <p>Create the file <code>/etc/udev/rules.d/50-tinysa-dfu.rules</code> with this line:</p>
-    <pre>SUBSYSTEM=="usb", ATTR{idVendor}=="0483", ATTR{idProduct}=="df11", TAG+="uaccess"</pre>
-    <p>Then run <code>sudo udevadm control --reload-rules</code> and plug the tinySA in again.</p>
-  </details>
-
-  <details>
-    <summary>macOS and ChromeOS</summary>
-    <p>Nothing to set up: connect, and the tinySA is in the list.</p>
-  </details>
-
-  <details>
-    <summary>Back to the original firmware</summary>
-    <p>Download the original firmware for the tinySA Ultra (<code>tinySA4_….bin</code>) from
-    <a href="https://tinysa.org/wiki/pmwiki.php?n=Main.UpdatingTheFirmware" target="_blank" rel="noopener">tinysa.org</a>,
-    choose it in step 1 (<i>A .bin file on this computer</i>) and install it the same way. Your calibration stays.</p>
-  </details>
-
-  <details>
-    <summary>If something goes wrong</summary>
-    <p>Nothing can break: the update mode is built into the chip and is always there. If an
-    install stops halfway (cable pulled, computer asleep), the tinySA stays dark. Put it in update mode
-    with the jog wheel pressed in at power on, connect again and install again.</p>
-    <p>The page checks the file before it installs it (a tinySA Ultra firmware, at most 240 KB) and reads
-    everything back after writing. It refuses the basic tinySA, which has a different chip.</p>
-  </details>
-
-  <footer>
-    EasySA: task screens for the tinySA Ultra.
-    <a href="https://github.com/AlpineRadioWaves/EasySA">GitHub</a> ·
-    <a href="https://github.com/AlpineRadioWaves/EasySA/blob/main/doc/EasySA-User-Manual.pdf">User manual</a> ·
-    <a href="https://github.com/AlpineRadioWaves/EasySA/releases">Releases</a>
-  </footer>
+  <div class="card">
+    <h2 data-t="s4_h"></h2>
+    <p data-t="s4"></p>
+  </div>
 </main>
+<footer>
+  EasySA Web Flasher 1.1 · by OE4JHW · <a href="https://youtube.com/@AH6UN_OE4JHW">youtube.com/@AH6UN_OE4JHW</a> ·
+  <a href="https://github.com/AlpineRadioWaves/EasySA">GitHub</a> ·
+  <a href="https://github.com/AlpineRadioWaves/EasySA/blob/main/doc/EasySA-User-Manual.pdf" data-t="manual"></a>
+</footer>
 
-<script src="dfuse.js"></script>
+<script src="dfuse.js?v=2"></script>
 <script>
-'use strict';
+"use strict";
+const TXT = {
+  de: {
+    subtitle: "Web Flasher für den tinySA Ultra",
+    nousb_h: "Browser wird nicht unterstützt",
+    nousb: "Der Web Flasher braucht WebUSB. Bitte Google Chrome, Microsoft Edge oder einen anderen Chromium-Browser am PC verwenden (nicht Firefox oder Safari).",
+    s1_h: "1. tinySA in den DFU-Modus bringen",
+    s1_a: "tinySA Ultra ausschalten und mit einem USB-Datenkabel mit dem PC verbinden.",
+    s1_b: "Den Jog-Schalter gedrückt halten und einschalten. Der Bildschirm bleibt dunkel – das ist im DFU-Modus normal. Mit installiertem EasySA geht es auch über Settings → Firmware update (DFU), zweimal drücken.",
+    s1_c: "Der PC erkennt jetzt ein Gerät „STM32 BOOTLOADER“.",
+    s1_win: "Windows: Falls der Browser das Gerät nicht anzeigt, mit dem Programm Zadig (zadig.akeo.ie) den Treiber „WinUSB“ für „STM32 BOOTLOADER“ installieren (Options → List All Devices).",
+    s1_linux: "Linux: einmal eine udev-Regel anlegen, z. B. /etc/udev/rules.d/50-tinysa-dfu.rules mit",
+    s2_h: "2. Firmware wählen",
+    fw_latest: "Aktuelle EasySA-Version (empfohlen)",
+    fw_file: "Eigene .bin-Datei (z. B. die Original-Firmware tinySA4_….bin):",
+    s3_h: "3. Flashen",
+    s3_keep: "Gelöscht wird nur der Firmware-Bereich: Kalibrierung und Einstellungen bleiben erhalten. Während des Flashens das Kabel nicht abziehen.",
+    flash: "Verbinden & Flashen",
+    s4_h: "4. Danach",
+    s4: "Der tinySA startet von selbst mit der neuen Firmware. Bleibt der Bildschirm dunkel, aus- und wieder einschalten. Die Kalibrierung bleibt erhalten, auch beim Umstieg von der Original-Firmware. Ging etwas schief, einfach nochmals flashen: Der DFU-Modus ist fest im Chip eingebaut.",
+    manual: "Handbuch (englisch)",
+    version: v => `Aktuelle Version: EasySA ${v}`,
+    st_select: "Gerät auswählen …",
+    st_connect: "Verbinde …",
+    st_detect: kb => `Erkannt: STM32F303 (tinySA Ultra) mit ${kb} KB Flash`,
+    st_load: f => `Lade ${f} …`,
+    st_check: (k, v) => `Datei geprüft: ${k}, ${v}`,
+    st_erase: "Lösche …",
+    st_write: "Schreibe …",
+    st_verify: "Prüfe …",
+    st_done: "Fertig! Der tinySA startet neu.",
+    e_nodev: "Kein Gerät gewählt. Ist der tinySA im DFU-Modus (Bildschirm dunkel)?",
+    e_nofile: "Bitte eine .bin-Datei auswählen.",
+    e_sha: "Der Download ist beschädigt (Prüfsumme falsch). Seite neu laden.",
+    e_access: "Kein Zugriff auf das Gerät. Windows: WinUSB-Treiber mit Zadig installieren. Linux: udev-Regel anlegen. Anderes Programm mit dem tinySA schließen.",
+    e_fail: m => `Fehler: ${m}`,
+  },
+  en: {
+    subtitle: "Web flasher for the tinySA Ultra",
+    nousb_h: "Browser not supported",
+    nousb: "The web flasher needs WebUSB. Please use Google Chrome, Microsoft Edge or another Chromium browser on a PC (not Firefox or Safari).",
+    s1_h: "1. Put the tinySA into DFU mode",
+    s1_a: "Switch the tinySA Ultra off and connect it to the PC with a USB data cable.",
+    s1_b: "Hold the jog switch pressed and switch it on. The screen stays dark – that is normal in DFU mode. With EasySA installed you can also use Settings → Firmware update (DFU), pressed twice.",
+    s1_c: "The PC now sees a device \"STM32 BOOTLOADER\".",
+    s1_win: "Windows: if the browser does not list the device, install the \"WinUSB\" driver for \"STM32 BOOTLOADER\" with the program Zadig (zadig.akeo.ie; Options → List All Devices).",
+    s1_linux: "Linux: add a udev rule once, e.g. /etc/udev/rules.d/50-tinysa-dfu.rules with",
+    s2_h: "2. Choose the firmware",
+    fw_latest: "Current EasySA version (recommended)",
+    fw_file: "Own .bin file (e.g. the original firmware tinySA4_….bin):",
+    s3_h: "3. Flash",
+    s3_keep: "Only the firmware area is erased: calibration and settings are kept. Do not unplug the cable while flashing.",
+    flash: "Connect & flash",
+    s4_h: "4. Afterwards",
+    s4: "The tinySA starts the new firmware by itself. If the screen stays dark, switch it off and on. The calibration is kept, also when you come from the original firmware. If something went wrong, just flash again: DFU mode is built into the chip.",
+    manual: "Manual",
+    version: v => `Current version: EasySA ${v}`,
+    st_select: "Select the device …",
+    st_connect: "Connecting …",
+    st_detect: kb => `Detected: STM32F303 (tinySA Ultra) with ${kb} KB flash`,
+    st_load: f => `Loading ${f} …`,
+    st_check: (k, v) => `File checked: ${k}, ${v}`,
+    st_erase: "Erasing …",
+    st_write: "Writing …",
+    st_verify: "Checking …",
+    st_done: "Done! The tinySA restarts.",
+    e_nodev: "No device selected. Is the tinySA in DFU mode (dark screen)?",
+    e_nofile: "Please choose a .bin file.",
+    e_sha: "The download is damaged (checksum does not match). Reload the page.",
+    e_access: "No access to the device. Windows: install the WinUSB driver with Zadig. Linux: add the udev rule. Close other programs that use the tinySA.",
+    e_fail: m => `Error: ${m}`,
+  },
+};
+let lang = (navigator.language || "de").startsWith("de") ? "de" : "en";
+let manifest = null;
 const $ = id => document.getElementById(id);
-let firmware = null, fwName = '', dfu = null, busy = false, finished = false;
+const t = (k, ...a) => { const v = TXT[lang][k]; return typeof v === "function" ? v(...a) : v; };
 
-function log(msg) {
-  const l = $('log');
-  l.textContent += `[${new Date().toLocaleTimeString()}] ${msg}\n`;
-  l.scrollTop = l.scrollHeight;
+function applyLang() {
+  document.documentElement.lang = lang;
+  document.querySelectorAll("[data-t]").forEach(e => { e.textContent = t(e.dataset.t); });
+  $("l-de").classList.toggle("on", lang === "de");
+  $("l-en").classList.toggle("on", lang === "en");
+  if (manifest) {
+    $("version").textContent = t("version", manifest.version);
+    $("fw-latest").textContent = `${t("fw_latest")} – ${manifest.file}`;
+  }
 }
+$("l-de").onclick = () => { lang = "de"; applyLang(); };
+$("l-en").onclick = () => { lang = "en"; applyLang(); };
 
-function refresh() {
-  const usb = !!navigator.usb;
-  $('s1').classList.toggle('done', !!firmware);
-  $('s3').classList.toggle('off', !firmware);
-  $('s3').classList.toggle('done', !!dfu);
-  $('s4').classList.toggle('off', !(firmware && (dfu || finished || busy)));
-  $('s4').classList.toggle('done', finished);
-  $('connect').disabled = !usb || !firmware || busy;
-  $('flash').disabled = !usb || !firmware || !dfu || busy;
-  $('latest').disabled = busy || !latestInfo;
-  $('file').disabled = busy;
+function log(msg) { const l = $("log"); l.textContent += msg + "\n"; l.scrollTop = l.scrollHeight; }
+function status(msg, cls) { const s = $("status"); s.textContent = msg; s.className = cls || ""; }
+function progress(frac) { $("bar").style.width = (Math.max(0, Math.min(1, frac)) * 100).toFixed(1) + "%"; }
+
+async function loadManifest() {
+  try {
+    const r = await fetch("firmware/latest.json", {cache: "no-store"});
+    manifest = await r.json();
+  } catch (e) { log("latest.json: " + e); }
+  applyLang();
 }
 
 async function sha256(bytes) {
-  const h = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
-  return Array.from(h, b => b.toString(16).padStart(2, '0')).join('');
+  const h = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+  return Array.from(h, b => b.toString(16).padStart(2, "0")).join("");
 }
 
-async function useFirmware(bytes, name, expectSha) {
-  const box = $('fw');
-  const c = checkFirmware(bytes);
-  const sha = await sha256(bytes);
-  if (c.ok && expectSha && sha !== expectSha) { c.ok = false; c.problem = 'The download is damaged (checksum does not match). Reload the page.'; }
-  if (!c.ok) {
-    firmware = null;
-    box.className = 'fw bad';
-    box.innerHTML = `<b>${escapeHtml(name)}</b>: ${escapeHtml(c.problem)}`;
-    log(`${name}: ${c.problem}`);
+async function getFirmware() {
+  const sel = document.querySelector("input[name=fw]:checked").value;
+  let name, data, expect = null;
+  if (sel === "file") {
+    const f = $("file").files[0];
+    if (!f) throw new Error(t("e_nofile"));
+    name = f.name; data = new Uint8Array(await f.arrayBuffer());
   } else {
-    firmware = bytes; fwName = name;
-    box.className = 'fw ok';
-    box.innerHTML = `<b>${escapeHtml(name)}</b>: ${escapeHtml(c.kind)}, version ${escapeHtml(c.version)}, ` +
-      `${(bytes.length / 1024).toFixed(1)} KB<small>SHA-256 ${sha}</small>`;
-    log(`Firmware: ${name}, ${c.kind} ${c.version}, ${bytes.length} bytes, SHA-256 ${sha}`);
+    if (!manifest) throw new Error("latest.json");
+    name = manifest.file; expect = manifest.sha256;
+    status(t("st_load", name));
+    const r = await fetch("firmware/" + name, {cache: "no-store"});
+    if (!r.ok) throw new Error(name + ": HTTP " + r.status);
+    data = new Uint8Array(await r.arrayBuffer());
   }
-  refresh();
+  const sha = await sha256(data);
+  if (expect && sha !== expect) throw new Error(t("e_sha"));
+  const c = checkFirmware(data);
+  if (!c.ok) throw new Error(c.problem);
+  log(`${name}: ${data.length} bytes, SHA-256 ${sha}`);
+  log(t("st_check", c.kind, c.version));
+  return {name, data};
 }
 
-function escapeHtml(s) {
-  return String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
-}
-
-// The latest EasySA, published next to this page
-let latestInfo = null;
-async function loadLatestInfo() {
+async function flash() {
+  $("flash").disabled = true;
+  $("log").textContent = "";
+  progress(0);
+  let dev = null;
   try {
-    const r = await fetch('firmware/latest.json', {cache: 'no-store'});
-    if (!r.ok) throw new Error(r.status);
-    latestInfo = await r.json();
-    $('latest').textContent = `Latest EasySA (${latestInfo.version})`;
-  } catch (e) {
-    $('latest').textContent = 'Latest EasySA (not available)';
-    log('No firmware/latest.json next to this page: choose a .bin file.');
-  }
-  refresh();
-}
+    const fw = await getFirmware();       // check the file before anything is touched
+    status(t("st_select"));
+    let usb;
+    try { usb = await navigator.usb.requestDevice({filters: [USB_FILTER]}); }
+    catch (e) { throw new Error(t("e_nodev")); }
+    status(t("st_connect"));
+    dev = new DfuSe(usb, log);
+    try { await dev.open(); }
+    catch (e) { if (/access|security|claim/i.test(e.message)) throw new Error(t("e_access")); throw e; }
+    status(t("st_detect", dev.layout.size / 1024));
+    log(t("st_detect", dev.layout.size / 1024));
 
-$('latest').onclick = async () => {
-  if (!latestInfo) return;
-  try {
-    busy = true; refresh();
-    const r = await fetch('firmware/' + latestInfo.file, {cache: 'no-store'});
-    if (!r.ok) throw new Error(`download failed (${r.status})`);
-    await useFirmware(new Uint8Array(await r.arrayBuffer()), latestInfo.file, latestInfo.sha256);
-  } catch (e) {
-    $('fw').className = 'fw bad'; $('fw').textContent = 'The latest EasySA could not be loaded: ' + e.message;
-  } finally { busy = false; refresh(); }
-};
-
-$('file').onchange = async e => {
-  const f = e.target.files[0];
-  if (f) await useFirmware(new Uint8Array(await f.arrayBuffer()), f.name);
-  e.target.value = '';
-};
-
-function setDev(text, cls) { const d = $('dev'); d.textContent = text; d.className = 'state ' + (cls || ''); }
-
-$('connect').onclick = async () => {
-  let device;
-  try {
-    device = await navigator.usb.requestDevice({filters: [USB_FILTER]});
-  } catch (e) {
-    if (e.name !== 'NotFoundError') setDev(e.message, 'bad');
-    else setDev('No device chosen. Is the tinySA in update mode (dark screen)?', 'bad');
-    return;
-  }
-  busy = true; finished = false; refresh();
-  if (dfu) { await dfu.close(); dfu = null; }
-  const d = new DfuSe(device, log);
-  try {
-    await d.open();
-    dfu = d;
-    setDev(`Connected: ${device.productName || 'STM32 bootloader'}, ${d.layout.size / 1024} KB flash.`, 'ok');
-  } catch (e) {
-    await d.close();
-    let msg = e.message;
-    if (/access denied|security/i.test(msg))
-      msg += navigator.userAgent.includes('Windows')
-        ? ' On Windows, install the WinUSB driver (Help, below).'
-        : ' Another program may use the tinySA, or (Linux) the udev rule is missing (Help, below).';
-    setDev(msg, 'bad');
-    log('Connect: ' + msg);
-  } finally { busy = false; refresh(); }
-};
-
-if (navigator.usb) navigator.usb.addEventListener('disconnect', e => {
-  if (dfu && e.device === dfu.dev && !busy) { dfu = null; setDev('The tinySA was disconnected.', ''); refresh(); }
-});
-
-function setBar(frac, cls) {
-  $('bar').className = 'bar ' + (cls || '');
-  $('bar').firstElementChild.style.width = (Math.max(0, Math.min(1, frac)) * 100).toFixed(1) + '%';
-}
-
-$('flash').onclick = async () => {
-  if (!firmware || !dfu) return;
-  busy = true; refresh();
-  const weights = {erase: [0, .2], write: [.2, .6], verify: [.8, .2]};
-  const names = {erase: 'Erasing', write: 'Writing', verify: 'Checking'};
-  setBar(0); $('phase').textContent = 'Starting…';
-  const t0 = performance.now();
-  try {
-    await dfu.flash(firmware, (ph, done, total) => {
-      const [base, w] = weights[ph];
-      setBar(base + w * done / total);
-      $('phase').textContent = `${names[ph]}… ${Math.round(100 * done / total)} %`;
+    // erase 0..20 %, write 20..80 %, check 80..100 %
+    const span = {erase: [0, .2, "st_erase"], write: [.2, .6, "st_write"], verify: [.8, .2, "st_verify"]};
+    let shown = "";
+    await dev.flash(fw.data, (ph, done, total) => {
+      const [base, w, key] = span[ph];
+      if (shown !== ph) { shown = ph; status(t(key)); }
+      progress(base + w * done / total);
     });
-    $('phase').textContent = 'Starting the new firmware…';
-    await dfu.leave();
-    dfu = null; finished = true;
-    setBar(1, 'ok');
-    const s = ((performance.now() - t0) / 1000).toFixed(0);
-    $('phase').innerHTML = `<b style="color:var(--good)">Done in ${s} s.</b> The tinySA restarts with ${escapeHtml(fwName)}. ` +
-      'If the screen stays dark, switch it off and on.';
-    setDev('', '');
-    log('Done.');
+    await dev.leave();
+    dev = null;
+    progress(1);
+    status(t("st_done"), "ok");
+    log(t("st_done"));
   } catch (e) {
-    setBar(1, 'bad');
-    $('phase').innerHTML = `<b style="color:var(--bad)">Stopped:</b> ${escapeHtml(e.message)}<br>` +
-      'Nothing is lost: the tinySA stays in update mode. Connect again and install again.';
-    log('Error: ' + e.message);
-    try { await dfu.close(); } catch (x) { /* gone */ }
-    dfu = null; setDev('', '');
-  } finally { busy = false; refresh(); }
-};
+    status(t("e_fail", e.message || e), "err");
+    log(String(e));
+  } finally {
+    try { if (dev) await dev.close(); } catch (e) {}
+    $("flash").disabled = !navigator.usb;
+  }
+}
 
-if (!navigator.usb) { $('nousb').hidden = false; log('No WebUSB in this browser.'); }
-loadLatestInfo();
-refresh();
+$("flash").onclick = flash;
+$("file").onchange = () => { document.querySelector("input[value=file]").checked = true; };
+if (!navigator.usb) { $("nousb").hidden = false; $("flash").disabled = true; }
+loadManifest();
 </script>
 </body>
 </html>
