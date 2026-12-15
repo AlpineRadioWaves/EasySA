@@ -110,6 +110,10 @@ typedef struct {
   // Band Scan
   ez_peak_t peaks[EZ_PEAKS_MAX];
   uint8_t n_peaks;
+  // Band Scan waterfall in place of the list: its color scale, and a message in its heading
+  uint8_t wf;
+  float wf_lo;                   // dBm at the blue end; the red end is EZ_WF_RANGE higher
+  const char *wf_note;
   // Transmitter Check: dBc of 2f .. 6f
   float harm[EZ_HARM_MAX];
   uint8_t n_harm;
@@ -154,6 +158,23 @@ void ez_build_greeting(int theme, const char *l0, int n0, const char *l1, int n1
 int  ez_key_at(const ez_model_t *m, int x);   // soft key under a touch at x, -1 none
 enum { EZ_SAVE_BMP, EZ_SAVE_CSV };
 int  ez_status_key_at(int x);                  // status bar key at x (last screen built), -1 none
+
+// Band Scan waterfall: the screen draws its heading, the area black and the labels of the
+// scale; the rows and the color bar are written to the display directly (ez_wf_row),
+// one row per sweep, the newest on top
+#define EZ_WF_X      12               // under the chart, column for column
+#define EZ_WF_W      (DT_W - 24)
+#define EZ_WF_Y      168
+#define EZ_WF_BOT    EZ_KEYS_Y
+#define EZ_WF_RANGE  70.0f            // dB from blue to red
+#define EZ_WF_BAR_X  260              // the color bar in the heading
+#define EZ_WF_BAR_Y  153
+#define EZ_WF_BAR_W  140
+#define EZ_WF_BAR_H  9
+uint16_t ez_wf_pixel(float dbm, float lo);    // a pixel as the display takes it
+// one row of w pixels from n trace values (the highest per column)
+void ez_wf_row(uint16_t *out, int w, const float *trace, int n, float lo);
+void ez_wf_bar(uint16_t *out, float lo);      // the color bar, EZ_WF_BAR_W x EZ_WF_BAR_H
 
 // Number formatting without printf
 char *ez_fmt_uint(char *p, uint32_t v);

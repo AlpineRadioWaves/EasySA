@@ -21,7 +21,7 @@
 #pragma GCC push_options
 #pragma GCC optimize ("Os")
 
-#define EZ_VERSION "0.27"
+#define EZ_VERSION "0.28"
 
 //==============================================================================
 // What the rest of the firmware expects from ui.c
@@ -1143,6 +1143,7 @@ static void sc_step(int dir)
 // Band Scan
 //------------------------------------------------------------------------------
 static bool bs_hold;                 // max hold: catch signals that come and go
+static bool bs_wf;                   // the waterfall in place of the list of signals
 static bool bs_valid, bs_out_of_range;
 static uint8_t bs_sel, bs_n;
 #define BS_PEAKS 4                   // as many as the list under the chart shows
@@ -1258,7 +1259,9 @@ EZ_GUARD static void model_scan(void)
   M.chip[0] = keep(b);
   if (actual_rbw_x10 && !bs_out_of_range) { fmt_rbw(b); M.chip[1] = keep(b); }
   if (bs_hold) M.chip[2] = "MAX HOLD";
-  M.keys[0] = "BAND"; M.keys[1] = bs_hold ? "LIVE" : "HOLD"; M.keys[2] = "CHECK"; M.keys[3] = "MENU";
+  M.keys[0] = "BAND"; M.keys[1] = bs_hold ? "LIVE" : "HOLD"; M.keys[2] = "CHECK";
+  M.keys[3] = bs_wf ? "LIST" : "WATERFALL"; M.keys[4] = "MENU";
+  M.wf = bs_wf;
   M.main_key = bs_n ? 2 : -1;
   M.sel = bs_sel;
   M.f_start = (freq_t)band_lo(bs_band) * 1000;
@@ -1280,7 +1283,7 @@ EZ_GUARD static void model_scan(void)
   }
   M.n_peaks = bs_n;
   chart_auto(bs_n ? top : noise_floor() + 20);
-  if (bs_info && bs_sel < bs_n) model_scan_info();
+  if (bs_info && bs_sel < bs_n && !bs_wf) model_scan_info();
   else bs_info = false;
 }
 
@@ -2768,7 +2771,8 @@ static void on_key(int k)
     if (k == 0) band_list(EZ_SCR_SCAN, bs_band);
     else if (k == 1) { bs_hold = !bs_hold; bs_apply(); }
     else if (k == 2) bs_check();
-    else if (k == 3) go(EZ_SCR_MENU);
+    else if (k == 3) bs_wf = !bs_wf;
+    else if (k == 4) go(EZ_SCR_MENU);
     break;
   case EZ_SCR_TX:
     if (k == 0) { tx_att = tx_att >= TX_ATT_MAX ? 0 : tx_att + 10; tx_apply(); }
@@ -2988,11 +2992,11 @@ static void on_touch(int x, int y)
     ez_screen = EZ_SCR_TXDETAIL;                  // the bars (right of the readout, 250 px in ez_screens.c)
   } else if (ez_screen == EZ_SCR_TXDETAIL && y >= EZ_STATUS_H) {
     ez_screen = EZ_SCR_TX;
-  } else if (ez_screen == EZ_SCR_SCAN && y >= SCAN_LIST_Y - 20 && x >= SCAN_POWER_X0 && x < SCAN_POWER_X1) {
+  } else if (ez_screen == EZ_SCR_SCAN && !bs_wf && y >= SCAN_LIST_Y - 20 && x >= SCAN_POWER_X0 && x < SCAN_POWER_X1) {
     // the POWER column (or its heading): what the number means
     int i = y < SCAN_LIST_Y ? bs_sel : (y - SCAN_LIST_Y) / SCAN_ROW_H;
     if (i < bs_n) { bs_sel = i; bs_info = true; }
-  } else if (ez_screen == EZ_SCR_SCAN && y >= SCAN_LIST_Y) {
+  } else if (ez_screen == EZ_SCR_SCAN && !bs_wf && y >= SCAN_LIST_Y) {
     int i = (y - SCAN_LIST_Y) / SCAN_ROW_H;
     if (i < bs_n) { if (i == bs_sel) bs_check(); else bs_sel = i; }
   }
@@ -3086,6 +3090,51 @@ static void show_now(const char *title, const char *big0, const char *big1, cons
   dt_gfx_render(0, DT_H, spi_buffer, SPI_BUFFER_SIZE, flush);
 }
 
+//------------------------------------------------------------------------------
+// Band Scan waterfall. Its rows live only on the display: each sweep moves them
+// down by one (read back and written one lower, as the tinySA firmware does) and
+// writes the new one on top. The screen is then drawn around the waterfall.
+//------------------------------------------------------------------------------
+static bool wf_blank = true;          // the area holds something else: draw it black first
+static bool wf_new;                  // a sweep to add
+static uint32_t wf_span;             // the band the rows belong to
+
+static void wf_line(float lo)
+{
+  int rows = SPI_BUFFER_SIZE / EZ_WF_W;
+  for (int y = EZ_WF_BOT - 1; y > EZ_WF_Y;) {   // rows y-n .. y-1 down to y-n+1 .. y
+    int n = y - EZ_WF_Y < rows ? y - EZ_WF_Y : rows;
+    ili9341_read_memory(EZ_WF_X, y - n, EZ_WF_W, n, spi_buffer);
+    ili9341_bulk(EZ_WF_X, y - n + 1, EZ_WF_W, n);
+    y -= n;
+  }
+  ez_wf_row(spi_buffer, EZ_WF_W, actual_t, sweep_points, lo);
+  ili9341_bulk(EZ_WF_X, EZ_WF_Y, EZ_WF_W, 1);
+}
+
+// Draw the screen; true: the waterfall is on it
+static bool wf_draw(void)
+{
+  uint32_t span = band_lo(bs_band) ^ (band_hi(bs_band) << 8);
+  bool wf = M.wf && !M.banner && !M.info_title && sweep_points > 1;
+  if (span != wf_span) { wf_span = span; wf_blank = true; }   // another band: start empty
+  if (wf && !wf_blank) {
+    dt_gfx_render(0, EZ_WF_Y, spi_buffer, SPI_BUFFER_SIZE, flush);
+    dt_gfx_render(EZ_WF_BOT, DT_H, spi_buffer, SPI_BUFFER_SIZE, flush);
+  } else
+    dt_gfx_render(0, DT_H, spi_buffer, SPI_BUFFER_SIZE, flush);
+  wf_blank = !wf;
+  if (wf) {
+    if (!M.wf_note) {
+      ez_wf_bar(spi_buffer, M.wf_lo);
+      ili9341_bulk(EZ_WF_BAR_X, EZ_WF_BAR_Y, EZ_WF_BAR_W, EZ_WF_BAR_H);
+    }
+    if (wf_new && bs_valid && !bs_hold) wf_line(M.wf_lo);
+  }
+  wf_new = false;
+  return wf;
+}
+
 EZ_GUARD static void ez_redraw(void)
 {
   memset(&M, 0, sizeof M);
@@ -3111,11 +3160,18 @@ EZ_GUARD static void ez_redraw(void)
   }
   if (!M.info_title && ez_screen != EZ_SCR_KEYPAD)
     M.save_keys = 1 << EZ_SAVE_BMP | (csv_screen() ? 1 << EZ_SAVE_CSV : 0);
-  if (ez_note) M.msg = ez_note;
+  if (M.wf) {                                     // the waterfall: the message in its heading
+    M.wf_lo = floorf((noise_floor() - 2.0f) / 10.0f) * 10.0f;
+    M.wf_note = ez_note;
+  } else if (ez_note) M.msg = ez_note;
   ez_build(&M);
   if (dt_gfx_overflow())                          // part of the screen is missing
     shell_printf("EasySA: screen %d too big for the display list\r\n", ez_screen);
-  dt_gfx_render(0, DT_H, spi_buffer, SPI_BUFFER_SIZE, flush);
+  if (M.wf) wf_draw();
+  else {
+    dt_gfx_render(0, DT_H, spi_buffer, SPI_BUFFER_SIZE, flush);
+    wf_blank = true;
+  }
 }
 
 void ui_init(void)
@@ -3170,7 +3226,7 @@ void ui_process(void)
   // a finished sweep: new numbers for the screen
   if (completed && (sweep_mode & SWEEP_ENABLE)) {
     if (ez_screen == EZ_SCR_SIGNAL) { sc_analyze(); ez_dirty = true; }
-    else if (ez_screen == EZ_SCR_SCAN) { bs_analyze(); ez_dirty = true; }
+    else if (ez_screen == EZ_SCR_SCAN) { bs_analyze(); wf_new = true; ez_dirty = true; }
     else if (ez_screen == EZ_SCR_TX || ez_screen == EZ_SCR_TXDETAIL) { tx_analyze(); ez_dirty = true; }
     else if (ez_screen == EZ_SCR_FILTER) { filt_analyze(); ez_dirty = true; }
   }

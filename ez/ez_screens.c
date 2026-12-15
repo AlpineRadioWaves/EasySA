@@ -513,6 +513,41 @@ static void build_readout_chart(const ez_model_t *m, bool bars) {
   dt_frame(b.x, b.y, b.w, b.h, 1, T->border);
 }
 
+// Waterfall colors as in the tinySA firmware: blue (weak), green, red (strong)
+uint16_t ez_wf_pixel(float dbm, float lo) {
+  int ratio = (int)((dbm - lo) * (510.0f / EZ_WF_RANGE));
+  int b = 255 - ratio, r = ratio - 255;
+  if (b > 255) b = 255;
+  if (b < 0) b = 0;
+  if (r > 255) r = 255;
+  if (r < 0) r = 0;
+  int g = 255 - b - r, c[3] = {r, g, b};
+  for (int i = 0; i < 3; i++) {
+    int x = c[i];
+    c[i] = x < 64 ? x * 2 : x < 128 ? 128 + (x - 64) : x < 192 ? 192 + (x - 128) / 2 : 225 + (x - 192) / 4;
+    if (c[i] > 255) c[i] = 255;
+  }
+  uint16_t v = DT_RGB(c[0], c[1], c[2]);
+  return (uint16_t)((v >> 8) | (v << 8));         // byte order of the display
+}
+
+void ez_wf_row(uint16_t *out, int w, const float *trace, int n, float lo) {
+  for (int x = 0; x < w; x++) {
+    int i0 = x * n / w, i1 = (x + 1) * n / w;
+    if (i1 <= i0) i1 = i0 + 1;
+    float v = trace[i0];
+    for (int i = i0 + 1; i < i1 && i < n; i++) if (trace[i] > v) v = trace[i];
+    out[x] = ez_wf_pixel(v, lo);
+  }
+}
+
+void ez_wf_bar(uint16_t *out, float lo) {
+  for (int x = 0; x < EZ_WF_BAR_W; x++) {
+    uint16_t c = ez_wf_pixel(lo + x * EZ_WF_RANGE / (EZ_WF_BAR_W - 1), lo);
+    for (int y = 0; y < EZ_WF_BAR_H; y++) out[y * EZ_WF_BAR_W + x] = c;
+  }
+}
+
 static void build_scan(const ez_model_t *m) {
   char buf[24];
   box_t b = {12, EZ_STATUS_H + 8, DT_W - 24, 94};
@@ -526,8 +561,22 @@ static void build_scan(const ez_model_t *m) {
     if (sel) dt_rect(x - 7, y - 1, 14, 16, T->accent);
     dt_text(x, y, &dt_font_smallb, sel ? T->on_accent : T->strong, DT_CENTER, dt_strdup(buf));
   }
-  // list of the strongest signals
   int y = b.y + b.h + 22, rh = 22;
+  if (m->wf) {                                    // the waterfall in place of the list
+    dt_hline(0, y - 1, DT_W, 1, T->border);
+    dt_text(20, y + 3, &dt_font_small, T->muted, DT_LEFT, "WATERFALL");
+    if (m->wf_note)
+      dt_text(DT_W - 16, y + 3, &dt_font_smallb, T->accent_text, DT_RIGHT, m->wf_note);
+    else {
+      ez_fmt_fixed(buf, m->wf_lo, 0);
+      dt_text(EZ_WF_BAR_X - 6, y + 3, &dt_font_small, T->muted, DT_RIGHT, dt_strdup(buf));
+      char *e = ez_fmt_fixed(buf, m->wf_lo + EZ_WF_RANGE, 0); cat(e, " dBm");
+      dt_text(EZ_WF_BAR_X + EZ_WF_BAR_W + 6, y + 3, &dt_font_small, T->muted, DT_LEFT, dt_strdup(buf));
+    }
+    dt_rect(0, EZ_WF_Y, DT_W, EZ_WF_BOT - EZ_WF_Y, DT_RGB(0, 0, 0));
+    return;
+  }
+  // list of the strongest signals
   dt_hline(0, y - 1, DT_W, 1, T->border);
   dt_text(20, y + 3, &dt_font_small, T->muted, DT_LEFT, "#");
   dt_text(48, y + 3, &dt_font_small, T->muted, DT_LEFT, "FREQUENCY");

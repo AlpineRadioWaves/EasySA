@@ -17,7 +17,7 @@
 #include "ez_screens.h"
 
 #ifndef EZ_DOC_VERSION
-#define EZ_DOC_VERSION "0.27"
+#define EZ_DOC_VERSION "0.28"
 #endif
 #ifndef EZ_DOC_HASH
 #define EZ_DOC_HASH "0000000"
@@ -38,8 +38,18 @@ static void flush(int y, int h, const uint16_t *buf) {
     }
 }
 
+static void (*after_render)(void);   // draws on the display directly, as the firmware does
+
+static void put_px(int x, int y, uint16_t v) {   // v in the display's byte order
+  v = (uint16_t)((v >> 8) | (v << 8));
+  fb[y][x][0] = ((v >> 11) & 31) * 255 / 31;
+  fb[y][x][1] = ((v >> 5) & 63) * 255 / 63;
+  fb[y][x][2] = (v & 31) * 255 / 31;
+}
+
 static void shot_built(const char *name) {
   dt_gfx_render(0, DT_H, band, sizeof band / 2, flush);
+  if (after_render) { after_render(); after_render = NULL; }
   if (dt_gfx_overflow()) printf("WARNING: %s overflowed the display list\n", name);
   char path[128];
   snprintf(path, sizeof path, "../../doc/manual/%s.ppm", name);
@@ -71,6 +81,33 @@ static void fake_trace(ez_model_t *m, float floor_db, const ez_freq_t *f, const 
     }
     trace_buf[i] = 10 * log10f(p);
   }
+}
+
+// Band Scan waterfall: 2 m with an FM QSO, APRS bursts, a repeater and a weak SSB signal
+static void paint_waterfall(void) {
+  static uint16_t row[EZ_WF_W];
+  ez_model_t t;
+  memset(&t, 0, sizeof t);
+  t.f_start = 144000000; t.f_stop = 146000000;
+  ez_freq_t f[4];
+  float lv[4];
+  srand(11);
+  int fm_on = 1, fm_left = 9;
+  for (int r = 0; r < EZ_WF_BOT - EZ_WF_Y; r++) {
+    int n = 0;
+    if (--fm_left <= 0) { fm_on = !fm_on; fm_left = 6 + rand() % 13; }
+    if (fm_on) { f[n] = 145500000; lv[n++] = -41; }
+    if (r % 14 == 3) { f[n] = 144800000; lv[n++] = -58; }
+    if ((r / 25) % 3 != 2) { f[n] = 145600000; lv[n++] = -63; }
+    if (r > 20 && r < 80) { f[n] = 144300000; lv[n++] = -77 + 4 * sinf(r / 3.0f); }
+    fake_trace(&t, -104, f, lv, n, 12000);
+    ez_wf_row(row, EZ_WF_W, trace_buf, 450, -110);
+    for (int x = 0; x < EZ_WF_W; x++) put_px(EZ_WF_X + x, EZ_WF_Y + r, row[x]);
+  }
+  static uint16_t bar[EZ_WF_BAR_W * EZ_WF_BAR_H];
+  ez_wf_bar(bar, -110);
+  for (int y = 0; y < EZ_WF_BAR_H; y++)
+    for (int x = 0; x < EZ_WF_BAR_W; x++) put_px(EZ_WF_BAR_X + x, EZ_WF_BAR_Y + y, bar[y * EZ_WF_BAR_W + x]);
 }
 
 static void base(ez_model_t *m, int screen, const char *title) {
@@ -163,8 +200,13 @@ int main(void) {
     m.n_peaks = 4;
   }
   m.ref = -20; m.range = 100;
-  m.keys[0] = "BAND"; m.keys[1] = "HOLD"; m.keys[2] = "CHECK"; m.keys[3] = "MENU"; m.main_key = 2;
+  m.keys[0] = "BAND"; m.keys[1] = "HOLD"; m.keys[2] = "CHECK"; m.keys[3] = "WATERFALL"; m.keys[4] = "MENU";
+  m.main_key = 2;
   shot(&m, "04-band-scan");
+  m.wf = 1; m.wf_lo = -110; m.keys[3] = "LIST";
+  after_render = paint_waterfall;
+  shot(&m, "04c-waterfall");
+  m.wf = 0;
   {
     ez_model_t i = m;
     i.info_title = "POWER IN MILLIWATT (mW)";
