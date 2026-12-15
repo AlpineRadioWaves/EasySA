@@ -1,6 +1,6 @@
 # EasySA User Manual
 
-**Task screens for the tinySA Ultra. Version 0.29. By OE4JHW.**
+**Task screens for the tinySA Ultra. Version 0.30. By OE4JHW.**
 
 EasySA replaces the menus of the tinySA Ultra with five task screens. Each one
 answers one question with a big number and a verdict: how strong is this signal,
@@ -90,7 +90,7 @@ To copy the file without taking the card out, use *SD card as USB drive* in
 EasySA, or STORAGE → USB DISK in the original firmware. The rest of this section
 is the way with a computer and DFU: for older firmware, or to make a backup.
 
-**With DFU.** You need the firmware file `EasySA-0.29-tinySA-Ultra.bin` from the
+**With DFU.** You need the firmware file `EasySA-0.30-tinySA-Ultra.bin` from the
 [Releases](https://github.com/AlpineRadioWaves/EasySA/releases) page and the
 program **dfu-util**:
 
@@ -127,7 +127,7 @@ Keep `tinysa-backup.bin` somewhere safe.
 **Step 3: flash EasySA.**
 
 ```
-dfu-util -d 0483:df11 -a 0 -s 0x08000000:leave -D EasySA-0.29-tinySA-Ultra.bin
+dfu-util -d 0483:df11 -a 0 -s 0x08000000:leave -D EasySA-0.30-tinySA-Ultra.bin
 ```
 
 The tinySA restarts with the EasySA main menu. Your calibration is kept.
@@ -702,7 +702,7 @@ The reference is dropped when you leave the Filter Test.
 | **SD card as USB drive** | The SD card appears as a drive on the computer (USB cable): copy the BMP and CSV files without taking the card out. Measuring stops meanwhile. Eject the drive on the computer, then touch the screen or press the jog. |
 | **Install firmware from SD card** | Lists the .bin files on the card (top folder). Choose one: EasySA shows the installed and the new version and asks; **INSTALL** checks the whole file, writes it and restarts the tinySA (about 15 s). Settings and calibration are kept. Needs a battery that is not almost empty. |
 | **Firmware update (DFU)** | Press once: *press again* appears. Press again: the tinySA goes into update mode for a new firmware. |
-| **EasySA 0.29** | The version, and on the right the exact build. |
+| **EasySA 0.30** | The version, and on the right the exact build. |
 
 **BACK** or a long press returns to the main menu.
 
@@ -852,7 +852,7 @@ Web App without a tinySA.
 - **Generator**: frequency with step keys, level with preset keys, AM or FM,
   **RF ON / RF OFF** (red while it sends; Esc switches it off).
 
-While Spectrum or Generator have the tinySA, EasySA shows *REMOTE*. Disconnect,
+While Spectrum or Generator have the tinySA, EasySA and EasySA Lite show *REMOTE – Controlled by remote computer*. Disconnect,
 or Screen Mirror, gives it back.
 
 **Which tinySA.** The Web App recognizes the model from the firmware (EasySA or
@@ -882,9 +882,11 @@ pillow`). Start it with `python3 easysa_app.py` (Windows: `py easysa_app.py`).
   (it starts off; Escape switches it off).
 - **Screen:** the tinySA works on its own, and its screen is shown live (x1, x2, x3).
 
-While the app uses the tinySA, EasySA shows *Controlled by the computer*. A touch on the
+While the app uses the tinySA, EasySA shows *Controlled by remote computer*. A touch on the
 tinySA or the jog takes it back. When the app closes, EasySA starts again in its main
 menu, with RBW and attenuation back on auto.
+
+![REMOTE](manual/16b-remote.png)
 
 ### EasySA Screen Capture
 
@@ -923,7 +925,8 @@ waits for it. It also works with the original tinySA firmware.
 
 | Version | What changed |
 |---|---|
-| **0.29** | Signal Generator: no ON / OFF key (tap the OUTPUT box), FREQ in place of TYPE |
+| **0.30** | *REMOTE – Controlled by remote computer* while a program uses the tinySA |
+| 0.29 | Signal Generator: no ON / OFF key (tap the OUTPUT box), FREQ in place of TYPE |
 | 0.28 | Band Scan: waterfall (WATERFALL / LIST key) |
 | 0.27 | Cellular network: lines named by frequency (700 to 3700 MHz), the same in every region |
 | 0.26 | Radio and devices: ISM and Cellular network (GSM 900, LTE / NR) as lists of their own |
