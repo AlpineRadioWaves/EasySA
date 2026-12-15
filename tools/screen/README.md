@@ -1,7 +1,8 @@
 # EasySA Screen Capture
 
-Shows the screen of a tinySA Ultra live on a Mac (also Linux and Windows), over USB.
-Works with EasySA and with the original tinySA firmware.
+Shows the screen of a tinySA live on a Mac (also Linux and Windows), over USB.
+Works with EasySA, EasySA Lite and the original tinySA firmware. It finds out the
+screen size itself: 480 x 320 on the tinySA Ultra, 320 x 240 on the tinySA Basic.
 
 ![EasySA Screen Capture](../../doc/easysa/screen-capture.png)
 
