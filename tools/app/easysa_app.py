@@ -176,12 +176,17 @@ class TinySA:
         self.ser.write(b"capture\r")
         self.read_until(b"\n")                    # the echo
         data = bytearray()
+        start = time.time()
         while True:
             used = self.parse_capture(data, 0)
             if used is not None:
                 break
             more = self.ser.read(max(1, self.ser.in_waiting))
             if not more:
+                # the tinySA sends its screen after the sweep it is doing: in a slow
+                # scan that can take many seconds
+                if not data and time.time() - start < 30:
+                    continue
                 raise TimeoutError("the screen came incomplete")
             data += more
         if PROMPT not in data[used:]:             # the prompt may have come with the last part

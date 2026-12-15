@@ -1240,10 +1240,11 @@ static void model_gen(void)
   e = ezl_fmt_fixed(e, level_min(), 0);
   e = cat_str(e, " to ");
   e = ezl_fmt_fixed(e, level_max(), 0);
-  cat_str(e, " dBm. Up to 350 MHz LOW, above HIGH.");
+  cat_str(e, " dBm. Tap OUTPUT to switch it on or off.");
   M.note = keep(b);
-  M.keys[0] = "FIELD"; M.keys[1] = "STEP"; M.keys[2] = "FREQ"; M.keys[3] = "ON / OFF"; M.keys[4] = "MENU";
-  M.main_key = 3;
+  // no ON / OFF key: a tap on the OUTPUT box switches the output
+  M.keys[0] = "FIELD"; M.keys[1] = "STEP"; M.keys[2] = "FREQ"; M.keys[3] = "MENU";
+  M.main_key = -1;
 }
 
 //------------------------------------------------------------------------------
@@ -1539,7 +1540,6 @@ static void on_key(int k)
     if (k == 0) gen_field = (gen_field + 1) % 3;
     else if (k == 1) { gen_step = (gen_step + 1) % GEN_STEPS; ez_store(); }
     else if (k == 2) kp_open();
-    else if (k == 3) { gen_on = !gen_on; gen_apply(); }
     else go(EZL_SCR_MENU);
     break;
   }

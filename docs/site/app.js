@@ -146,7 +146,7 @@ class TinySA {
     await this.write(cmd + "\r");
     await this.readUntil(CRLF, 3000);           // the echo
   }
-  async command(cmd, idle = 5000) {
+  async command(cmd, idle = 15000) {        // many commands wait for the end of a sweep
     await this.send(cmd);
     const out = await this.readUntil(PROMPT, idle);
     return dec.decode(out.subarray(0, out.length - PROMPT.length)).split(/\r?\n/).filter(l => l.trim());
@@ -165,7 +165,9 @@ class TinySA {
   async capture() {
     const {width: W, height: H} = this.info;
     await this.send("capture");
-    await this.need(2, 3000, "screen");
+    // the tinySA sends its screen when the sweep it is doing has ended: in a slow scan
+    // (narrow RBW, a wide band) that can take many seconds
+    await this.need(2, 30000, "screen");
     let img;
     if (this.q.peek(0) === 0x42 && this.q.peek(1) === 0x4d) {       // "BM"
       await this.need(10, 3000, "screen");

@@ -152,12 +152,12 @@ int main(void)
   m.chip[0] = "AM / FM: LOW";
   m.gen_freq = "145.500"; m.gen_level = "-30.0"; m.gen_mod = "FM 5 kHz"; m.gen_step = "100 kHz";
   m.gen_port = "LOW OUT"; m.gen_on = 1; m.gen_field = 0;
-  m.note = "Level -76 to -6 dBm. Jog changes the marked value, a press moves to the next.";
-  m.keys[0] = "FIELD"; m.keys[1] = "STEP"; m.keys[2] = "FREQ"; m.keys[3] = "ON / OFF"; m.keys[4] = "MENU"; m.main_key = 3;
+  m.note = "Level -76 to -6 dBm. Tap OUTPUT to switch it on or off.";
+  m.keys[0] = "FIELD"; m.keys[1] = "STEP"; m.keys[2] = "FREQ"; m.keys[3] = "MENU"; m.main_key = -1;
   m.chip[0] = NULL;
   shot(&m, "signal-generator");
   m.gen_freq = "433.920"; m.gen_level = "5.0"; m.gen_mod = "OFF"; m.gen_on = 0; m.gen_field = 1; m.gen_port = "HIGH OUT";
-  m.note = "Level -38 to +13 dBm. Jog changes the marked value, a press moves to the next.";
+  m.note = "Level -38 to +13 dBm. Tap OUTPUT to switch it on or off.";
   shot(&m, "signal-generator-high");
 
   // Lists
