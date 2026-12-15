@@ -44,7 +44,8 @@ except ImportError:
     sys.exit("Tk is missing. Use Python from python.org, or with Homebrew:  brew install python-tk")
 
 PROMPT = b"ch> "
-STM32_VID, STM32_PID = 0x0483, 0x5740      # the tinySA's USB serial port
+STM32_VID, STM32_PID = 0x0483, 0x5740      # the first tinySA's USB serial port
+ULTRA_VID, ULTRA_PID = 0x1781, 0x0A44      # the tinySA Ultra's
 
 # RGB565 as read from the display (big endian) -> 3 bytes RGB, for every value
 _LUT = [bytes((((v >> 11) & 31) * 255 // 31, ((v >> 5) & 63) * 255 // 63, (v & 31) * 255 // 31))
@@ -55,7 +56,7 @@ def find_port():
     """The tinySA's serial port, or None."""
     ports = list(serial.tools.list_ports.comports())
     for p in ports:
-        if p.vid == STM32_VID and p.pid == STM32_PID:
+        if (p.vid, p.pid) in ((ULTRA_VID, ULTRA_PID), (STM32_VID, STM32_PID)):
             return p.device
     for p in ports:                         # without USB ids (some systems)
         if "usbmodem" in p.device or "ttyACM" in p.device:

@@ -70,6 +70,8 @@ const SA_BANDS = [
 ];
 
 // ============================================================================ the tinySA over Web Serial
+// USB ids: the tinySA Ultra has its own (1781:0a44), the first tinySA the ST pair (0483:5740)
+const USB_SERIAL = [{usbVendorId: 0x1781, usbProductId: 0x0a44}, {usbVendorId: 0x0483, usbProductId: 0x5740}];
 class TinySA {
   constructor(port) {
     this.port = port; this.q = new ByteQueue(); this.waiter = null; this.closed = false;
@@ -466,7 +468,7 @@ async function enterMode(s) {
 // ---------------------------------------------------------------- connection
 async function connectSerial() {
   let port;
-  try { port = await navigator.serial.requestPort({filters: [{usbVendorId: 0x0483, usbProductId: 0x5740}]}); }
+  try { port = await navigator.serial.requestPort({filters: USB_SERIAL});  }
   catch (e) { return; }
   connectDev(new TinySA(port));
 }
