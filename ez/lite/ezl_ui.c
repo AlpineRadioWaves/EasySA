@@ -26,7 +26,7 @@
 #pragma GCC push_options
 #pragma GCC optimize ("Os")
 
-#define EZL_VERSION "0.2"
+#define EZL_VERSION "0.3"
 
 //==============================================================================
 // What the rest of the firmware expects from ui.c
@@ -1614,6 +1614,44 @@ static void ez_redraw(void)
   ezl_draw(&M);
 }
 
+#ifdef __UI_OFF__
+// "ui off" from a program on the computer (the EasySA Web App, the EasySA App): Lite
+// steps aside and says so; a touch, the jog or "ui on" brings it back, in the main
+// menu (the program may have changed the mode, the RBW, ...)
+bool ui_off = false;
+volatile bool ui_on_notice = false;
+static bool ui_back;
+
+void set_ui(bool on)
+{
+  if (on == !ui_off)
+    return;
+  if (on) {
+    ui_off = false;
+    ui_on_notice = true;
+    ui_back = true;
+    ez_dirty = true;
+    return;
+  }
+  memset(&M, 0, sizeof M);
+  txt_n = 0;
+  M.battery = battery_percent();
+  M.marker = M.target = -1;
+  M.main_key = -1;
+  M.screen = EZL_SCR_REMOTE;
+  M.title = "REMOTE";
+  ezl_draw(&M);
+  ui_off = true;
+}
+
+void set_ui_text(char *text)
+{
+  (void)text;
+  ui_off = false;
+  set_ui(false);
+}
+#endif
+
 void ui_init(void)
 {
   extStart(&EXTD1, &extcfg);
@@ -1644,10 +1682,21 @@ void ui_process(void)
     else if (ez_screen == EZL_SCR_SCAN) { bs_analyze(); ez_dirty = true; }
     else if (ez_screen == EZL_SCR_TX) { tx_analyze(); ez_dirty = true; }
   }
+#ifdef __UI_OFF__
+  bool wake = false;
+  if (ui_back) {                                  // back from "ui off": start clean in the main menu
+    ui_back = false;
+    go(EZL_SCR_MENU);
+  }
+#endif
   static uint16_t previous_button_state = 0;
   int button_state = READ_PORT() & BUTTON_MASK;
   if ((operation_requested&OP_LEVER) || previous_button_state != button_state) {
     int status = btn_check();
+#ifdef __UI_OFF__
+    if (ui_off) wake = status != 0;
+    else
+#endif
     if (status & EVT_BUTTON_SINGLE_CLICK) {
       if (btn_wait_release() == EVT_BUTTON_DOWN_LONG) on_jog_long();
       else on_jog_press();
@@ -1665,6 +1714,11 @@ void ui_process(void)
   }
   if (operation_requested&OP_TOUCH) {
     int status = touch_check();
+#ifdef __UI_OFF__
+    if (ui_off) {
+      if (status != EVT_TOUCH_NONE) { touch_wait_release(); wake = true; }
+    } else
+#endif
     if (status == EVT_TOUCH_PRESSED || status == EVT_TOUCH_DOWN) {
       int x, y;
       touch_position(&x, &y);
@@ -1675,8 +1729,12 @@ void ui_process(void)
     operation_requested &= ~OP_TOUCH;
     chSysUnlock();
   }
+#ifdef __UI_OFF__
+  if (wake)
+    set_ui(true);
+#endif
   touch_start_watchdog();
-  if (ez_dirty) {
+  if (ez_dirty && !UI_OFF) {
     ez_dirty = false;
     ez_redraw();
   }

@@ -21,7 +21,7 @@
 #pragma GCC push_options
 #pragma GCC optimize ("Os")
 
-#define EZ_VERSION "0.29"
+#define EZ_VERSION "0.30"
 
 //==============================================================================
 // What the rest of the firmware expects from ui.c
@@ -128,7 +128,7 @@ void set_ui(bool on)
     ez_dirty = true;
     return;
   }
-  show_now("REMOTE", "Controlled by the computer", NULL,
+  show_now("REMOTE", "Controlled by", "remote computer",
            "A program on the computer uses the tinySA. Touch the screen or press the jog "
            "to use it here again.", NULL);
   ui_off = true;

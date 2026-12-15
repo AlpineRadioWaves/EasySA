@@ -478,6 +478,20 @@ static void draw_keypad(void)
   }
 }
 
+// REMOTE: a program on the computer uses the tinySA ("ui off")
+static void draw_remote(void)
+{
+  int y = EZL_STATUS_H;
+  ezl_begin(0, y, EZL_W, EZL_H - y, EZL_BG);
+  ezl_text(EZL_W / 2, 64, EZL_F_L, EZL_ACCENT, EZL_CENTER, "Controlled by");
+  ezl_text(EZL_W / 2, 88, EZL_F_L, EZL_ACCENT, EZL_CENTER, "remote computer");
+  ezl_rect(40, 124, EZL_W - 80, 1, EZL_RULE);
+  ezl_text(EZL_W / 2, 140, EZL_F_S, EZL_TEXT, EZL_CENTER, "A program on the computer uses the tinySA.");
+  ezl_text(EZL_W / 2, 158, EZL_F_S, EZL_MUTED, EZL_CENTER, "Touch the screen or press the jog");
+  ezl_text(EZL_W / 2, 172, EZL_F_S, EZL_MUTED, EZL_CENTER, "to use it here again.");
+  ezl_end();
+}
+
 void ezl_draw(const ezl_model_t *m)
 {
   M = m;
@@ -490,6 +504,7 @@ void ezl_draw(const ezl_model_t *m)
   case EZL_SCR_TX:     draw_tx(); break;
   case EZL_SCR_GEN:    draw_gen(); break;
   case EZL_SCR_KEYPAD: draw_keypad(); message(); return;
+  case EZL_SCR_REMOTE: draw_remote(); return;
   }
   soft_keys();
   banner();

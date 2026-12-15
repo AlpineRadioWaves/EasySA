@@ -181,5 +181,9 @@ int main(void)
   base(&m, EZL_SCR_KEYPAD, "SIGNAL CHECK: FREQUENCY");
   m.kp_value = "433.92"; m.kp_sel = 7;
   shot(&m, "keypad");
+
+  memset(&m, 0, sizeof m);
+  m.screen = EZL_SCR_REMOTE; m.title = "REMOTE"; m.battery = 83; m.main_key = -1;
+  shot(&m, "remote");
   return 0;
 }

@@ -17,7 +17,7 @@
 #include "ez_screens.h"
 
 #ifndef EZ_DOC_VERSION
-#define EZ_DOC_VERSION "0.29"
+#define EZ_DOC_VERSION "0.30"
 #endif
 #ifndef EZ_DOC_HASH
 #define EZ_DOC_HASH "0000000"
@@ -422,6 +422,16 @@ int main(void) {
             "the drive on the computer, then touch the screen or press the jog.";
   m.keys[0] = "DONE"; m.main_key = 0;
   shot(&m, "12c-usb-disk");
+  // a program on the computer uses the tinySA ("ui off")
+  base(&m, EZ_SCR_MENU, "REMOTE");
+  m.save_keys = 0;
+  m.info_title = "REMOTE";
+  m.info_big[0] = "Controlled by";
+  m.info_big[1] = "remote computer";
+  m.info2 = "A program on the computer uses the tinySA. Touch the screen or press the jog "
+            "to use it here again.";
+  m.main_key = -1;
+  shot(&m, "16b-remote");
   // install firmware from the SD card: the files, then the question
   base(&m, EZ_SCR_LIST, "INSTALL FIRMWARE: FILE");
   m.items[0] = (ez_item_t){"EasySA-0.21-tinySA-Ultra.bin", NULL};

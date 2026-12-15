@@ -14,6 +14,7 @@ enum {
   EZL_SCR_TX,        // Transmitter Check
   EZL_SCR_GEN,       // Signal Generator
   EZL_SCR_KEYPAD,    // type a frequency
+  EZL_SCR_REMOTE,    // "ui off": a program on the computer uses the tinySA
   EZL_SCR_COUNT
 };
 

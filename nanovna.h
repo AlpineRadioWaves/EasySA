@@ -95,6 +95,9 @@
 #define __HAS_DFU__
 #define __MCU_CLOCK_SHIFT__
 #define __HAM_BAND__
+#ifdef __EASY_LITE__
+#define __UI_OFF__                // ui off: EasySA Lite shows REMOTE while a PC is in control
+#endif
 #endif
 #ifdef TINYSA4
 #define __BANDS__
