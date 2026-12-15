@@ -2,7 +2,8 @@
 
 `index.html` and `dfuse.js` install a firmware on the tinySA Ultra over WebUSB
 (STM32 DfuSe), served by GitHub Pages from `/docs`:
-<https://alpineradiowaves.github.io/EasySA/flasher/>.
+<https://alpineradiowaves.github.io/EasySA/#flasher> (the page in `docs/index.html`,
+`docs/site/flasher.js`; this folder keeps `dfuse.js`, the firmware and a redirect).
 
 Only the pages the firmware needs are erased (from 0x08000000, below 0x0803C000):
 the calibration and settings are never touched. There is no mass erase.

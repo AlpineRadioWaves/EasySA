@@ -4,30 +4,237 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EasySA</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%226%22 fill=%22%23ff8c00%22/%3E%3Ctext x=%2216%22 y=%2222%22 font-family=%22Arial%22 font-weight=%22bold%22 font-size=%2215%22 text-anchor=%22middle%22%3EEZ%3C/text%3E%3C/svg%3E">
-<style>
-  body { margin: 0; background: #14110e; color: #e8e8e8; font: 17px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  header { display: flex; align-items: center; gap: 14px; background: #000; border-bottom: 2px solid #ff8c00; height: 56px; }
-  .ez { background: #ff8c00; color: #000; font-weight: 800; height: 100%; display: flex; align-items: center; padding: 0 14px; font-size: 20px; }
-  h1 { font-size: 20px; margin: 0; }
-  main { max-width: 680px; margin: 0 auto; padding: 28px 20px; }
-  p { color: #d2cdc8; }
-  a.card { display: block; text-decoration: none; background: #1c1814; border: 1px solid #2e2822; border-left: 4px solid #ff8c00;
-           border-radius: 10px; padding: 14px 18px; margin: 12px 0; color: #e8e8e8; }
-  a.card:hover { border-color: #ff8c00; }
-  a.card b { color: #ff9614; font-size: 18px; }
-  a.card span { display: block; color: #968c82; font-size: 15px; }
-</style>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%226%22 fill=%22%23ff8a0a%22/%3E%3Ctext x=%2216%22 y=%2222%22 font-family=%22Arial%22 font-weight=%22bold%22 font-size=%2215%22 text-anchor=%22middle%22%3EEZ%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="site/style.css?v=1">
 </head>
 <body>
-<header><div class="ez">EZ</div><h1>EasySA</h1></header>
-<main>
-  <p>EasySA is a firmware for the <b>tinySA Ultra</b> with task screens: Signal Check, Band Scan,
-  Transmitter Check, Signal Generator and Filter Test. By OE4JHW.</p>
-  <a class="card" href="flasher/"><b>WebFlasher</b><span>Install EasySA from the browser (Chrome, Edge), over USB</span></a>
-  <a class="card" href="https://github.com/AlpineRadioWaves/EasySA/blob/main/doc/EasySA-User-Manual.pdf"><b>User manual</b><span>PDF, with every screen explained</span></a>
-  <a class="card" href="https://github.com/AlpineRadioWaves/EasySA/releases"><b>Releases</b><span>Firmware files and what changed</span></a>
-  <a class="card" href="https://github.com/AlpineRadioWaves/EasySA"><b>GitHub</b><span>Source code, EasySA App for Mac and Windows</span></a>
-</main>
+<header>
+  <div class="top">
+    <h1>EasySA</h1><span class="sub" data-t="site_sub"></span>
+    <span class="lang" id="langs"></span>
+  </div>
+  <nav class="tabs">
+    <a href="#home" data-tab="home" data-t="tab_home"></a>
+    <a href="#flasher" data-tab="flasher" data-t="tab_flash"></a>
+    <a href="#app" data-tab="app" data-t="tab_app"></a>
+  </nav>
+</header>
+
+<!-- ======================================================== overview -->
+<section id="t-home" class="tab narrow">
+  <div class="hero">
+    <div>
+      <h2 data-t="ov_h"></h2>
+      <p data-t="ov_intro"></p>
+      <p class="mut" data-t="ov_browser"></p>
+      <p class="buttons">
+        <a class="btn" href="#flasher" data-t="tab_flash"></a>
+        <a class="btn ghost" href="#app" data-t="tab_app"></a>
+      </p>
+    </div>
+    <div class="shots">
+      <img src="site/demo/01-main-menu.png" alt="EasySA main menu" width="480" height="320">
+      <img src="site/demo/04c-waterfall.png" alt="EasySA Band Scan with waterfall" width="480" height="320">
+      <img src="site/demo/07c-harmonics.png" alt="EasySA Transmitter Check" width="480" height="320">
+      <img src="site/demo/02-signal-check.png" alt="EasySA Signal Check" width="480" height="320">
+    </div>
+  </div>
+  <div class="card">
+    <h2 data-t="ov_feat_h"></h2>
+    <ul class="feat">
+      <li data-t="ov_f1"></li><li data-t="ov_f2"></li><li data-t="ov_f3"></li>
+      <li data-t="ov_f4"></li><li data-t="ov_f5"></li><li data-t="ov_f6"></li>
+    </ul>
+  </div>
+  <div class="grid2">
+    <div class="card">
+      <h2 data-t="ov_start_h"></h2>
+      <ol><li data-t="ov_s1"></li><li data-t="ov_s2"></li><li data-t="ov_s3"></li></ol>
+    </div>
+    <div class="card">
+      <h2 data-t="ov_dev_h"></h2>
+      <p data-t="ov_dev"></p>
+      <p class="mut" id="ov-version"></p>
+    </div>
+  </div>
+  <div class="card">
+    <h2 data-t="ov_more_h"></h2>
+    <ul class="links">
+      <li><a class="manual" href="https://github.com/AlpineRadioWaves/EasySA/blob/main/doc/EasySA-User-Manual.md" data-t="manual"></a></li>
+      <li><a href="https://github.com/AlpineRadioWaves/EasySA/tree/main/tools/app" data-t="ov_l_desktop"></a></li>
+      <li><a href="https://github.com/AlpineRadioWaves/EasySA/releases" data-t="ov_l_changes"></a></li>
+      <li><a href="https://github.com/AlpineRadioWaves/EasySA" data-t="ov_l_source"></a></li>
+      <li><a href="https://youtube.com/@AH6UN_OE4JHW">YouTube: @AH6UN_OE4JHW</a></li>
+    </ul>
+  </div>
+</section>
+
+<!-- ======================================================== web flasher -->
+<section id="t-flasher" class="tab narrow" hidden>
+  <p class="lead" data-t="subtitle"></p>
+  <div class="card warn" id="nousb" hidden><h2 data-t="nousb_h"></h2><p data-t="nousb"></p></div>
+  <div class="card">
+    <h2 data-t="s1_h"></h2>
+    <ol>
+      <li data-t="s1_a"></li>
+      <li data-t="s1_b"></li>
+      <li data-t="s1_c"></li>
+    </ol>
+    <p class="mut" data-t="s1_win"></p>
+    <p class="mut"><span data-t="s1_linux"></span>
+      <code>SUBSYSTEM=="usb", ATTR{idVendor}=="0483", ATTR{idProduct}=="df11", TAG+="uaccess"</code></p>
+  </div>
+  <div class="card">
+    <h2 data-t="s2_h"></h2>
+    <label><input type="radio" name="fw" value="latest" checked> <span id="fw-latest" data-t="fw_latest"></span></label>
+    <label><input type="radio" name="fw" value="file"> <span data-t="fw_file"></span>
+      <input type="file" id="file" accept=".bin"></label>
+    <p class="mut" id="version"></p>
+  </div>
+  <div class="card">
+    <h2 data-t="s3_h"></h2>
+    <p class="mut" data-t="s3_keep"></p>
+    <button id="flash" class="big" data-t="flash"></button>
+    <div class="bar"><div id="bar"></div></div>
+    <div id="status"></div>
+    <div id="log"></div>
+  </div>
+  <div class="card">
+    <h2 data-t="s4_h"></h2>
+    <p data-t="s4"></p>
+  </div>
+</section>
+
+<!-- ======================================================== web app -->
+<section id="t-app" class="tab wide" hidden>
+  <div class="card warn" id="a-noserial" hidden><h2 data-t="app_nosupport_h"></h2><p data-t="app_nosupport"></p></div>
+  <div class="appbar">
+    <button id="a-connect" class="accent">Connect</button>
+    <button id="a-demo">Demo device</button>
+    <span id="a-device" class="device">not connected</span>
+    <span class="spacer"></span>
+    <span class="subtabs">
+      <button class="subtab" data-s="mirror">Screen Mirror</button>
+      <button class="subtab" data-s="spectrum">Spectrum</button>
+      <button class="subtab" data-s="generator">Generator</button>
+    </span>
+  </div>
+  <div id="a-status" class="a-status mut" data-t="app_hint"></div>
+
+  <!-- screen mirror -->
+  <div id="p-mirror" class="mirror">
+    <div class="screenwrap">
+      <div class="screenbox"><canvas id="a-screen" width="480" height="320"></canvas></div>
+    </div>
+    <div class="side">
+      <div class="card">
+        <h3>Screen</h3>
+        <label class="row"><input type="checkbox" id="a-live" checked> Live</label>
+        <label class="row">Zoom <select id="a-zoom"><option>1</option><option>2</option><option>3</option></select>×</label>
+        <div id="a-fps" class="mut">–</div>
+        <div class="row"><button id="a-save">Save PNG</button><button id="a-copy">Copy</button></div>
+      </div>
+      <div class="card">
+        <h3>How it works</h3>
+        <p class="mut small">The tinySA works on its own and is operated on the device; this shows its screen live.
+          Spectrum and Generator take it over from the computer.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- spectrum -->
+  <div id="p-spectrum" class="spectrum" hidden>
+    <div class="chartarea">
+      <canvas id="s-canvas" class="chart"></canvas>
+      <div id="s-info" class="mut small">Click: marker · drag: zoom in</div>
+    </div>
+    <div class="side">
+      <div class="card">
+        <h3>Sweep</h3>
+        <label class="row field">Band <select id="s-band"></select></label>
+        <label class="row field">Start (MHz) <input id="s-start"></label>
+        <label class="row field">Stop (MHz) <input id="s-stop"></label>
+        <label class="row field">Points <select id="s-points"><option>101</option><option>201</option><option>290</option><option selected>450</option><option>1001</option><option>2001</option></select></label>
+        <label class="row field">RBW (kHz) <select id="s-rbw"><option>auto</option><option>1</option><option>3</option><option>10</option><option>30</option><option>100</option><option>300</option><option>850</option></select></label>
+        <label class="row field">Attenuation (dB) <select id="s-att"><option>auto</option><option>0</option><option>10</option><option>20</option><option>30</option></select></label>
+        <div class="row"><button id="s-run" class="accent">Run</button><button id="s-single">Single</button><button id="s-out">Zoom out</button></div>
+      </div>
+      <div class="card">
+        <h3>Traces</h3>
+        <div class="legend">
+          <label><input type="checkbox" id="s-live"><span class="sw" style="background:#ffd400"></span>Live</label>
+          <label><input type="checkbox" id="s-max"><span class="sw" style="background:#ff5a36"></span>Max hold</label>
+          <label><input type="checkbox" id="s-avg"><span class="sw" style="background:#36c3ff"></span>Average</label>
+        </div>
+        <div class="row"><button id="s-clear">Clear max / average</button></div>
+      </div>
+      <div class="card">
+        <h3>Marker</h3>
+        <div id="s-readout" class="readout">–</div>
+        <div class="row"><button id="s-peak">Peak</button><button id="s-next">Next peak</button><button id="s-moff">Off</button></div>
+      </div>
+      <div class="card">
+        <h3>Data</h3>
+        <div class="row"><button id="s-csv">.csv</button><button id="s-png">Chart as PNG</button></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- generator -->
+  <div id="p-generator" class="generator" hidden>
+    <div class="genmain">
+      <div class="card">
+        <h3>Frequency (MHz)</h3>
+        <input id="g-freq" class="big">
+        <div class="steps">
+          <button data-step="-1000000">−1 MHz</button><button data-step="1000000">+1 MHz</button>
+          <button data-step="-100000">−100 kHz</button><button data-step="100000">+100 kHz</button>
+          <button data-step="-10000">−10 kHz</button><button data-step="10000">+10 kHz</button>
+          <button data-step="-1000">−1 kHz</button><button data-step="1000">+1 kHz</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Level (dBm)</h3>
+        <input id="g-level" class="big">
+        <div class="presets">
+          <button data-level="-10">−10</button><button data-level="-20">−20</button><button data-level="-30">−30</button>
+          <button data-level="-40">−40</button><button data-level="-50">−50</button><button data-level="-60">−60</button>
+          <button data-level="-70">−70</button><button data-level="-80">−80</button><button data-level="-90">−90</button>
+          <button data-level="-100">−100</button>
+        </div>
+      </div>
+      <div class="card">
+        <button id="g-rf">RF OFF</button>
+        <p id="g-state" class="mut"></p>
+      </div>
+    </div>
+    <div class="side">
+      <div class="card">
+        <h3>Modulation</h3>
+        <label class="row field">Type <select id="g-mod"><option value="off">off</option><option value="am">AM</option><option value="fm">FM</option></select></label>
+        <label class="row field" id="g-mf">Tone (Hz) <input id="g-modf"></label>
+        <label class="row field" id="g-am">Depth (%) <input id="g-depth"></label>
+        <label class="row field" id="g-fm">Deviation (Hz) <input id="g-dev"></label>
+      </div>
+      <div class="card">
+        <h3>Note</h3>
+        <p class="mut small">The output starts off. Use an attenuator between the tinySA and a receiver. Esc switches the output off.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  EasySA · by OE4JHW · <a href="https://youtube.com/@AH6UN_OE4JHW">youtube.com/@AH6UN_OE4JHW</a> ·
+  <a href="https://github.com/AlpineRadioWaves/EasySA">GitHub</a> ·
+  <a class="manual" href="https://github.com/AlpineRadioWaves/EasySA/blob/main/doc/EasySA-User-Manual.md" data-t="manual"></a> ·
+  based on the <a href="https://github.com/erikkaashoek/tinySA">tinySA firmware</a> by Erik Kaashoek
+</footer>
+
+<script src="flasher/dfuse.js?v=2"></script>
+<script src="site/i18n.js?v=1"></script>
+<script src="site/flasher.js?v=1"></script>
+<script src="site/app.js?v=1"></script>
+<script src="site/main.js?v=1"></script>
 </body>
 </html>

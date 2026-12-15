@@ -61,7 +61,7 @@ firmware (see [section 15](#15-going-back-to-the-original-firmware)).
 ## 2. Installing EasySA
 
 **The WebFlasher, from the browser.** Open
-<https://alpineradiowaves.github.io/EasySA/flasher/> in **Chrome, Edge, Opera
+<https://alpineradiowaves.github.io/EasySA/#flasher> in **Chrome, Edge, Opera
 or Brave** (Firefox and Safari cannot reach USB devices). Then:
 
 1. Choose **Latest EasySA**, or a .bin file on your computer.
@@ -836,6 +836,24 @@ The USB connection works in EasySA as in the original firmware, so PC programs
 that talk to the tinySA over USB can still be used.
 
 ## 16. The tinySA on the computer
+
+### Web App
+
+The EasySA website, <https://alpineradiowaves.github.io/EasySA/#app>, has a Web App
+for Chrome and Edge (Web Serial; not Firefox or Safari). Switch the tinySA on,
+connect it with USB, click **Connect** and choose it. **Demo device** shows the
+Web App without a tinySA.
+
+- **Screen Mirror**: the tinySA works on its own and is operated on the device;
+  its screen is shown live (zoom 1 to 3, save as PNG, copy).
+- **Spectrum**: sweeps from the computer: a band or start and stop, points, RBW,
+  attenuation; live, max hold and average; a marker (click, **Peak**, **Next
+  peak**); drag over the chart to zoom in; save as CSV or PNG.
+- **Generator**: frequency with step keys, level with preset keys, AM or FM,
+  **RF ON / RF OFF** (red while it sends; Esc switches it off).
+
+While Spectrum or Generator have the tinySA, EasySA shows *REMOTE*. Disconnect,
+or Screen Mirror, gives it back.
 
 ### EasySA App
 

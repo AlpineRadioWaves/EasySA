@@ -99,9 +99,16 @@ since 0.17: SAVE BMP and SAVE CSV in the status bar.) The USB console
 still works, so PC programs can still drive the tinySA. For anything EasySA
 does not do, flash the original firmware again: your calibration stays.
 
+## In the browser
+
+The [EasySA website](https://alpineradiowaves.github.io/EasySA/) (9 languages) has a
+**Web Flasher** and a **Web App**: screen mirror, spectrum (live, max hold, average,
+markers, CSV / PNG) and signal generator, in Chrome or Edge over USB, without any program.
+A demo device shows it without a tinySA.
+
 ## Install
 
-**Easiest: the [WebFlasher](https://alpineradiowaves.github.io/EasySA/flasher/)**: install EasySA
+**Easiest: the [Web Flasher](https://alpineradiowaves.github.io/EasySA/#flasher)** on the [EasySA website](https://alpineradiowaves.github.io/EasySA/): install EasySA
 from Chrome, Edge, Opera or Brave over USB, without any program. It keeps the calibration.
 On Windows it needs the WinUSB driver once (Zadig), on Linux a udev rule; the page explains both.
 
