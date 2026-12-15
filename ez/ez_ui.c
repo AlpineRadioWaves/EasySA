@@ -21,7 +21,7 @@
 #pragma GCC push_options
 #pragma GCC optimize ("Os")
 
-#define EZ_VERSION "0.28"
+#define EZ_VERSION "0.29"
 
 //==============================================================================
 // What the rest of the firmware expects from ui.c
@@ -1714,10 +1714,11 @@ EZ_GUARD static void model_gen(void)
   e = ez_fmt_fixed(e, level_max(), 0);
   e = cat_str(e, " dBm. ");
   cat_str(e, square ? "Above 800 MHz: square wave, level not calibrated."
-                    : "Jog changes the marked value, a press moves to the next.");
+                    : "Jog changes the marked value. Tap OUTPUT to switch it on or off.");
   M.note = keep(b);
-  M.keys[0] = "FIELD"; M.keys[1] = "STEP"; M.keys[2] = "TYPE"; M.keys[3] = "ON / OFF"; M.keys[4] = "MENU";
-  M.main_key = 3;
+  // no ON / OFF key: a tap on the OUTPUT box switches the output
+  M.keys[0] = "FIELD"; M.keys[1] = "STEP"; M.keys[2] = "FREQ"; M.keys[3] = "MENU";
+  M.main_key = -1;
 }
 
 //------------------------------------------------------------------------------
@@ -2790,8 +2791,7 @@ static void on_key(int k)
     if (k == 0) gen_field = (gen_field + 1) % 3;
     else if (k == 1) { gen_step = (gen_step + 1) % GEN_STEPS; ez_store(); }
     else if (k == 2) kp_open();
-    else if (k == 3) { gen_on = !gen_on; gen_apply(); }
-    else if (k == 4) go(EZ_SCR_MENU);
+    else if (k == 3) go(EZ_SCR_MENU);
     break;
   case EZ_SCR_FILTER:
     if (k == 0) kp_open_for(1, "START FREQUENCY");

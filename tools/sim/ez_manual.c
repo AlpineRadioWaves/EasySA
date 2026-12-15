@@ -17,7 +17,7 @@
 #include "ez_screens.h"
 
 #ifndef EZ_DOC_VERSION
-#define EZ_DOC_VERSION "0.28"
+#define EZ_DOC_VERSION "0.29"
 #endif
 #ifndef EZ_DOC_HASH
 #define EZ_DOC_HASH "0000000"
@@ -356,9 +356,9 @@ int main(void) {
   m.chip[0] = "SINE";
   m.gen_freq = "145.500"; m.gen_level = "-30.0"; m.gen_mod = "FM 5 kHz";
   m.gen_field = 0; m.gen_on = 1; m.gen_step = "10 kHz";
-  m.note = "Level -115 to -19 dBm. Jog changes the marked value, a press moves to the next.";
-  m.keys[0] = "FIELD"; m.keys[1] = "STEP"; m.keys[2] = "TYPE"; m.keys[3] = "ON / OFF"; m.keys[4] = "MENU";
-  m.main_key = 3;
+  m.note = "Level -115 to -19 dBm. Jog changes the marked value. Tap OUTPUT to switch it on or off.";
+  m.keys[0] = "FIELD"; m.keys[1] = "STEP"; m.keys[2] = "FREQ"; m.keys[3] = "MENU";
+  m.main_key = -1;
   shot(&m, "09-signal-generator");
 
   // Filter Test: reference
