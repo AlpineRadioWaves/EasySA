@@ -99,6 +99,13 @@ since 0.17: SAVE BMP and SAVE CSV in the status bar.) The USB console
 still works, so PC programs can still drive the tinySA. For anything EasySA
 does not do, flash the original firmware again: your calibration stays.
 
+## EasySA Lite for the small tinySA (work in progress)
+
+**EasySA Lite** is EasySA cut down for the tinySA Basic (2.8" screen, STM32F072):
+Signal Check, Band Scan, TX Check and Signal Generator on the 320 x 240 screen.
+It is not yet tried on a real tinySA Basic. See [ez/lite/README.md](ez/lite/README.md).
+**Do not flash EasySA Lite on a tinySA Ultra, nor EasySA on a tinySA Basic.**
+
 ## In the browser
 
 The [EasySA website](https://alpineradiowaves.github.io/EasySA/) (9 languages) has a

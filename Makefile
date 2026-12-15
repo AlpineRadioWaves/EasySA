@@ -127,7 +127,12 @@ else
 PROJECT = tinySA4
 endif
 else
+ifeq ($(EASY),1)
+PROJECT = EasySA-Lite
+BUILDDIR = build-lite
+else
 PROJECT = tinySA
+endif
 endif
 
 # Imported source files and paths
@@ -205,7 +210,13 @@ CSRC = $(STARTUPSRC) \
        $(STREAMSSRC) \
        usbcfg.c \
        NANOVNA_STM32_F072/adc.c \
-       main.c plot.c ui.c ili9341.c numfont20x22.c Font5x7.c Font10x14.c flash.c si4432.c  Font7x13b.c
+       main.c plot.c ili9341.c numfont20x22.c Font5x7.c Font10x14.c flash.c si4432.c  Font7x13b.c
+ifeq ($(EASY),1)
+# EasySA Lite for the tinySA Basic: its own screens in place of ui.c (ez/lite/README.md)
+CSRC += ez/lite/ezl_ui.c ez/lite/ezl_screens.c ez/lite/ezl_gfx.c ez/ez_touchcal.c
+else
+CSRC += ui.c
+endif
 endif
 
 # C++ sources that can be compiled in ARM or THUMB mode depending on the global
@@ -305,6 +316,9 @@ endif
 #-DCH_DBG_STATISTICS 
 else
 UDEFS = -DSHELL_CMD_TEST_ENABLED=FALSE -DSHELL_CMD_MEM_ENABLED=FALSE -DARM_MATH_CM0 -DVERSION=\"$(VERSION)\" -DTINYSA_F072 -DTINYSA3
+ifeq ($(EASY),1)
+UDEFS+= -D__EASY__ -D__EASY_LITE__
+endif
 endif
 
 # Define ASM defines here

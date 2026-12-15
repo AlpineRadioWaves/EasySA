@@ -1068,7 +1068,7 @@ VNA_SHELL_FUNCTION(cmd_release)
   handle_touch_interrupt();
 }
 
-#ifdef __EASY__
+#if defined(__EASY__) && !defined(__EASY_LITE__)   // EasySA Lite has no remote jog
 // jog up | down | press: the jog from the computer (EasySA Screen Capture)
 VNA_SHELL_FUNCTION(cmd_jog)
 {
@@ -2880,7 +2880,7 @@ static const VNAShellCommand commands[] =
     {"refresh"     , cmd_refresh     , CMD_DISK_OK},
     {"touch"       , cmd_touch       , CMD_DISK_OK},
     {"release"     , cmd_release     , CMD_DISK_OK},
-#ifdef __EASY__
+#if defined(__EASY__) && !defined(__EASY_LITE__)
     {"jog"         , cmd_jog         , CMD_DISK_OK},
 #endif
 #endif
