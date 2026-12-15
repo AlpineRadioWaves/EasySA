@@ -927,7 +927,7 @@ waits for it. It also works with the original tinySA firmware.
 
 | Version | What changed |
 |---|---|
-| **0.33** | Brighter small text (more contrast) in the themes Orange and Blue |
+| **0.33** | Menus and lists: the values on the right (433.920 MHz, 2 m, ...) in the normal text colour; brighter small text in Orange and Blue |
 | 0.32 | Main menu: the jog held for 3 seconds switches to the next theme |
 | 0.31 | Cellular network: 1500 MHz (1427-1518 MHz, bands 32 / 75) |
 | 0.30 | *REMOTE – Controlled by remote computer* while a program uses the tinySA |
