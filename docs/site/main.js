@@ -7,7 +7,7 @@ function applyLang() {
   document.querySelectorAll("[data-t]").forEach(e => { e.textContent = t(e.dataset.t); });
   LANGS.forEach(l => $("l-" + l).classList.toggle("on", lang === l));
   flasherApplyLang();
-  if (manifest) $("ov-version").textContent = t("version", manifest.version);
+  $("ov-version").textContent = versionLine();
 }
 
 LANGS.forEach(l => {

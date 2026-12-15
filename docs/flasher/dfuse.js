@@ -1,12 +1,14 @@
 // EasySA WebFlasher: STM32 DfuSe over WebUSB (Chrome, Edge and other Chromium browsers).
 //
-// The tinySA Ultra in update mode is the STM32F303's built-in bootloader
-// (USB 0483:df11). This file speaks its protocol, the same one dfu-util uses:
-// DFU 1.1 with ST's DfuSe commands (set address, erase page).
+// A tinySA in update mode is the built-in bootloader of its STM32 (USB 0483:df11):
+// the STM32F303 of the tinySA Ultra, the STM32F072 of the small tinySA (2.8").
+// This file speaks its protocol, the same one dfu-util uses: DFU 1.1 with ST's
+// DfuSe commands (set address, erase page).
 //
-// The calibration lives in the flash from 0x0803C000 on. Only the pages the new
-// firmware needs are erased, and nothing at or above that address is touched:
-// there is no mass erase in this file.
+// The calibration lives at the end of the flash: from 0x0803C000 on the Ultra,
+// from 0x0801D000 on the small tinySA. Only the pages the new firmware needs are
+// erased, and nothing at or above that address is touched: there is no mass
+// erase in this file.
 
 'use strict';
 
@@ -18,8 +20,13 @@ const DFU = {
 };
 
 const FLASH_BASE = 0x08000000;
-const CONFIG_ADDR = 0x0803C000;            // tinySA Ultra: calibration and settings from here
-const FW_MAX = CONFIG_ADDR - FLASH_BASE;   // 240 KB for the firmware
+// The two models: flash of the chip, where calibration and settings begin
+const MODELS = {
+  ultra: {name: "tinySA Ultra", chip: "STM32F303", flash: 256 * 1024, config: 0x0803C000},
+  basic: {name: "tinySA (2.8\")", chip: "STM32F072", flash: 128 * 1024, config: 0x0801D000},
+};
+const CONFIG_ADDR = MODELS.ultra.config;   // (the tests)
+const FW_MAX = CONFIG_ADDR - FLASH_BASE;   // the largest firmware: 240 KB on the Ultra
 const USB_FILTER = {vendorId: 0x0483, productId: 0xdf11};
 
 const STATUS_TEXT = [
@@ -47,14 +54,11 @@ function parseMemoryLayout(desc) {
   return layout;
 }
 
-// What a .bin is: a firmware for the tinySA Ultra (EasySA or the original), or not
+// What a .bin is: a firmware for the tinySA Ultra (EasySA or the original) or for
+// the small tinySA (EasySA Lite or the original), or not. model: "ultra" / "basic"
 function checkFirmware(bytes) {
-  const res = {ok: false, kind: '', version: '', problem: ''};
+  const res = {ok: false, kind: '', version: '', model: '', problem: ''};
   if (bytes.length < 1024) { res.problem = 'The file is too small to be a firmware.'; return res; }
-  if (bytes.length > FW_MAX) {
-    res.problem = `The file is ${bytes.length} bytes; the tinySA Ultra has room for ${FW_MAX} (240 KB).`;
-    return res;
-  }
   const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const sp = dv.getUint32(0, true), reset = dv.getUint32(4, true);
   if ((sp & 0xFFF00000) !== 0x20000000 || (reset & 0xFFF00001) !== 0x08000001) {
@@ -62,15 +66,25 @@ function checkFirmware(bytes) {
     return res;
   }
   const text = new TextDecoder('latin1').decode(bytes);
-  let m = /EasySA4_[0-9a-zA-Z_.-]{1,40}/.exec(text);
-  if (m) { res.kind = 'EasySA'; res.version = m[0]; res.ok = true; return res; }
-  m = /tinySA4_v?[0-9a-zA-Z_.-]{1,40}/.exec(text);
-  if (m) { res.kind = 'original tinySA Ultra firmware'; res.version = m[0]; res.ok = true; return res; }
-  if (/tinySA_v[0-9]/.test(text)) {
-    res.problem = 'This is a firmware for the basic tinySA, not for the tinySA Ultra.';
+  const kinds = [
+    [/EasySA-Lite_[0-9a-zA-Z_.-]{1,40}/, 'EasySA Lite', 'basic'],
+    [/EasySA4_[0-9a-zA-Z_.-]{1,40}/, 'EasySA', 'ultra'],
+    [/tinySA4_v?[0-9a-zA-Z_.-]{1,40}/, 'original tinySA Ultra firmware', 'ultra'],
+    [/tinySA_[0-9a-zA-Z_.-]{1,40}/, 'original tinySA firmware', 'basic'],
+  ];
+  for (const [re, kind, model] of kinds) {
+    const m = re.exec(text);
+    if (!m) continue;
+    res.kind = kind; res.version = m[0]; res.model = model;
+    const max = MODELS[model].config - FLASH_BASE;
+    if (bytes.length > max) {
+      res.problem = `The file is ${bytes.length} bytes; the ${MODELS[model].name} has room for ${max} (${max / 1024} KB).`;
+      return res;
+    }
+    res.ok = true;
     return res;
   }
-  res.problem = 'This file is not a tinySA Ultra firmware (no EasySA4 or tinySA4 version in it).';
+  res.problem = 'This file is not a tinySA firmware (no EasySA or tinySA version in it).';
   return res;
 }
 
@@ -137,10 +151,12 @@ class DfuSe {
     this.layout = parseMemoryLayout(flash.name);
     this.log(`Memory: ${flash.name || '(no name)'}, transfer size ${this.xfer} bytes`);
     if (!this.layout || this.layout.start !== FLASH_BASE)
-      throw new Error('The memory layout of this device is not the one of the tinySA Ultra (STM32F303).');
-    if (this.layout.size < CONFIG_ADDR - FLASH_BASE + 16384)
-      throw new Error(`This chip has ${this.layout.size / 1024} KB flash: it is not a tinySA Ultra ` +
-        '(the basic tinySA has 128 KB; EasySA needs the tinySA Ultra).');
+      throw new Error('The memory layout of this device is not the one of a tinySA.');
+    // the model from the size of the flash: 256 KB tinySA Ultra, 128 KB the small tinySA
+    this.model = this.layout.size === MODELS.ultra.flash ? 'ultra' : this.layout.size === MODELS.basic.flash ? 'basic' : '';
+    if (!this.model)
+      throw new Error(`This chip has ${this.layout.size / 1024} KB flash: it is not a tinySA.`);
+    this.config = MODELS[this.model].config;
     await this.dev.claimInterface(this.intf);
     await this.dev.selectAlternateInterface(this.intf, this.alt);
     await this.toIdle();
@@ -208,7 +224,7 @@ class DfuSe {
   }
 
   async erasePage(addr) {
-    if (addr < FLASH_BASE || addr >= CONFIG_ADDR) throw new Error('Refused: erase outside the firmware area.');
+    if (addr < FLASH_BASE || addr >= this.config) throw new Error('Refused: erase outside the firmware area.');
     await this.command(DfuSe.addrBytes(0x41, addr), `Erase 0x${addr.toString(16)}`);
   }
 
@@ -226,9 +242,10 @@ class DfuSe {
   // Erase, write and read back. progress(phase, done, total)
   async flash(bytes, progress) {
     const p = progress || (() => {});
-    if (bytes.length > FW_MAX) throw new Error('The firmware is larger than 240 KB.');
+    if (bytes.length > this.config - FLASH_BASE)
+      throw new Error(`The firmware is larger than the ${(this.config - FLASH_BASE) / 1024} KB of this tinySA.`);
     const pages = this.pagesFor(bytes.length);
-    if (pages.some(a => a >= CONFIG_ADDR)) throw new Error('Refused: the firmware would reach the calibration.');
+    if (pages.some(a => a >= this.config)) throw new Error('Refused: the firmware would reach the calibration.');
 
     this.log(`Erasing ${pages.length} pages (0x${FLASH_BASE.toString(16)} to 0x${(FLASH_BASE + bytes.length - 1).toString(16)}); the calibration stays.`);
     for (let i = 0; i < pages.length; i++) { await this.erasePage(pages[i]); p('erase', i + 1, pages.length); }
@@ -268,4 +285,4 @@ class DfuSe {
   }
 }
 
-if (typeof module !== 'undefined') module.exports = {DfuSe, DFU, parseMemoryLayout, checkFirmware, FW_MAX, CONFIG_ADDR, FLASH_BASE, USB_FILTER};
+if (typeof module !== 'undefined') module.exports = {DfuSe, DFU, MODELS, parseMemoryLayout, checkFirmware, FW_MAX, CONFIG_ADDR, FLASH_BASE, USB_FILTER};

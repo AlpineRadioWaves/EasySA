@@ -1,14 +1,14 @@
-// EasySA web flasher (WebUSB DfuSe, flasher/dfuse.js). Erases only the firmware area:
-// calibration and settings of the tinySA Ultra are kept.
+// EasySA web flasher (WebUSB DfuSe, flasher/dfuse.js), for the tinySA Ultra (EasySA)
+// and the small tinySA (EasySA Lite). Erases only the firmware area: calibration and
+// settings are kept. "Current version" takes the firmware for the model it finds.
 "use strict";
 let manifest = null;
 
-function flasherApplyLang() {
-  if (manifest) {
-    $("version").textContent = t("version", manifest.version);
-    $("fw-latest").textContent = `${t("fw_latest")} – ${manifest.file}`;
-  }
+function versionLine() {
+  return manifest ? t("version", manifest.version, manifest.lite ? manifest.lite.version : "–") : "";
 }
+function flasherApplyLang() { $("version").textContent = versionLine(); }
+const modelName = m => t(m === "basic" ? "n_basic" : "n_ultra");
 
 function log(msg) { const l = $("log"); l.textContent += msg + "\n"; l.scrollTop = l.scrollHeight; }
 function status(msg, cls) { const s = $("status"); s.textContent = msg; s.className = cls || ""; }
@@ -27,16 +27,17 @@ async function sha256(bytes) {
   return Array.from(h, b => b.toString(16).padStart(2, "0")).join("");
 }
 
-async function getFirmware() {
-  const sel = document.querySelector("input[name=fw]:checked").value;
+// The firmware: a file, or the current version for the model (fetched, its checksum checked)
+async function readFirmware(model) {
   let name, data, expect = null;
-  if (sel === "file") {
+  if (model === null) {
     const f = $("file").files[0];
     if (!f) throw new Error(t("e_nofile"));
     name = f.name; data = new Uint8Array(await f.arrayBuffer());
   } else {
-    if (!manifest) throw new Error("latest.json");
-    name = manifest.file; expect = manifest.sha256;
+    const m = model === "basic" ? manifest && manifest.lite : manifest;
+    if (!m) throw new Error("latest.json");
+    name = m.file; expect = m.sha256;
     status(t("st_load", name));
     const r = await fetch("flasher/firmware/" + name, {cache: "no-store"});
     if (!r.ok) throw new Error(name + ": HTTP " + r.status);
@@ -48,7 +49,7 @@ async function getFirmware() {
   if (!c.ok) throw new Error(c.problem);
   log(`${name}: ${data.length} bytes, SHA-256 ${sha}`);
   log(t("st_check", c.kind, c.version));
-  return {name, data};
+  return {name, data, model: c.model};
 }
 
 async function flash() {
@@ -57,7 +58,8 @@ async function flash() {
   progress(0);
   let dev = null;
   try {
-    const fw = await getFirmware();       // check the file before anything is touched
+    const own = document.querySelector("input[name=fw]:checked").value === "file";
+    let fw = own ? await readFirmware(null) : null;   // a file is checked before anything is touched
     status(t("st_select"));
     let usb;
     try { usb = await navigator.usb.requestDevice({filters: [USB_FILTER]}); }
@@ -66,8 +68,10 @@ async function flash() {
     dev = new DfuSe(usb, log);
     try { await dev.open(); }
     catch (e) { if (/access|security|claim/i.test(e.message)) throw new Error(t("e_access")); throw e; }
-    status(t("st_detect", dev.layout.size / 1024));
-    log(t("st_detect", dev.layout.size / 1024));
+    const found = t("st_detect", modelName(dev.model), dev.layout.size / 1024);
+    status(found); log(found);
+    if (!fw) fw = await readFirmware(dev.model);      // the current version for this model
+    if (fw.model !== dev.model) throw new Error(t("e_wrong", modelName(fw.model), modelName(dev.model)));
     // erase 0..20 %, write 20..80 %, check 80..100 %
     const span = {erase: [0, .2, "st_erase"], write: [.2, .6, "st_write"], verify: [.8, .2, "st_verify"]};
     let shown = "";
