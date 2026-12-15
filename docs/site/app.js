@@ -146,6 +146,17 @@ class TinySA {
     await this.write(cmd + "\r");
     await this.readUntil(CRLF, 3000);           // the echo
   }
+  // The prompt after a binary answer. The tinySA leaves it out when something happened at
+  // the device while the command ran (a touch, the jog): then ask for a new one.
+  async endPrompt(wait = 1000) {
+    try { await this.readUntil(PROMPT, wait); }
+    catch (e) {
+      if (!(e instanceof DeviceError)) throw e;
+      await this.write("\r");
+      await this.readUntil(PROMPT, 3000);
+      await this.drain(50, 500);
+    }
+  }
   async command(cmd, idle = 15000) {        // many commands wait for the end of a sweep
     await this.send(cmd);
     const out = await this.readUntil(PROMPT, idle);
@@ -194,7 +205,7 @@ class TinySA {
       await this.need(W * H * 2, 3000, "screen");
       img = rgb565ToImage(this.q.take(W * H * 2), W, H);
     }
-    await this.readUntil(PROMPT, 3000);
+    await this.endPrompt();
     return img;
   }
   // one sweep: levels in dBm. "scanraw": "{" then "x" + 16 bit (1/32 dB) per point, "}"
@@ -218,7 +229,7 @@ class TinySA {
       if (partial && performance.now() - last > 150) { partial(lv, n); last = performance.now(); }
       if (n < points && !await this.waitData(20000)) throw new DeviceError("the sweep stopped");
     }
-    await this.readUntil(PROMPT, 5000);
+    await this.endPrompt(3000);
     return lv;
   }
   // the program takes the tinySA (EasySA shows "REMOTE"), or gives it back
