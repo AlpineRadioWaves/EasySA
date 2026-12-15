@@ -26,7 +26,7 @@
 #pragma GCC push_options
 #pragma GCC optimize ("Os")
 
-#define EZL_VERSION "0.3"
+#define EZL_VERSION "0.4"
 
 //==============================================================================
 // What the rest of the firmware expects from ui.c
@@ -609,6 +609,7 @@ static const ezband_t bands[] = {
 static const char *const group_name[GROUP_COUNT] = {"Amateur HF", "Amateur VHF / UHF", "Radio and devices"};
 
 static uint8_t ez_region;            // 0, 1, 2: IARU Region 1, 2, 3
+static uint8_t ez_theme;             // 0 orange, 1 black / white, 2 white / black
 static const char *const region_name[3] = {"1 Europe, Africa", "2 Americas", "3 Asia, Pacific"};
 
 static bool band_ok(int b)       { return b >= 0 && b < (int)BAND_COUNT && (bands[b].regions >> ez_region) & 1; }
@@ -711,7 +712,7 @@ static char *fmt_range(char *p, int band)
 #error "EasySA Lite needs backup register 4"
 #endif
 #define EZ_BKP   ((volatile uint32_t *)&backup)[4]
-#define EZ_MAGIC 0xAu
+#define EZ_MAGIC 1u                      // bits 30-31; bits 28-29: the theme
 
 static const uint32_t sc_spans[] = {50000, 200000, 1000000, 5000000, 20000000};
 #define SC_SPANS (sizeof sc_spans / sizeof sc_spans[0])
@@ -737,7 +738,7 @@ static bool gen_on;                              // never kept: the output alway
 
 static void ez_store(void)
 {
-  EZ_BKP = (EZ_MAGIC << 28) | ((uint32_t)gen_mod << 26) | ((uint32_t)gen_step << 23) |
+  EZ_BKP = (EZ_MAGIC << 30) | ((uint32_t)ez_theme << 28) | ((uint32_t)gen_mod << 26) | ((uint32_t)gen_step << 23) |
            ((uint32_t)(tx_att / 10) << 20) | ((uint32_t)tx_limit << 17) | ((uint32_t)tx_band << 11) |
            ((uint32_t)bs_band << 5) | ((uint32_t)sc_span << 2) | ez_region;
 }
@@ -745,7 +746,9 @@ static void ez_store(void)
 static void ez_recall(void)
 {
   uint32_t f = EZ_BKP;
-  if ((f >> 28) != EZ_MAGIC) return;
+  if ((f >> 30) != EZ_MAGIC) return;
+  if (((f >> 28) & 3) < EZL_THEMES)       ez_theme = (f >> 28) & 3;
+  ezl_set_theme(ez_theme);
   if ((f & 3) < 3)                        ez_region = f & 3;
   if (((f >> 2) & 7) < SC_SPANS)          sc_span = (f >> 2) & 7;
   if (((f >> 5) & 63) < BAND_COUNT)       bs_band = (f >> 5) & 63;
@@ -1307,7 +1310,8 @@ static void model_keypad(void)
 // Lists: settings, band groups, bands
 //------------------------------------------------------------------------------
 enum { LIST_SETTINGS, LIST_GROUPS, LIST_BANDS };
-enum { SET_REGION, SET_TOUCH_CAL, SET_DFU, SET_ABOUT, SET_COUNT };
+enum { SET_REGION, SET_THEME, SET_TOUCH_CAL, SET_DFU, SET_ABOUT, SET_COUNT };
+static const char *const theme_name[EZL_THEMES] = {"Orange", "Black / white", "White / black"};
 static uint8_t list_kind, list_sel, list_group, list_owner;
 
 static int list_count(void)
@@ -1336,6 +1340,7 @@ static void model_list(void)
   if (list_kind == LIST_SETTINGS) {
     M.title = "SETTINGS";
     M.items[SET_REGION] = (ezl_item_t){"Region (band plan)", region_name[ez_region], 0, 0};
+    M.items[SET_THEME] = (ezl_item_t){"Theme", theme_name[ez_theme], 0, 0};
     M.items[SET_TOUCH_CAL] = (ezl_item_t){"Touch calibration", NULL, 0, 0};
     M.items[SET_DFU] = (ezl_item_t){"Firmware update (DFU)", dfu_armed ? "press again" : "press twice", 0, dfu_armed};
     M.items[SET_ABOUT] = (ezl_item_t){"EasySA Lite " EZL_VERSION, VERSION, 0, 0};
@@ -1433,6 +1438,7 @@ static void list_choose(int i)
   switch (list_kind) {
   case LIST_SETTINGS:
     if (i == SET_REGION) { ez_region = (ez_region + 1) % 3; bands_check(); ez_store(); }
+    else if (i == SET_THEME) { ez_theme = (ez_theme + 1) % EZL_THEMES; ezl_set_theme(ez_theme); ez_store(); }
     else if (i == SET_TOUCH_CAL) touch_cal_exec();
     else if (i == SET_DFU) { if (dfu_armed) enter_dfu(); dfu_armed = 1; }
     break;

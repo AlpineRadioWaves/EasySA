@@ -80,6 +80,7 @@ static void base(ezl_model_t *m, int screen, const char *title)
 
 int main(void)
 {
+  if (getenv("EZL_THEME")) ezl_set_theme(atoi(getenv("EZL_THEME")));   // the other themes
   ezl_model_t m;
   // Main menu
   base(&m, EZL_SCR_MENU, "MAIN MENU");
@@ -170,10 +171,11 @@ int main(void)
   shot(&m, "band-list");
   base(&m, EZL_SCR_LIST, "SETTINGS");
   m.items[0] = (ezl_item_t){"Region (band plan)", "1 Europe, Africa", 0, 0};
-  m.items[1] = (ezl_item_t){"Touch calibration", NULL, 0, 0};
-  m.items[2] = (ezl_item_t){"Firmware update (DFU)", "press twice", 0, 0};
-  m.items[3] = (ezl_item_t){"About", "EasySA Lite 0.2", 0, 0};
-  m.n_items = 4;
+  m.items[1] = (ezl_item_t){"Theme", "Orange", 0, 0};
+  m.items[2] = (ezl_item_t){"Touch calibration", NULL, 0, 0};
+  m.items[3] = (ezl_item_t){"Firmware update (DFU)", "press twice", 0, 0};
+  m.items[4] = (ezl_item_t){"About", "EasySA Lite 0.4", 0, 0};
+  m.n_items = 5; m.sel = 1;
   m.keys[0] = "UP"; m.keys[1] = "DOWN"; m.keys[2] = "SELECT"; m.keys[3] = "BACK"; m.main_key = 2;
   shot(&m, "settings");
 

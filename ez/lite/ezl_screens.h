@@ -28,18 +28,24 @@ enum {
 #define EZL_HARM     5               // 2H .. 6H
 
 // Colors (one theme: orange on black, as EasySA's ORANGE)
-#define EZL_BG       EZL_RGB(0, 0, 0)
-#define EZL_PANEL    EZL_RGB(28, 24, 20)
-#define EZL_TEXT     EZL_RGB(232, 232, 232)
-#define EZL_STRONG   EZL_RGB(255, 255, 255)
-#define EZL_MUTED    EZL_RGB(150, 140, 130)
-#define EZL_BORDER   EZL_RGB(92, 80, 68)
-#define EZL_RULE     EZL_RGB(40, 34, 28)
-#define EZL_ACCENT   EZL_RGB(255, 140, 0)
-#define EZL_ON_ACC   EZL_RGB(0, 0, 0)
-#define EZL_GOOD     EZL_RGB(46, 224, 127)
-#define EZL_WARN     EZL_RGB(255, 72, 56)
-#define EZL_GRID     EZL_RGB(46, 40, 34)
+// Colors from the theme in use (Settings): orange, black / white, white / black
+enum { EZL_C_BG, EZL_C_PANEL, EZL_C_TEXT, EZL_C_STRONG, EZL_C_MUTED, EZL_C_BORDER, EZL_C_RULE,
+       EZL_C_ACCENT, EZL_C_ON_ACC, EZL_C_GOOD, EZL_C_WARN, EZL_C_GRID, EZL_C_COUNT };
+#define EZL_THEMES 3
+extern const ezl_color_t *ezl_pal;
+void ezl_set_theme(int t);
+#define EZL_BG       (ezl_pal[EZL_C_BG])
+#define EZL_PANEL    (ezl_pal[EZL_C_PANEL])
+#define EZL_TEXT     (ezl_pal[EZL_C_TEXT])
+#define EZL_STRONG   (ezl_pal[EZL_C_STRONG])
+#define EZL_MUTED    (ezl_pal[EZL_C_MUTED])
+#define EZL_BORDER   (ezl_pal[EZL_C_BORDER])
+#define EZL_RULE     (ezl_pal[EZL_C_RULE])
+#define EZL_ACCENT   (ezl_pal[EZL_C_ACCENT])
+#define EZL_ON_ACC   (ezl_pal[EZL_C_ON_ACC])
+#define EZL_GOOD     (ezl_pal[EZL_C_GOOD])
+#define EZL_WARN     (ezl_pal[EZL_C_WARN])
+#define EZL_GRID     (ezl_pal[EZL_C_GRID])
 
 typedef struct {
   const char *label, *value;
