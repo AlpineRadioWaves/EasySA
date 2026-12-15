@@ -293,11 +293,21 @@ static void draw_list(void)
   ezl_end();
 }
 
+// Signal Check, TX Check: the rows under the readout, 23 px, lower if they must end
+// above a warning banner (which stands just over the keys)
+static int row_h(void)
+{
+  int bottom = M->banner ? EZL_KEYS_Y - 16 : EZL_KEYS_Y;
+  int h = M->n_rows ? (bottom - EZL_STATUS_H - READOUT_H) / M->n_rows : 23;
+  return h > 23 ? 23 : h;
+}
+
 static void draw_signal(void)
 {
   readout();
-  rows(0, EZL_STATUS_H + READOUT_H, EZL_LEFT_W, 23);
-  int y = EZL_STATUS_H + READOUT_H + 23 * M->n_rows;
+  int rh = row_h();
+  rows(0, EZL_STATUS_H + READOUT_H, EZL_LEFT_W, rh);
+  int y = EZL_STATUS_H + READOUT_H + rh * M->n_rows;
   ezl_begin(0, y, EZL_LEFT_W, EZL_KEYS_Y - y, EZL_BG);
   ezl_end();
   ezl_begin(EZL_LEFT_W, EZL_STATUS_H, 2, EZL_KEYS_Y - EZL_STATUS_H, EZL_BORDER);
@@ -378,8 +388,9 @@ static void harm_bars(int x, int y, int w, int h)
 static void draw_tx(void)
 {
   readout();
-  rows(0, EZL_STATUS_H + READOUT_H, EZL_LEFT_W, 23);
-  int y = EZL_STATUS_H + READOUT_H + 23 * M->n_rows;
+  int rh = row_h();
+  rows(0, EZL_STATUS_H + READOUT_H, EZL_LEFT_W, rh);
+  int y = EZL_STATUS_H + READOUT_H + rh * M->n_rows;
   ezl_begin(0, y, EZL_LEFT_W, EZL_KEYS_Y - y, EZL_BG);
   ezl_end();
   ezl_begin(EZL_LEFT_W, EZL_STATUS_H, 2, EZL_KEYS_Y - EZL_STATUS_H, EZL_BORDER);

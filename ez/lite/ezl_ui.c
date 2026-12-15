@@ -26,7 +26,7 @@
 #pragma GCC push_options
 #pragma GCC optimize ("Os")
 
-#define EZL_VERSION "0.1"
+#define EZL_VERSION "0.2"
 
 //==============================================================================
 // What the rest of the firmware expects from ui.c
@@ -1242,7 +1242,7 @@ static void model_gen(void)
   e = ezl_fmt_fixed(e, level_max(), 0);
   cat_str(e, " dBm. Up to 350 MHz LOW, above HIGH.");
   M.note = keep(b);
-  M.keys[0] = "FIELD"; M.keys[1] = "STEP"; M.keys[2] = "TYPE"; M.keys[3] = "ON / OFF"; M.keys[4] = "MENU";
+  M.keys[0] = "FIELD"; M.keys[1] = "STEP"; M.keys[2] = "FREQ"; M.keys[3] = "ON / OFF"; M.keys[4] = "MENU";
   M.main_key = 3;
 }
 

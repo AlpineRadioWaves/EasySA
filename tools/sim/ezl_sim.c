@@ -153,7 +153,7 @@ int main(void)
   m.gen_freq = "145.500"; m.gen_level = "-30.0"; m.gen_mod = "FM 5 kHz"; m.gen_step = "100 kHz";
   m.gen_port = "LOW OUT"; m.gen_on = 1; m.gen_field = 0;
   m.note = "Level -76 to -6 dBm. Jog changes the marked value, a press moves to the next.";
-  m.keys[0] = "FIELD"; m.keys[1] = "STEP"; m.keys[2] = "TYPE"; m.keys[3] = "ON / OFF"; m.keys[4] = "MENU"; m.main_key = 3;
+  m.keys[0] = "FIELD"; m.keys[1] = "STEP"; m.keys[2] = "FREQ"; m.keys[3] = "ON / OFF"; m.keys[4] = "MENU"; m.main_key = 3;
   m.chip[0] = NULL;
   shot(&m, "signal-generator");
   m.gen_freq = "433.920"; m.gen_level = "5.0"; m.gen_mod = "OFF"; m.gen_on = 0; m.gen_field = 1; m.gen_port = "HIGH OUT";
@@ -172,7 +172,7 @@ int main(void)
   m.items[0] = (ezl_item_t){"Region (band plan)", "1 Europe, Africa", 0, 0};
   m.items[1] = (ezl_item_t){"Touch calibration", NULL, 0, 0};
   m.items[2] = (ezl_item_t){"Firmware update (DFU)", "press twice", 0, 0};
-  m.items[3] = (ezl_item_t){"About", "EasySA Lite 0.1", 0, 0};
+  m.items[3] = (ezl_item_t){"About", "EasySA Lite 0.2", 0, 0};
   m.n_items = 4;
   m.keys[0] = "UP"; m.keys[1] = "DOWN"; m.keys[2] = "SELECT"; m.keys[3] = "BACK"; m.main_key = 2;
   shot(&m, "settings");

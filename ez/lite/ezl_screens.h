@@ -19,7 +19,7 @@ enum {
 
 // Layout
 #define EZL_STATUS_H 18
-#define EZL_KEYS_Y   212
+#define EZL_KEYS_Y   200            // 40 px keys, big enough for a finger
 #define EZL_KEYS_H   (EZL_H - EZL_KEYS_Y)
 #define EZL_LIST_MAX 12
 #define EZL_ROWS_MAX 4
@@ -101,9 +101,9 @@ int  ezl_key_at(const ezl_model_t *m, int x);   // soft key under a touch at x, 
 
 // Touch areas (same numbers as the drawing)
 #define EZL_LIST_ROW_H  24
-#define EZL_MENU_ROW_H  38
+#define EZL_MENU_ROW_H  36
 #define EZL_MENU_W      196
-#define EZL_SCAN_LIST_Y 140
+#define EZL_SCAN_LIST_Y 128
 #define EZL_SCAN_ROW_H  18
 #define EZL_LEFT_W      184          // Signal Check, Transmitter Check: the readout
 #define EZL_GEN_W       220          // Signal Generator: the three fields
