@@ -28,7 +28,7 @@ GitHub) or as [PDF](doc/EasySA-User-Manual.pdf) to download and print.
 **Hardware:** the tinySA Ultra (tinySA4, STM32F303, 4" screen). Not for the
 tinySA Basic. Other tinySA4 models have not been tried.
 
-**Status:** 0.31, runs on a real tinySA Ultra. 0.31 adds 1500 MHz (1427-1518 MHz) to the cellular bands. A hobby project: use it at your
+**Status:** 0.32. 0.31 runs on a real tinySA Ultra; 0.32: in the main menu, the jog held for 3 s switches the theme. A hobby project: use it at your
 own risk, and keep a backup of your unit (see *Install*).
 
 ## The screens
