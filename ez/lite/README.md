@@ -2,7 +2,7 @@
 
 by OE4JHW
 
-**0.4 runs on a real tinySA Basic.** Use at your own risk.
+**0.5 runs on a real tinySA Basic.** Use at your own risk.
 
 EasySA Lite is EasySA cut down for the small tinySA (the tinySA Basic, 2.8"
 screen, STM32F072). The menus of the original firmware are replaced by four task

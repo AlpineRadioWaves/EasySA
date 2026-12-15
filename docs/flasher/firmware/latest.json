@@ -1,12 +1,12 @@
 {
-  "version": "0.31",
-  "file": "EasySA-0.31-tinySA-Ultra.bin",
-  "size": 241220,
-  "sha256": "93e3fdce86a0204e55298befc5bcbdf9fb84d15a78922b1be93a23eb6dcbe09d",
+  "version": "0.32",
+  "file": "EasySA-0.32-tinySA-Ultra.bin",
+  "size": 241332,
+  "sha256": "6fe175cf630679c0796a2c39f64b9b35f0056e3de5d8263511e45313e8379eb8",
   "lite": {
-    "version": "0.4",
-    "file": "EasySA-Lite-0.4-tinySA-lite.bin",
-    "size": 111576,
-    "sha256": "c140edb522f73879bd829582ad8988b9320f97eba39527845d87cb3ba6bc89f4"
+    "version": "0.5",
+    "file": "EasySA-Lite-0.5-tinySA-lite.bin",
+    "size": 111716,
+    "sha256": "68aa564c7f0e89ac493a5de4d1f511c63be9233564036f64140b93a960d09569"
   }
 }

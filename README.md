@@ -28,7 +28,7 @@ GitHub) or as [PDF](doc/EasySA-User-Manual.pdf) to download and print.
 **Hardware:** the tinySA Ultra (tinySA4, STM32F303, 4" screen). Not for the
 tinySA Basic. Other tinySA4 models have not been tried.
 
-**Status:** 0.32. 0.31 runs on a real tinySA Ultra; 0.32: in the main menu, the jog held for 3 s switches the theme. A hobby project: use it at your
+**Status:** 0.32, runs on a real tinySA Ultra. 0.32: in the main menu, the jog held for 3 s switches the theme. A hobby project: use it at your
 own risk, and keep a backup of your unit (see *Install*).
 
 ## The screens
@@ -103,7 +103,7 @@ does not do, flash the original firmware again: your calibration stays.
 
 **EasySA Lite** is EasySA cut down for the tinySA Basic (2.8" screen, STM32F072):
 Signal Check, Band Scan, TX Check and Signal Generator on the 320 x 240 screen.
-EasySA Lite 0.4 runs on a real tinySA Basic, with three themes; install it with the [Web Flasher](https://alpineradiowaves.github.io/EasySA/#flasher).
+EasySA Lite 0.5 runs on a real tinySA Basic, with three themes; install it with the [Web Flasher](https://alpineradiowaves.github.io/EasySA/#flasher).
 See [ez/lite/README.md](ez/lite/README.md).
 **Do not flash EasySA Lite on a tinySA Ultra, nor EasySA on a tinySA Basic.**
 
