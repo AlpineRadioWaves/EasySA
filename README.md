@@ -103,7 +103,7 @@ does not do, flash the original firmware again: your calibration stays.
 
 **EasySA Lite** is EasySA cut down for the tinySA Basic (2.8" screen, STM32F072):
 Signal Check, Band Scan, TX Check and Signal Generator on the 320 x 240 screen.
-EasySA Lite 0.3 runs on a real tinySA Basic; install it with the [Web Flasher](https://alpineradiowaves.github.io/EasySA/#flasher).
+EasySA Lite 0.4 runs on a real tinySA Basic, with three themes; install it with the [Web Flasher](https://alpineradiowaves.github.io/EasySA/#flasher).
 See [ez/lite/README.md](ez/lite/README.md).
 **Do not flash EasySA Lite on a tinySA Ultra, nor EasySA on a tinySA Basic.**
 
