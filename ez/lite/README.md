@@ -84,7 +84,7 @@ The deepest drawing path needs about 600 bytes of the 768 byte stack of the
 sweep thread (from the compiler's `-fstack-usage`). On a real unit, the console
 command `threads` shows how much stack each thread has left: please report it.
 
-The calibration in the flash (from 0x0801B000) is not touched: the firmware is
+The calibration in the flash (from 0x0801D000, after the 116 KB for the firmware) is not touched: the firmware is
 about 110 KB and ends well below it.
 
 ## Build
