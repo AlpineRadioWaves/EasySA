@@ -1,6 +1,6 @@
 # EasySA User Manual
 
-**Task screens for the tinySA Ultra. Version 0.30. By OE4JHW.**
+**Task screens for the tinySA Ultra. Version 0.31. By OE4JHW.**
 
 EasySA replaces the menus of the tinySA Ultra with five task screens. Each one
 answers one question with a big number and a verdict: how strong is this signal,
@@ -90,7 +90,7 @@ To copy the file without taking the card out, use *SD card as USB drive* in
 EasySA, or STORAGE → USB DISK in the original firmware. The rest of this section
 is the way with a computer and DFU: for older firmware, or to make a backup.
 
-**With DFU.** You need the firmware file `EasySA-0.30-tinySA-Ultra.bin` from the
+**With DFU.** You need the firmware file `EasySA-0.31-tinySA-Ultra.bin` from the
 [Releases](https://github.com/AlpineRadioWaves/EasySA/releases) page and the
 program **dfu-util**:
 
@@ -127,7 +127,7 @@ Keep `tinysa-backup.bin` somewhere safe.
 **Step 3: flash EasySA.**
 
 ```
-dfu-util -d 0483:df11 -a 0 -s 0x08000000:leave -D EasySA-0.30-tinySA-Ultra.bin
+dfu-util -d 0483:df11 -a 0 -s 0x08000000:leave -D EasySA-0.31-tinySA-Ultra.bin
 ```
 
 The tinySA restarts with the EasySA main menu. Your calibration is kept.
@@ -401,17 +401,19 @@ the downlink, what the base stations send:
 
 | Line | Range | Line | Range |
 |---|---|---|---|
-| 700 MHz | 729-803 MHz | 2100 MHz | 2110-2200 MHz |
-| 800 MHz | 791-821 MHz | 2300 MHz | 2300-2400 MHz |
-| 850 MHz | 869-894 MHz | 2600 MHz | 2496-2690 MHz |
-| 900 MHz | 925-960 MHz | 3500 MHz | 3300-3800 MHz |
+| 700 MHz | 729-803 MHz | 1900 MHz | 1930-1995 MHz |
+| 800 MHz | 791-821 MHz | 2100 MHz | 2110-2200 MHz |
+| 850 MHz | 869-894 MHz | 2300 MHz | 2300-2400 MHz |
+| 900 MHz | 925-960 MHz | 2600 MHz | 2496-2690 MHz |
+| 1500 MHz | 1427-1518 MHz | 3500 MHz | 3300-3800 MHz |
 | 1800 MHz | 1805-1880 MHz | 3700 MHz | 3700-4200 MHz |
-| 1900 MHz | 1930-1995 MHz | | |
 
 The lines are named by frequency only, because one range is used by several
 systems: 900 MHz, for example, carries GSM, LTE and 5G NR, depending on the
 country and the operator. Some ranges overlap (700 / 800 MHz, 3500 / 3700 MHz),
-as they do in the 3GPP band plans. Transmitter Check offers the same lists.
+as they do in the 3GPP band plans. 1500 MHz is a downlink-only band (bands 32,
+1452-1492 MHz, and 75 / n75 for the whole range): base stations add it to
+700 or 800 MHz for more data, so it shows up where there is a lot of traffic. Transmitter Check offers the same lists.
 
 **What you see in a cellular band:** base stations send all the time, so a Band
 Scan shows wide, flat blocks: about 5 MHz wide for LTE, 10 to 100 MHz for 5G NR,
@@ -702,7 +704,7 @@ The reference is dropped when you leave the Filter Test.
 | **SD card as USB drive** | The SD card appears as a drive on the computer (USB cable): copy the BMP and CSV files without taking the card out. Measuring stops meanwhile. Eject the drive on the computer, then touch the screen or press the jog. |
 | **Install firmware from SD card** | Lists the .bin files on the card (top folder). Choose one: EasySA shows the installed and the new version and asks; **INSTALL** checks the whole file, writes it and restarts the tinySA (about 15 s). Settings and calibration are kept. Needs a battery that is not almost empty. |
 | **Firmware update (DFU)** | Press once: *press again* appears. Press again: the tinySA goes into update mode for a new firmware. |
-| **EasySA 0.30** | The version, and on the right the exact build. |
+| **EasySA 0.31** | The version, and on the right the exact build. |
 
 **BACK** or a long press returns to the main menu.
 
@@ -925,7 +927,8 @@ waits for it. It also works with the original tinySA firmware.
 
 | Version | What changed |
 |---|---|
-| **0.30** | *REMOTE – Controlled by remote computer* while a program uses the tinySA |
+| **0.31** | Cellular network: 1500 MHz (1427-1518 MHz, bands 32 / 75) |
+| 0.30 | *REMOTE – Controlled by remote computer* while a program uses the tinySA |
 | 0.29 | Signal Generator: no ON / OFF key (tap the OUTPUT box), FREQ in place of TYPE |
 | 0.28 | Band Scan: waterfall (WATERFALL / LIST key) |
 | 0.27 | Cellular network: lines named by frequency (700 to 3700 MHz), the same in every region |
