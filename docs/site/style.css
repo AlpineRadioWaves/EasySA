@@ -112,3 +112,6 @@ footer { text-align: center; color: var(--mut); font-size: 13px; padding: 10px 2
 .legend label { padding: 0; display: flex; gap: 6px; align-items: center; }
 .sw { display: inline-block; width: 14px; height: 3px; }
 @media (max-width: 900px) { .spectrum, .generator { flex-direction: column; } }
+.shots .cap { flex-basis: 100%; margin: 2px 0 -4px; font-size: 13px; color: var(--mut); text-align: center; }
+.shots img.lite { width: 160px; height: 120px; }
+@media (max-width: 700px) { .shots img.lite { width: 120px; height: 90px; } }

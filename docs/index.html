@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EasySA</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%226%22 fill=%22%23ff8a0a%22/%3E%3Ctext x=%2216%22 y=%2222%22 font-family=%22Arial%22 font-weight=%22bold%22 font-size=%2215%22 text-anchor=%22middle%22%3EEZ%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="site/style.css?v=1">
+<link rel="stylesheet" href="site/style.css?v=2">
 </head>
 <body>
 <header>
@@ -33,17 +33,21 @@
       </p>
     </div>
     <div class="shots">
+      <p class="cap" data-t="shot_ultra"></p>
       <img src="site/demo/01-main-menu.png" alt="EasySA main menu" width="480" height="320">
       <img src="site/demo/04c-waterfall.png" alt="EasySA Band Scan with waterfall" width="480" height="320">
       <img src="site/demo/07c-harmonics.png" alt="EasySA Transmitter Check" width="480" height="320">
       <img src="site/demo/02-signal-check.png" alt="EasySA Signal Check" width="480" height="320">
+      <p class="cap" data-t="shot_lite"></p>
+      <img class="lite" src="site/demo/lite-main-menu.png" alt="EasySA Lite main menu" width="320" height="240">
+      <img class="lite" src="site/demo/lite-band-scan.png" alt="EasySA Lite Band Scan" width="320" height="240">
     </div>
   </div>
   <div class="card">
     <h2 data-t="ov_feat_h"></h2>
     <ul class="feat">
       <li data-t="ov_f1"></li><li data-t="ov_f2"></li><li data-t="ov_f3"></li>
-      <li data-t="ov_f4"></li><li data-t="ov_f5"></li><li data-t="ov_f6"></li>
+      <li data-t="ov_f4"></li><li data-t="ov_f5"></li><li data-t="ov_f6"></li><li data-t="ov_f7"></li>
     </ul>
   </div>
   <div class="grid2">
@@ -61,6 +65,7 @@
     <h2 data-t="ov_more_h"></h2>
     <ul class="links">
       <li><a class="manual" href="https://github.com/AlpineRadioWaves/EasySA/blob/main/doc/EasySA-User-Manual.md" data-t="manual"></a></li>
+      <li><a href="https://github.com/AlpineRadioWaves/EasySA/blob/main/ez/lite/README.md" data-t="ov_l_lite"></a></li>
       <li><a href="https://github.com/AlpineRadioWaves/EasySA/tree/main/tools/app" data-t="ov_l_desktop"></a></li>
       <li><a href="https://github.com/AlpineRadioWaves/EasySA/releases" data-t="ov_l_changes"></a></li>
       <li><a href="https://github.com/AlpineRadioWaves/EasySA" data-t="ov_l_source"></a></li>
@@ -233,7 +238,7 @@
 </footer>
 
 <script src="flasher/dfuse.js?v=3"></script>
-<script src="site/i18n.js?v=3"></script>
+<script src="site/i18n.js?v=4"></script>
 <script src="site/flasher.js?v=3"></script>
 <script src="site/app.js?v=2"></script>
 <script src="site/main.js?v=3"></script>

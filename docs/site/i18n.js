@@ -686,6 +686,92 @@ const FLASH2 = {
 };
 for (const l in FLASH2) Object.assign(TXT[l], FLASH2[l]);
 
+// Overview for both models: EasySA (tinySA Ultra) and EasySA Lite (the small tinySA)
+const OV2 = {
+  de: {
+    site_sub: "Aufgaben statt Menüs für den tinySA Ultra und den kleinen tinySA",
+    ov_intro: "EasySA ist eine Firmware für den tinySA. Statt tiefer Menüs beginnt alles mit der Aufgabe: Signal prüfen, Band scannen, Sender messen, Signal erzeugen, Filter testen. Große Werte und klare Bildschirme, im Stil von NanoVNA-DipStick. EasySA läuft auf dem tinySA Ultra, EasySA Lite auf dem kleinen tinySA mit 2,8″-Display. Grundlage ist die tinySA-Firmware von Erik Kaashoek; Messtechnik und Kalibrierung bleiben dieselben.",
+    ov_f7: "EasySA Lite für den kleinen tinySA: Signal Check, Band Scan, TX Check und Generator auf dem 2,8″-Display; wählt den LOW- oder HIGH-Anschluss selbst",
+    ov_s1: "Im Tab Web Flasher die Firmware aufspielen. Er erkennt das Gerät und nimmt die passende Firmware; die Kalibrierung bleibt erhalten.",
+    ov_dev: "tinySA Ultra (4″-Display, STM32F303): EasySA mit allen Funktionen. Kleiner tinySA (2,8″-Display, STM32F072): EasySA Lite mit vier Aufgaben. Die Web App ist für den tinySA Ultra gemacht.",
+    ov_l_lite: "EasySA Lite für den kleinen tinySA",
+    shot_ultra: "tinySA Ultra – EasySA", shot_lite: "Kleiner tinySA – EasySA Lite",
+  },
+  en: {
+    site_sub: "Tasks instead of menus for the tinySA Ultra and the small tinySA",
+    ov_intro: "EasySA is a firmware for the tinySA. Instead of deep menus everything starts with the task: check a signal, scan a band, measure a transmitter, make a signal, test a filter. Big values and clear screens, in the style of NanoVNA-DipStick. EasySA runs on the tinySA Ultra, EasySA Lite on the small tinySA with the 2.8″ display. It is based on the tinySA firmware by Erik Kaashoek; the measuring and the calibration stay the same.",
+    ov_f7: "EasySA Lite for the small tinySA: Signal Check, Band Scan, TX Check and Generator on the 2.8″ display; picks the LOW or HIGH connector itself",
+    ov_s1: "Flash the firmware in the Web Flasher tab. It recognizes the device and takes the right firmware; the calibration is kept.",
+    ov_dev: "tinySA Ultra (4″ display, STM32F303): EasySA with all features. Small tinySA (2.8″ display, STM32F072): EasySA Lite with four tasks. The Web App is made for the tinySA Ultra.",
+    ov_l_lite: "EasySA Lite for the small tinySA",
+    shot_ultra: "tinySA Ultra – EasySA", shot_lite: "Small tinySA – EasySA Lite",
+  },
+  fr: {
+    site_sub: "Des tâches plutôt que des menus pour le tinySA Ultra et le petit tinySA",
+    ov_intro: "EasySA est un firmware pour le tinySA. Au lieu de menus profonds, tout commence par la tâche : vérifier un signal, balayer une bande, mesurer un émetteur, produire un signal, tester un filtre. De grandes valeurs et des écrans clairs, dans le style de NanoVNA-DipStick. EasySA fonctionne sur le tinySA Ultra, EasySA Lite sur le petit tinySA à écran 2,8″. Il est basé sur le firmware tinySA d'Erik Kaashoek ; la mesure et l'étalonnage restent les mêmes.",
+    ov_f7: "EasySA Lite pour le petit tinySA : Signal Check, Band Scan, TX Check et générateur sur l'écran 2,8″ ; choisit seul la prise LOW ou HIGH",
+    ov_s1: "Installez le firmware dans l'onglet Web Flasher. Il reconnaît l'appareil et prend le bon firmware ; l'étalonnage est conservé.",
+    ov_dev: "tinySA Ultra (écran 4″, STM32F303) : EasySA avec toutes les fonctions. Petit tinySA (écran 2,8″, STM32F072) : EasySA Lite avec quatre tâches. La Web App est faite pour le tinySA Ultra.",
+    ov_l_lite: "EasySA Lite pour le petit tinySA",
+    shot_ultra: "tinySA Ultra – EasySA", shot_lite: "Petit tinySA – EasySA Lite",
+  },
+  es: {
+    site_sub: "Tareas en lugar de menús para el tinySA Ultra y el tinySA pequeño",
+    ov_intro: "EasySA es un firmware para el tinySA. En lugar de menús profundos, todo empieza por la tarea: comprobar una señal, explorar una banda, medir un transmisor, generar una señal, probar un filtro. Valores grandes y pantallas claras, al estilo de NanoVNA-DipStick. EasySA funciona en el tinySA Ultra y EasySA Lite en el tinySA pequeño con pantalla de 2,8″. Se basa en el firmware tinySA de Erik Kaashoek; la medición y la calibración siguen siendo las mismas.",
+    ov_f7: "EasySA Lite para el tinySA pequeño: Signal Check, Band Scan, TX Check y generador en la pantalla de 2,8″; elige solo el conector LOW o HIGH",
+    ov_s1: "Instale el firmware en la pestaña Web Flasher. Reconoce el equipo y toma el firmware adecuado; la calibración se conserva.",
+    ov_dev: "tinySA Ultra (pantalla de 4″, STM32F303): EasySA con todas las funciones. tinySA pequeño (pantalla de 2,8″, STM32F072): EasySA Lite con cuatro tareas. La Web App está hecha para el tinySA Ultra.",
+    ov_l_lite: "EasySA Lite para el tinySA pequeño",
+    shot_ultra: "tinySA Ultra – EasySA", shot_lite: "tinySA pequeño – EasySA Lite",
+  },
+  pt: {
+    site_sub: "Tarefas em vez de menus para o tinySA Ultra e o tinySA pequeno",
+    ov_intro: "O EasySA é um firmware para o tinySA. Em vez de menus profundos, tudo começa pela tarefa: verificar um sinal, varrer uma banda, medir um emissor, gerar um sinal, testar um filtro. Valores grandes e ecrãs claros, ao estilo do NanoVNA-DipStick. O EasySA funciona no tinySA Ultra, o EasySA Lite no tinySA pequeno com ecrã de 2,8″. Baseia-se no firmware tinySA de Erik Kaashoek; a medição e a calibração mantêm-se.",
+    ov_f7: "EasySA Lite para o tinySA pequeno: Signal Check, Band Scan, TX Check e gerador no ecrã de 2,8″; escolhe sozinho o conector LOW ou HIGH",
+    ov_s1: "Instale o firmware no separador Web Flasher. Ele reconhece o aparelho e usa o firmware certo; a calibração mantém-se.",
+    ov_dev: "tinySA Ultra (ecrã de 4″, STM32F303): EasySA com todas as funções. tinySA pequeno (ecrã de 2,8″, STM32F072): EasySA Lite com quatro tarefas. A Web App foi feita para o tinySA Ultra.",
+    ov_l_lite: "EasySA Lite para o tinySA pequeno",
+    shot_ultra: "tinySA Ultra – EasySA", shot_lite: "tinySA pequeno – EasySA Lite",
+  },
+  ru: {
+    site_sub: "Задачи вместо меню для tinySA Ultra и маленького tinySA",
+    ov_intro: "EasySA – прошивка для tinySA. Вместо глубоких меню всё начинается с задачи: проверить сигнал, просканировать диапазон, измерить передатчик, сформировать сигнал, проверить фильтр. Крупные значения и понятные экраны в стиле NanoVNA-DipStick. EasySA работает на tinySA Ultra, EasySA Lite – на маленьком tinySA с экраном 2,8″. Основа – прошивка tinySA Эрика Каашука; измерения и калибровка остаются прежними.",
+    ov_f7: "EasySA Lite для маленького tinySA: Signal Check, Band Scan, TX Check и генератор на экране 2,8″; сам выбирает разъём LOW или HIGH",
+    ov_s1: "Установите прошивку во вкладке Web Flasher. Он распознаёт прибор и берёт подходящую прошивку; калибровка сохраняется.",
+    ov_dev: "tinySA Ultra (экран 4″, STM32F303): EasySA со всеми функциями. Маленький tinySA (экран 2,8″, STM32F072): EasySA Lite с четырьмя задачами. Web App сделан для tinySA Ultra.",
+    ov_l_lite: "EasySA Lite для маленького tinySA",
+    shot_ultra: "tinySA Ultra – EasySA", shot_lite: "Маленький tinySA – EasySA Lite",
+  },
+  zh: {
+    site_sub: "为 tinySA Ultra 和小 tinySA 打造：以任务代替菜单",
+    ov_intro: "EasySA 是一款 tinySA 固件。不再层层翻找菜单，一切从任务开始：检查信号、扫描频段、测量发射机、产生信号、测试滤波器。大字号数值、清晰的界面，风格参照 NanoVNA-DipStick。EasySA 运行在 tinySA Ultra 上，EasySA Lite 运行在 2.8 英寸屏的小 tinySA 上。它基于 Erik Kaashoek 的 tinySA 固件，测量方式和校准数据保持不变。",
+    ov_f7: "适用于小 tinySA 的 EasySA Lite：在 2.8 英寸屏上提供 Signal Check、Band Scan、TX Check 和信号发生器；自动选择 LOW 或 HIGH 接口",
+    ov_s1: "在 Web Flasher 标签页刷写固件。它会识别设备并选用相应固件；校准数据会保留。",
+    ov_dev: "tinySA Ultra（4 英寸屏，STM32F303）：功能完整的 EasySA。小 tinySA（2.8 英寸屏，STM32F072）：含四项任务的 EasySA Lite。Web App 为 tinySA Ultra 设计。",
+    ov_l_lite: "适用于小 tinySA 的 EasySA Lite",
+    shot_ultra: "tinySA Ultra – EasySA", shot_lite: "小 tinySA – EasySA Lite",
+  },
+  ja: {
+    site_sub: "tinySA Ultra と小型 tinySA のための「メニューではなくタスク」",
+    ov_intro: "EasySA は tinySA 用のファームウェアです。深いメニューをたどる代わりに、すべてがタスクから始まります。信号の確認、バンドのスキャン、送信機の測定、信号の発生、フィルターのテスト。大きな数値とわかりやすい画面で、NanoVNA-DipStick のスタイルにならっています。EasySA は tinySA Ultra で、EasySA Lite は 2.8 インチ画面の小型 tinySA で動きます。Erik Kaashoek 氏の tinySA ファームウェアがベースで、測定と校正はそのままです。",
+    ov_f7: "小型 tinySA 用 EasySA Lite：2.8 インチ画面で Signal Check、Band Scan、TX Check、信号発生器。LOW と HIGH の端子を自動で選択",
+    ov_s1: "Web Flasher タブでファームウェアを書き込みます。機器を判別して適切なファームウェアを選び、校正データは残ります。",
+    ov_dev: "tinySA Ultra（4 インチ画面、STM32F303）：全機能の EasySA。小型 tinySA（2.8 インチ画面、STM32F072）：4 つのタスクの EasySA Lite。Web App は tinySA Ultra 向けです。",
+    ov_l_lite: "小型 tinySA 用 EasySA Lite",
+    shot_ultra: "tinySA Ultra – EasySA", shot_lite: "小型 tinySA – EasySA Lite",
+  },
+  ko: {
+    site_sub: "tinySA Ultra와 작은 tinySA를 위한 메뉴 대신 작업 중심 펌웨어",
+    ov_intro: "EasySA는 tinySA용 펌웨어입니다. 깊은 메뉴 대신 모든 것이 작업에서 시작합니다. 신호 확인, 밴드 스캔, 송신기 측정, 신호 발생, 필터 시험. 큰 숫자와 깔끔한 화면으로, NanoVNA-DipStick 스타일을 따릅니다. EasySA는 tinySA Ultra에서, EasySA Lite는 2.8″ 화면의 작은 tinySA에서 작동합니다. Erik Kaashoek의 tinySA 펌웨어를 바탕으로 하며 측정과 교정은 그대로입니다.",
+    ov_f7: "작은 tinySA용 EasySA Lite: 2.8″ 화면에서 Signal Check, Band Scan, TX Check, 신호 발생기. LOW 또는 HIGH 커넥터를 스스로 선택",
+    ov_s1: "Web Flasher 탭에서 펌웨어를 설치합니다. 장치를 알아보고 맞는 펌웨어를 고르며, 교정 데이터는 유지됩니다.",
+    ov_dev: "tinySA Ultra(4″ 화면, STM32F303): 모든 기능의 EasySA. 작은 tinySA(2.8″ 화면, STM32F072): 네 가지 작업의 EasySA Lite. Web App은 tinySA Ultra용입니다.",
+    ov_l_lite: "작은 tinySA용 EasySA Lite",
+    shot_ultra: "tinySA Ultra – EasySA", shot_lite: "작은 tinySA – EasySA Lite",
+  },
+};
+for (const l in OV2) Object.assign(TXT[l], OV2[l]);
+
 const LANGS = ["de", "en", "fr", "es", "pt", "ru", "zh", "ja", "ko"];
 function startLang() {
   try { const l = localStorage.getItem("easysa-lang"); if (LANGS.includes(l)) return l; } catch (e) {}
