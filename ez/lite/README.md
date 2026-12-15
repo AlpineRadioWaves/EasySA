@@ -38,7 +38,8 @@ The pictures come from the PC simulator, with made-up numbers.
 - **Generator**: frequency, level and modulation (AM, FM narrow, FM wide, with
   the tinySA's own fixed depth and deviations). The output always starts off.
 - **Settings**: band plan region, theme (orange, black / white, white / black), touch
-  calibration, firmware update (DFU).
+  calibration, firmware update (DFU). Quicker for the theme: in the main menu, hold the
+  jog pressed for 3 seconds.
 
 ## Which connector
 

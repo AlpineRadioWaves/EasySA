@@ -174,7 +174,7 @@ int main(void)
   m.items[1] = (ezl_item_t){"Theme", "Orange", 0, 0};
   m.items[2] = (ezl_item_t){"Touch calibration", NULL, 0, 0};
   m.items[3] = (ezl_item_t){"Firmware update (DFU)", "press twice", 0, 0};
-  m.items[4] = (ezl_item_t){"About", "EasySA Lite 0.4", 0, 0};
+  m.items[4] = (ezl_item_t){"About", "EasySA Lite 0.5", 0, 0};
   m.n_items = 5; m.sel = 1;
   m.keys[0] = "UP"; m.keys[1] = "DOWN"; m.keys[2] = "SELECT"; m.keys[3] = "BACK"; m.main_key = 2;
   shot(&m, "settings");

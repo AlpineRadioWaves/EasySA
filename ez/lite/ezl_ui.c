@@ -26,7 +26,7 @@
 #pragma GCC push_options
 #pragma GCC optimize ("Os")
 
-#define EZL_VERSION "0.4"
+#define EZL_VERSION "0.5"
 
 //==============================================================================
 // What the rest of the firmware expects from ui.c
@@ -1500,8 +1500,49 @@ static void on_jog_press(void)
   ez_dirty = true;
 }
 
+
+// The jog push still held for ms more (true), or let go before (false)
+static bool jog_held(int ms)
+{
+  systime_t t0 = chVTGetSystemTimeX();
+  while (READ_PORT() & (1<<BIT_PUSH)) {
+#ifdef __WATCHDOG__
+    wdgReset(&WDGD1);
+#endif
+    if (chVTGetSystemTimeX() - t0 >= MS2ST(ms)) return true;
+    chThdSleepMilliseconds(5);
+  }
+  return false;
+}
+
+// Wait until the jog push is let go, so the long press gives no click after it
+static void jog_release(void)
+{
+  while (READ_PORT() & (1<<BIT_PUSH)) {
+#ifdef __WATCHDOG__
+    wdgReset(&WDGD1);
+#endif
+    chThdSleepMilliseconds(5);
+  }
+  last_button = READ_PORT() & BUTTON_MASK;
+}
+
+static void ez_redraw(void);
+
 static void on_jog_long(void)
 {
+  // main menu: the jog held for 3 s (0.5 s are gone) switches to the next theme
+  if (ez_screen == EZL_SCR_MENU) {
+    if (jog_held(2500)) {
+      ez_theme = (ez_theme + 1) % EZL_THEMES;
+      ezl_set_theme(ez_theme);
+      ez_store();
+      ez_redraw();
+      jog_release();
+    }
+    ez_dirty = true;
+    return;
+  }
   if (ez_screen == EZL_SCR_KEYPAD) ez_screen = kp_return;
   else if (ez_screen == EZL_SCR_LIST) list_back();
   else go(EZL_SCR_MENU);
