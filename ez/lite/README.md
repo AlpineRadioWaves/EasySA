@@ -2,8 +2,7 @@
 
 by OE4JHW
 
-**Work in progress, not yet tried on a real tinySA Basic.** Only the PC
-simulator has drawn these screens so far. Use at your own risk.
+**New: 0.1 runs on a real tinySA Basic.** Use at your own risk.
 
 EasySA Lite is EasySA cut down for the small tinySA (the tinySA Basic, 2.8"
 screen, STM32F072). The menus of the original firmware are replaced by four task
@@ -98,6 +97,10 @@ make TARGET=F303 EASY=1          # -> build-easy/EasySA4.bin    (EasySA, tinySA 
 The original firmware for the tinySA Basic: `make TARGET=F072`.
 
 ## Install
+
+**Easiest: the [Web Flasher](https://alpineradiowaves.github.io/EasySA/#flasher)**
+in Chrome or Edge. It recognizes the small tinySA and installs EasySA Lite; the
+calibration stays. Or with dfu-util:
 
 1. Put the tinySA Basic in update (DFU) mode: from the original firmware CONFIG
    → DFU, from EasySA Lite Settings → Firmware update (press twice), or with the
