@@ -17,7 +17,7 @@
 #include "ez_screens.h"
 
 #ifndef EZ_DOC_VERSION
-#define EZ_DOC_VERSION "0.32"
+#define EZ_DOC_VERSION "0.33"
 #endif
 #ifndef EZ_DOC_HASH
 #define EZ_DOC_HASH "0000000"

@@ -481,13 +481,13 @@ static void draw_keypad(void)
 // The themes, color by color in the order of EZL_C_...
 static const ezl_color_t ezl_themes[EZL_THEMES][EZL_C_COUNT] = {
   {EZL_RGB(0, 0, 0), EZL_RGB(28, 24, 20), EZL_RGB(232, 232, 232), EZL_RGB(255, 255, 255),      // orange
-   EZL_RGB(150, 140, 130), EZL_RGB(92, 80, 68), EZL_RGB(40, 34, 28), EZL_RGB(255, 140, 0),
+   EZL_RGB(200, 190, 180), EZL_RGB(92, 80, 68), EZL_RGB(40, 34, 28), EZL_RGB(255, 140, 0),
    EZL_RGB(0, 0, 0), EZL_RGB(46, 224, 127), EZL_RGB(255, 72, 56), EZL_RGB(46, 40, 34)},
   {EZL_RGB(0, 0, 0), EZL_RGB(24, 24, 24), EZL_RGB(232, 232, 232), EZL_RGB(255, 255, 255),      // black / white
-   EZL_RGB(150, 150, 150), EZL_RGB(96, 96, 96), EZL_RGB(44, 44, 44), EZL_RGB(255, 255, 255),
+   EZL_RGB(190, 190, 190), EZL_RGB(96, 96, 96), EZL_RGB(44, 44, 44), EZL_RGB(255, 255, 255),
    EZL_RGB(0, 0, 0), EZL_RGB(46, 224, 127), EZL_RGB(255, 72, 56), EZL_RGB(48, 48, 48)},
   {EZL_RGB(255, 255, 255), EZL_RGB(236, 236, 236), EZL_RGB(24, 24, 24), EZL_RGB(0, 0, 0),    // white / black
-   EZL_RGB(96, 96, 96), EZL_RGB(150, 150, 150), EZL_RGB(208, 208, 208), EZL_RGB(0, 0, 0),
+   EZL_RGB(70, 70, 70), EZL_RGB(150, 150, 150), EZL_RGB(208, 208, 208), EZL_RGB(0, 0, 0),
    EZL_RGB(255, 255, 255), EZL_RGB(0, 150, 60), EZL_RGB(208, 0, 0), EZL_RGB(216, 216, 216)},
 };
 const ezl_color_t *ezl_pal = ezl_themes[0];

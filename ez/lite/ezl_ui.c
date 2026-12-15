@@ -26,7 +26,7 @@
 #pragma GCC push_options
 #pragma GCC optimize ("Os")
 
-#define EZL_VERSION "0.5"
+#define EZL_VERSION "0.6"
 
 //==============================================================================
 // What the rest of the firmware expects from ui.c
