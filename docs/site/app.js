@@ -37,6 +37,7 @@ class ByteQueue {
   clear() { this.head = this.tail = 0; }
 }
 class DeviceError extends Error {}
+class BusyError extends Error {}      // the tinySA answered with a note in place of its screen
 
 function fmtFreq(f) {
   if (f >= 1e9) return (f / 1e9).toFixed(6) + " GHz";
@@ -118,7 +119,7 @@ class TinySA {
   }
   async write(s) { await this.writer.write(enc.encode(s)); }
   async need(n, idle, what) {
-    while (this.q.length < n) if (!await this.waitData(idle)) throw new DeviceError(what + " incomplete");
+    while (this.q.length < n) if (!await this.waitData(idle)) throw new DeviceError(`${what} incomplete (${this.q.length} of ${n} bytes)`);
   }
   async readUntil(marker, idle) {
     for (;;) {
@@ -179,6 +180,17 @@ class TinySA {
     // the tinySA sends its screen when the sweep it is doing has ended: in a slow scan
     // (narrow RBW, a wide band) that can take many seconds
     await this.need(2, 30000, "screen");
+    // a note in place of the screen: "Command timeout" (a sweep longer than the 20 s the
+    // tinySA's console waits), "keypad active", "usb disk mode active", ...
+    const head = String.fromCharCode(this.q.peek(0), this.q.peek(1));
+    if (["Co", "ke", "us", "fi"].includes(head)) {
+      const i = this.q.find(CRLF);
+      const line = i >= 0 && i < 60 ? dec.decode(this.q.take(i + 2)).trim() : "";
+      if (/^(Command timeout|keypad active|usb disk mode active|firmware update active)/.test(line)) {
+        await this.endPrompt(500);
+        throw new BusyError(line);
+      }
+    }
     let img;
     if (this.q.peek(0) === 0x42 && this.q.peek(1) === 0x4d) {       // "BM"
       await this.need(10, 3000, "screen");
@@ -498,7 +510,8 @@ async function connectDev(dev) {
   app.dev = dev; app.mode = null;
   dev.onlost = () => lost("connection lost");
   setConnected(true);
-  appStatus("Connected: " + dev.info.title + (dev.info.ultra === false ? " – the screen works; EasySA needs a tinySA Ultra" : ""), "ok");
+  appStatus("Connected: " + dev.info.title + (dev.info.ultra === false
+    ? " (small tinySA): Screen Mirror works; Spectrum and Generator are made for the tinySA Ultra" : ""), "ok");
   await enterMode(subMode());
   scheduleFrame(200);
 }
@@ -561,11 +574,15 @@ async function mirrorTick() {
     const img = await dev.run(() => dev.capture());
     if (img) {
       $("a-screen").getContext("2d").putImageData(img, 0, 0); next = 100;
+      if (/^The tinySA is busy|^Screen:/.test($("a-status").textContent)) appStatus("Connected: " + dev.info.title, "ok");
       const now = performance.now(); app.frames = app.frames.filter(t0 => now - t0 < 3000).concat(now);
       if (app.frames.length > 1) $("a-fps").textContent = ((app.frames.length - 1) * 1000 / (app.frames.at(-1) - app.frames[0])).toFixed(1) + " pictures/s";
     } else next = 150;
   } catch (e) {
-    if (e instanceof DeviceError && app.dev) {
+    if (e instanceof BusyError) {
+      appStatus("The tinySA is busy (" + e.message + "): the screen comes when it is free.");
+      next = 1000;
+    } else if (e instanceof DeviceError && app.dev) {
       appStatus("Screen: " + e.message, "err");
       try { await app.dev.run(() => app.dev.sync()); } catch (e2) { lost(e2.message); }
     } else lost(e.message || String(e));
