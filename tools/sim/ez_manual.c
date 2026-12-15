@@ -17,7 +17,7 @@
 #include "ez_screens.h"
 
 #ifndef EZ_DOC_VERSION
-#define EZ_DOC_VERSION "0.30"
+#define EZ_DOC_VERSION "0.31"
 #endif
 #ifndef EZ_DOC_HASH
 #define EZ_DOC_HASH "0000000"
@@ -240,12 +240,13 @@ int main(void) {
   // LTE / NR, inside Radio and devices; and the Custom range
   base(&m, EZ_SCR_LIST, "BAND SCAN: CELLULAR");
   {
-    static const char *const n[11] = {"700 MHz", "800 MHz", "850 MHz", "900 MHz", "1800 MHz", "1900 MHz", "2100 MHz", "2300 MHz", "2600 MHz", "3500 MHz", "3700 MHz"};
-    static const char *const v[11] = {"729-803 MHz", "791-821 MHz", "869-894 MHz", "925-960 MHz", "1805-1880 MHz", "1930-1995 MHz", "2110-2200 MHz",
-                                      "2300-2400 MHz", "2496-2690 MHz", "3300-3800 MHz", "3700-4200 MHz"};
-    for (int i = 0; i < 11; i++) m.items[i] = (ez_item_t){n[i], v[i], 0, i > 3};
+    static const char *const n[12] = {"700 MHz", "800 MHz", "850 MHz", "900 MHz", "1500 MHz", "1800 MHz", "1900 MHz", "2100 MHz", "2300 MHz",
+                                      "2600 MHz", "3500 MHz", "3700 MHz"};
+    static const char *const v[12] = {"729-803 MHz", "791-821 MHz", "869-894 MHz", "925-960 MHz", "1427-1518 MHz", "1805-1880 MHz", "1930-1995 MHz",
+                                      "2110-2200 MHz", "2300-2400 MHz", "2496-2690 MHz", "3300-3800 MHz", "3700-4200 MHz"};
+    for (int i = 0; i < 12; i++) m.items[i] = (ez_item_t){n[i], v[i], 0, i > 3};
   }
-  m.n_items = 11; m.sel = 3;
+  m.n_items = 12; m.sel = 4;
   list_keys(&m, "OPEN");
   shot(&m, "06e-cellular");
   base(&m, EZ_SCR_LIST, "BAND SCAN: CUSTOM");
@@ -284,7 +285,7 @@ int main(void) {
   {
     static const char *const n[8] = {"CB", "FM radio", "Airband", "DAB+", "PMR446", "WiFi 2.4", "ISM", "Cellular network"};
     static const char *const v[8] = {"26.965-27.405 MHz", "87.5-108 MHz", "118-137 MHz", "174-240 MHz", "446-446.2 MHz",
-                                     "2400-2483.5 MHz", "3 bands  >", "11 bands  >"};
+                                     "2400-2483.5 MHz", "3 bands  >", "12 bands  >"};
     for (int i = 0; i < 8; i++) m.items[i] = (ez_item_t){n[i], v[i]};
   }
   m.n_items = 8; m.sel = 7;
