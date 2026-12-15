@@ -1,6 +1,6 @@
 # EasySA User Manual
 
-**Task screens for the tinySA Ultra. Version 0.32. By OE4JHW.**
+**Task screens for the tinySA Ultra. Version 0.33. By OE4JHW.**
 
 EasySA replaces the menus of the tinySA Ultra with five task screens. Each one
 answers one question with a big number and a verdict: how strong is this signal,
@@ -90,7 +90,7 @@ To copy the file without taking the card out, use *SD card as USB drive* in
 EasySA, or STORAGE → USB DISK in the original firmware. The rest of this section
 is the way with a computer and DFU: for older firmware, or to make a backup.
 
-**With DFU.** You need the firmware file `EasySA-0.32-tinySA-Ultra.bin` from the
+**With DFU.** You need the firmware file `EasySA-0.33-tinySA-Ultra.bin` from the
 [Releases](https://github.com/AlpineRadioWaves/EasySA/releases) page and the
 program **dfu-util**:
 
@@ -127,7 +127,7 @@ Keep `tinysa-backup.bin` somewhere safe.
 **Step 3: flash EasySA.**
 
 ```
-dfu-util -d 0483:df11 -a 0 -s 0x08000000:leave -D EasySA-0.32-tinySA-Ultra.bin
+dfu-util -d 0483:df11 -a 0 -s 0x08000000:leave -D EasySA-0.33-tinySA-Ultra.bin
 ```
 
 The tinySA restarts with the EasySA main menu. Your calibration is kept.
@@ -704,7 +704,7 @@ The reference is dropped when you leave the Filter Test.
 | **SD card as USB drive** | The SD card appears as a drive on the computer (USB cable): copy the BMP and CSV files without taking the card out. Measuring stops meanwhile. Eject the drive on the computer, then touch the screen or press the jog. |
 | **Install firmware from SD card** | Lists the .bin files on the card (top folder). Choose one: EasySA shows the installed and the new version and asks; **INSTALL** checks the whole file, writes it and restarts the tinySA (about 15 s). Settings and calibration are kept. Needs a battery that is not almost empty. |
 | **Firmware update (DFU)** | Press once: *press again* appears. Press again: the tinySA goes into update mode for a new firmware. |
-| **EasySA 0.32** | The version, and on the right the exact build. |
+| **EasySA 0.33** | The version, and on the right the exact build. |
 
 **BACK** or a long press returns to the main menu.
 
@@ -927,7 +927,8 @@ waits for it. It also works with the original tinySA firmware.
 
 | Version | What changed |
 |---|---|
-| **0.32** | Main menu: the jog held for 3 seconds switches to the next theme |
+| **0.33** | Brighter small text (more contrast) in the themes Orange and Blue |
+| 0.32 | Main menu: the jog held for 3 seconds switches to the next theme |
 | 0.31 | Cellular network: 1500 MHz (1427-1518 MHz, bands 32 / 75) |
 | 0.30 | *REMOTE – Controlled by remote computer* while a program uses the tinySA |
 | 0.29 | Signal Generator: no ON / OFF key (tap the OUTPUT box), FREQ in place of TYPE |
