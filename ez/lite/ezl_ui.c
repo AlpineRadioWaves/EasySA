@@ -21,6 +21,7 @@
 #include <string.h>
 #include <math.h>
 #include "ezl_screens.h"
+#include "ezl_wf.h"
 #include "../ez_touchcal.h"
 
 #pragma GCC push_options
@@ -57,6 +58,7 @@ const menuitem_t menu_highoutputmode[1];
 
 extern bool dirty;
 static volatile bool ez_dirty = true;   // the screen must be drawn again
+static bool wf_blank = true;            // waterfall area needs black clear on next draw
 
 void menu_invoke(int item)                       { (void)item; }
 void menu_move_top(void)                         { }
@@ -106,6 +108,7 @@ void drawMessageBox(const char *header, char *text, uint32_t delay)
   ili9341_set_foreground(LCD_BG_COLOR);
   ili9341_drawstring_7x13(text, x + 20, y + bFONT_STR_HEIGHT + 8 + 14);
   chThdSleepMilliseconds(delay);
+	wf_blank = true;
   ez_dirty = true;
 }
 
@@ -931,7 +934,10 @@ static void sc_step(int dir)
 // Band Scan
 //------------------------------------------------------------------------------
 static bool bs_hold;                 // max hold: catch signals that come and go
+static bool bs_wf;                   // show waterfall instead of peak list
 static bool bs_valid;
+static bool wf_new;                  // a finished sweep row is waiting to scroll
+static uint32_t wf_span;             // band signature matching current waterfall rows
 static uint8_t bs_sel, bs_n;
 static int16_t bs_idx[EZL_PEAKS];
 
@@ -985,9 +991,12 @@ static void model_scan(void)
   fmt_range(e, bs_band);
   M.chip[0] = keep(b);
   M.chip[1] = bs_hold ? "MAX HOLD" : input_name();
-  M.keys[0] = "BAND"; M.keys[1] = bs_hold ? "LIVE" : "HOLD"; M.keys[2] = "CHECK"; M.keys[3] = "MENU";
+  M.keys[0] = "BAND"; M.keys[1] = bs_hold ? "LIVE" : "HOLD"; M.keys[2] = "CHECK";
+	M.keys[3] = bs_wf ? "LIST" : "WF"; M.keys[4] = "MENU";
   M.main_key = bs_n ? 2 : -1;
   M.sel = bs_sel;
+	M.wf = bs_wf;
+	M.wf_lo = bs_valid ? ezl_wf_floor(noise_floor()) : EZL_WF_DEF_FLOOR;
   chart_freqs((freq_t)band_lo(bs_band) * 1000, (freq_t)band_hi(bs_band) * 1000);
   M.ref = -20; M.range = 100;
   if (!bs_valid) return;
@@ -1574,6 +1583,7 @@ static void on_key(int k)
     if (k == 0) band_list(EZL_SCR_SCAN, bs_band);
     else if (k == 1) { bs_hold = !bs_hold; bs_apply(); }
     else if (k == 2) bs_check();
+	else if (k == 3) { bs_wf = !bs_wf; wf_blank = true; }
     else go(EZL_SCR_MENU);
     break;
   case EZL_SCR_TX:
@@ -1624,7 +1634,7 @@ static void on_touch(int x, int y)
   } else if (ez_screen == EZL_SCR_GEN && ry < 70) {
     gen_on = !gen_on;                             // the OUTPUT box
     gen_apply();
-  } else if (ez_screen == EZL_SCR_SCAN && y >= EZL_SCAN_LIST_Y) {
+  } else if (ez_screen == EZL_SCR_SCAN && !bs_wf && y >= EZL_SCAN_LIST_Y) {
     int i = (y - EZL_SCAN_LIST_Y) / EZL_SCAN_ROW_H;
     if (i < bs_n) { if (i == bs_sel) bs_check(); else bs_sel = i; }
   }
@@ -1640,6 +1650,22 @@ static int8_t battery_percent(void)
   if (v <= 0) return -1;
   int p = (v - 3300) * 100 / (4200 - 3300);
   return p < 0 ? 0 : p > 100 ? 100 : p;
+}
+
+/* Scroll LCD GRAM down by 1 row in safe chunks, then write new top row */
+static void wf_scroll_line(float lo)
+{
+	int rows = ezl_wf_chunk_rows(EZL_WF_W, (int)(SPI_BUFFER_SIZE * sizeof(pixel_t)),
+	                             EZL_WF_READ_BPP);
+	if (rows <= 0) return;
+	for (int y = EZL_WF_BOT - 1; y > EZL_WF_Y;) {
+		int n = y - EZL_WF_Y < rows ? y - EZL_WF_Y : rows;
+		ili9341_read_memory(EZL_WF_X, y - n, EZL_WF_W, n, spi_buffer);
+		ili9341_bulk(EZL_WF_X, y - n + 1, EZL_WF_W, n);
+		y -= n;
+	}
+	if (ezl_wf_row(spi_buffer, EZL_WF_W, actual_t, sweep_points, lo) > 0)
+		ili9341_bulk(EZL_WF_X, EZL_WF_Y, EZL_WF_W, 1);
 }
 
 static void ez_redraw(void)
@@ -1658,7 +1684,25 @@ static void ez_redraw(void)
   case EZL_SCR_GEN:    model_gen(); break;
   case EZL_SCR_KEYPAD: model_keypad(); break;
   }
+	bool wf = (ez_screen == EZL_SCR_SCAN) && M.wf && !M.banner && !M.msg &&
+	          sweep_points > 1;
+	if (wf) {
+		uint32_t span = band_lo(bs_band) ^ (band_hi(bs_band) << 8);
+		if (span != wf_span) {
+			wf_span = span;
+			wf_blank = true;
+		}
+		M.wf_clear = wf_blank ? 1 : 0;
+	}
   ezl_draw(&M);
+	if (wf) {
+		wf_blank = false;
+		if (wf_new && bs_valid && !bs_hold)
+			wf_scroll_line(M.wf_lo);
+	} else {
+		wf_blank = true;
+	}
+	wf_new = false;
 }
 
 #ifdef __UI_OFF__
@@ -1688,6 +1732,7 @@ void set_ui(bool on)
   M.screen = EZL_SCR_REMOTE;
   M.title = "REMOTE";
   ezl_draw(&M);
+	wf_blank = true;
   ui_off = true;
 }
 
@@ -1726,7 +1771,7 @@ void ui_process(void)
   // a finished sweep: new numbers for the screen
   if (completed && (sweep_mode & SWEEP_ENABLE)) {
     if (ez_screen == EZL_SCR_SIGNAL) { sc_analyze(); ez_dirty = true; }
-    else if (ez_screen == EZL_SCR_SCAN) { bs_analyze(); ez_dirty = true; }
+    else if (ez_screen == EZL_SCR_SCAN) { bs_analyze(); wf_new = true; ez_dirty = true; }
     else if (ez_screen == EZL_SCR_TX) { tx_analyze(); ez_dirty = true; }
   }
 #ifdef __UI_OFF__

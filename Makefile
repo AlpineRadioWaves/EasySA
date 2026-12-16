@@ -213,7 +213,7 @@ CSRC = $(STARTUPSRC) \
        main.c plot.c ili9341.c numfont20x22.c Font5x7.c Font10x14.c flash.c si4432.c  Font7x13b.c
 ifeq ($(EASY),1)
 # EasySA Lite for the tinySA Basic: its own screens in place of ui.c (ez/lite/README.md)
-CSRC += ez/lite/ezl_ui.c ez/lite/ezl_screens.c ez/lite/ezl_gfx.c ez/ez_touchcal.c
+CSRC += ez/lite/ezl_ui.c ez/lite/ezl_screens.c ez/lite/ezl_gfx.c ez/lite/ezl_wf.c ez/ez_touchcal.c
 else
 CSRC += ui.c
 endif
