@@ -8,7 +8,12 @@ header { border-bottom: 3px solid var(--or); padding: 14px 20px 0; position: sti
 header .top { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
 header h1 { margin: 0; color: var(--or); font-size: 28px; letter-spacing: 1px; }
 header .sub { color: var(--mut); }
-header .lang { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; }
+header .right { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+header .proj { display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; font-size: 14px; color: var(--mut); }
+header .proj a { border: 1px solid var(--or); color: var(--or); border-radius: 5px; padding: 3px 10px; text-decoration: none; font-weight: 600; }
+header .proj a:hover { background: var(--or); color: #111; }
+header .lang { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+@media (max-width: 800px) { header .right { margin-left: 0; align-items: flex-start; } header .lang { justify-content: flex-start; } }
 header .lang button { background: #222; border: 1px solid #444; color: var(--tx); border-radius: 5px; padding: 3px 10px; cursor: pointer; font: inherit; font-size: 14px; }
 header .lang button:hover { border-color: var(--or); }
 header .lang button.on { border-color: var(--or); color: var(--or); }

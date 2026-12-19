@@ -783,3 +783,8 @@ function startLang() {
 }
 let lang = startLang();
 const t = (k, ...a) => { const v = (TXT[lang] && k in TXT[lang]) ? TXT[lang][k] : TXT.en[k]; return typeof v === "function" ? v(...a) : v; };
+
+// The other projects, top right
+const PROJ = {de: "Weitere Projekte:", en: "More projects:", fr: "Autres projets :", es: "Otros proyectos:",
+              pt: "Outros projetos:", ru: "Другие проекты:", zh: "其他项目：", ja: "ほかのプロジェクト：", ko: "다른 프로젝트:"};
+for (const l in PROJ) TXT[l].projects = PROJ[l];
