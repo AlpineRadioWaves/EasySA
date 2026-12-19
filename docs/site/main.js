@@ -24,8 +24,8 @@ LANGS.forEach(l => {
 
 function showTab() {
   let tab = (location.hash || "#home").slice(1);
-  if (!["home", "flasher", "app"].includes(tab)) tab = "home";
-  for (const s of ["home", "flasher", "app"]) $("t-" + s).hidden = s !== tab;
+  if (!["home", "flasher", "app", "projects"].includes(tab)) tab = "home";
+  for (const s of ["home", "flasher", "app", "projects"]) $("t-" + s).hidden = s !== tab;
   document.querySelectorAll(".tabs a").forEach(a => a.classList.toggle("on", a.dataset.tab === tab));
   if (tab === "app") { scheduleFrame(50); chart.draw(); }
 }

@@ -784,7 +784,16 @@ function startLang() {
 let lang = startLang();
 const t = (k, ...a) => { const v = (TXT[lang] && k in TXT[lang]) ? TXT[lang][k] : TXT.en[k]; return typeof v === "function" ? v(...a) : v; };
 
-// The other projects, top right
-const PROJ = {de: "Weitere Projekte:", en: "More projects:", fr: "Autres projets :", es: "Otros proyectos:",
-              pt: "Outros projetos:", ru: "Другие проекты:", zh: "其他项目：", ja: "ほかのプロジェクト：", ko: "다른 프로젝트:"};
-for (const l in PROJ) TXT[l].projects = PROJ[l];
+// The other projects: the tab on the right (the same on the EasySA, EasyVNA and EasyDV sites)
+const PROJ = {
+  de: {"tab_projects": "Projekte", "pr_lead": "Weitere freie Firmware von OE4JHW.", "pr_vna": "Firmware für die Antennenanalysatoren NanoVNA-H, NanoVNA-H4 und NanoVNA-F V2, mit Web Flasher und Web App. Es gibt sie als Classic, XP und TNG.", "pr_dv": "Multimode-Firmware für das Funkgerät Baofeng DM-32UV: DMR, D-STAR, FM, M17, NXDN, P25 und YSF ohne Programmieren, mit Web Flasher."},
+  en: {"tab_projects": "Projects", "pr_lead": "More free firmware by OE4JHW.", "pr_vna": "Firmware for the NanoVNA-H, NanoVNA-H4 and NanoVNA-F V2 antenna analyzers, with web flasher and web app. The editions are Classic, XP and TNG.", "pr_dv": "Multimode firmware for the Baofeng DM-32UV radio: DMR, D-STAR, FM, M17, NXDN, P25 and YSF without programming, with web flasher."},
+  fr: {"tab_projects": "Projets", "pr_lead": "Autres firmwares libres d'OE4JHW.", "pr_vna": "Firmware pour les analyseurs d'antenne NanoVNA-H, NanoVNA-H4 et NanoVNA-F V2, avec Web Flasher et Web App. Éditions Classic, XP et TNG.", "pr_dv": "Firmware multimode pour la radio Baofeng DM-32UV : DMR, D-STAR, FM, M17, NXDN, P25 et YSF sans programmation, avec Web Flasher."},
+  es: {"tab_projects": "Proyectos", "pr_lead": "Más firmware libre de OE4JHW.", "pr_vna": "Firmware para los analizadores de antena NanoVNA-H, NanoVNA-H4 y NanoVNA-F V2, con Web Flasher y Web App. Ediciones Classic, XP y TNG.", "pr_dv": "Firmware multimodo para la radio Baofeng DM-32UV: DMR, D-STAR, FM, M17, NXDN, P25 y YSF sin programación, con Web Flasher."},
+  pt: {"tab_projects": "Projetos", "pr_lead": "Mais firmware livre de OE4JHW.", "pr_vna": "Firmware para os analisadores de antena NanoVNA-H, NanoVNA-H4 e NanoVNA-F V2, com Web Flasher e Web App. Edições Classic, XP e TNG.", "pr_dv": "Firmware multimodo para o rádio Baofeng DM-32UV: DMR, D-STAR, FM, M17, NXDN, P25 e YSF sem programação, com Web Flasher."},
+  ru: {"tab_projects": "Проекты", "pr_lead": "Другие свободные прошивки от OE4JHW.", "pr_vna": "Прошивка для антенных анализаторов NanoVNA-H, NanoVNA-H4 и NanoVNA-F V2, с веб-прошивальщиком и веб-приложением. Версии Classic, XP и TNG.", "pr_dv": "Многорежимная прошивка для радиостанции Baofeng DM-32UV: DMR, D-STAR, FM, M17, NXDN, P25 и YSF без программирования, с веб-прошивальщиком."},
+  zh: {"tab_projects": "项目", "pr_lead": "OE4JHW 的其他自由固件。", "pr_vna": "适用于天线分析仪 NanoVNA-H、NanoVNA-H4 和 NanoVNA-F V2 的固件，带网页刷机和网页应用。有 Classic、XP 和 TNG 版本。", "pr_dv": "适用于宝锋 DM-32UV 电台的多模式固件：DMR、D-STAR、FM、M17、NXDN、P25 和 YSF，无需写频，带网页刷机。"},
+  ja: {"tab_projects": "プロジェクト", "pr_lead": "OE4JHW のその他のフリーファームウェア。", "pr_vna": "アンテナアナライザー NanoVNA-H、NanoVNA-H4、NanoVNA-F V2 用ファームウェア。Web Flasher と Web App 付き。Classic、XP、TNG の各版があります。", "pr_dv": "無線機 Baofeng DM-32UV 用のマルチモードファームウェア。DMR、D-STAR、FM、M17、NXDN、P25、YSF をプログラミングなしで使えます。Web Flasher 付き。"},
+  ko: {"tab_projects": "프로젝트", "pr_lead": "OE4JHW의 다른 자유 펌웨어.", "pr_vna": "안테나 분석기 NanoVNA-H, NanoVNA-H4, NanoVNA-F V2용 펌웨어로 Web Flasher와 Web App을 제공합니다. Classic, XP, TNG 에디션이 있습니다.", "pr_dv": "무전기 Baofeng DM-32UV용 멀티모드 펌웨어: DMR, D-STAR, FM, M17, NXDN, P25, YSF를 프로그래밍 없이 사용하며 Web Flasher를 제공합니다."},
+};
+for (const l in PROJ) Object.assign(TXT[l], PROJ[l]);
