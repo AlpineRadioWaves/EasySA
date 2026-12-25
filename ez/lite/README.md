@@ -2,7 +2,7 @@
 
 by OE4JHW
 
-**0.6 runs on a real tinySA Basic.** Use at your own risk.
+**0.6 runs on a real tinySA Basic; 0.7 adds the amateur bands 8 m and 4 m in Region 1.** Use at your own risk.
 
 EasySA Lite is EasySA cut down for the small tinySA (the tinySA Basic, 2.8"
 screen, STM32F072). The menus of the original firmware are replaced by four task
@@ -58,7 +58,7 @@ fundamental: on LOW they end at 350 MHz (2 m: only 2H), on HIGH at 959 MHz.
 ## What is not in Lite
 
 Compared with EasySA for the tinySA Ultra: Filter Test, Self test, ATT TEST,
-the harmonics detail screen, the power explanation, themes, the greeting, the
+the harmonics detail screen, the power explanation, the greeting, the
 clock, the SD card functions (the tinySA Basic has no card slot) and the smooth
 Atkinson Hyperlegible fonts. Lite uses the bitmap fonts of the original firmware.
 

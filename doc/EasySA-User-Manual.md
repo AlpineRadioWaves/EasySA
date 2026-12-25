@@ -1,6 +1,6 @@
 # EasySA User Manual
 
-**Task screens for the tinySA Ultra. Version 0.33. By OE4JHW.**
+**Task screens for the tinySA Ultra. Version 0.34. By OE4JHW.**
 
 EasySA replaces the menus of the tinySA Ultra with five task screens. Each one
 answers one question with a big number and a verdict: how strong is this signal,
@@ -90,7 +90,7 @@ To copy the file without taking the card out, use *SD card as USB drive* in
 EasySA, or STORAGE → USB DISK in the original firmware. The rest of this section
 is the way with a computer and DFU: for older firmware, or to make a backup.
 
-**With DFU.** You need the firmware file `EasySA-0.33-tinySA-Ultra.bin` from the
+**With DFU.** You need the firmware file `EasySA-0.34-tinySA-Ultra.bin` from the
 [Releases](https://github.com/AlpineRadioWaves/EasySA/releases) page and the
 program **dfu-util**:
 
@@ -127,7 +127,7 @@ Keep `tinysa-backup.bin` somewhere safe.
 **Step 3: flash EasySA.**
 
 ```
-dfu-util -d 0483:df11 -a 0 -s 0x08000000:leave -D EasySA-0.33-tinySA-Ultra.bin
+dfu-util -d 0483:df11 -a 0 -s 0x08000000:leave -D EasySA-0.34-tinySA-Ultra.bin
 ```
 
 The tinySA restarts with the EasySA main menu. Your calibration is kept.
@@ -352,7 +352,7 @@ without a change. The Transmitter Check chooses its band the same way.
 | Group | Bands |
 |---|---|
 | Amateur HF | 160 m, 80 m, 40 m, 30 m, 20 m, 17 m, 15 m, 12 m, 10 m |
-| Amateur VHF / UHF | 6 m, 2 m, 70 cm, 23 cm; in Region 2 also 1.25 m and 33 cm |
+| Amateur VHF / UHF | 6 m, 2 m, 70 cm, 23 cm; in Region 1 also 8 m and 4 m, in Region 2 also 1.25 m and 33 cm |
 | Radio and devices | depends on the region, see below; its last lines, **ISM** and **Cellular network**, open lists of their own |
 | Custom range | your own start and stop, see below |
 
@@ -368,7 +368,9 @@ repeater frequencies, follow it. Region 1 is the default.
 | 160 m | 1810-2000 kHz | 1800-2000 kHz | 1800-2000 kHz |
 | 80 m | 3500-3800 kHz | 3500-4000 kHz | 3500-3900 kHz |
 | 40 m | 7000-7200 kHz | 7000-7300 kHz | 7000-7200 kHz |
+| 8 m | 40-41 MHz | - | - |
 | 6 m | 50-52 MHz | 50-54 MHz | 50-54 MHz |
+| 4 m | 69.9-70.5 MHz | - | - |
 | 2 m | 144-146 MHz | 144-148 MHz | 144-148 MHz |
 | 1.25 m | - | 222-225 MHz | - |
 | 70 cm | 430-440 MHz | 420-450 MHz | 430-440 MHz |
@@ -376,7 +378,8 @@ repeater frequencies, follow it. Region 1 is the default.
 
 30 m to 10 m and 23 cm are the same in all regions. These are the region's
 limits: your country's licence may allow less (or, on 6 m in Region 1, more or
-less than 50-52 MHz).
+less than 50-52 MHz). **8 m and 4 m** are amateur bands in some countries of
+Region 1 only, often with other limits: check your licence before you transmit.
 
 ![Band list in Region 2](manual/06b-band-list-region2.png)
 
@@ -704,7 +707,7 @@ The reference is dropped when you leave the Filter Test.
 | **SD card as USB drive** | The SD card appears as a drive on the computer (USB cable): copy the BMP and CSV files without taking the card out. Measuring stops meanwhile. Eject the drive on the computer, then touch the screen or press the jog. |
 | **Install firmware from SD card** | Lists the .bin files on the card (top folder). Choose one: EasySA shows the installed and the new version and asks; **INSTALL** checks the whole file, writes it and restarts the tinySA (about 15 s). Settings and calibration are kept. Needs a battery that is not almost empty. |
 | **Firmware update (DFU)** | Press once: *press again* appears. Press again: the tinySA goes into update mode for a new firmware. |
-| **EasySA 0.33** | The version, and on the right the exact build. |
+| **EasySA 0.34** | The version, and on the right the exact build. |
 
 **BACK** or a long press returns to the main menu.
 
@@ -927,7 +930,8 @@ waits for it. It also works with the original tinySA firmware.
 
 | Version | What changed |
 |---|---|
-| **0.33** | Menus and lists: the values on the right (433.920 MHz, 2 m, ...) in the normal text colour; brighter small text in Orange and Blue |
+| **0.34** | Region 1: the amateur bands 8 m (40-41 MHz) and 4 m (69.9-70.5 MHz) |
+| 0.33 | Menus and lists: the values on the right (433.920 MHz, 2 m, ...) in the normal text colour; brighter small text in Orange and Blue |
 | 0.32 | Main menu: the jog held for 3 seconds switches to the next theme |
 | 0.31 | Cellular network: 1500 MHz (1427-1518 MHz, bands 32 / 75) |
 | 0.30 | *REMOTE – Controlled by remote computer* while a program uses the tinySA |
