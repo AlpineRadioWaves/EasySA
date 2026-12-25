@@ -17,7 +17,7 @@
 #include "ez_screens.h"
 
 #ifndef EZ_DOC_VERSION
-#define EZ_DOC_VERSION "0.33"
+#define EZ_DOC_VERSION "0.34"
 #endif
 #ifndef EZ_DOC_HASH
 #define EZ_DOC_HASH "0000000"
@@ -223,18 +223,20 @@ int main(void) {
   // Band groups and bands
   base(&m, EZ_SCR_LIST, "BAND SCAN: GROUP");
   m.items[0] = (ez_item_t){"Amateur HF", "160 m to 10 m"};
-  m.items[1] = (ez_item_t){"Amateur VHF / UHF", "6 m to 23 cm"};
+  m.items[1] = (ez_item_t){"Amateur VHF / UHF", "8 m to 23 cm"};
   m.items[2] = (ez_item_t){"Radio and devices", "CB to ISM, cellular"};
   m.items[3] = (ez_item_t){"Custom range", "433.05-434.79 MHz"};
   m.n_items = 4; m.sel = 1;
   list_keys(&m, "OPEN");
   shot(&m, "05-band-groups");
   base(&m, EZ_SCR_LIST, "BAND SCAN: BAND");
-  m.items[0] = (ez_item_t){"6 m", "50-52 MHz"};
-  m.items[1] = (ez_item_t){"2 m", "144-146 MHz"};
-  m.items[2] = (ez_item_t){"70 cm", "430-440 MHz"};
-  m.items[3] = (ez_item_t){"23 cm", "1240-1300 MHz"};
-  m.n_items = 4; m.sel = 1;
+  m.items[0] = (ez_item_t){"8 m", "40-41 MHz"};
+  m.items[1] = (ez_item_t){"6 m", "50-52 MHz"};
+  m.items[2] = (ez_item_t){"4 m", "69.9-70.5 MHz"};
+  m.items[3] = (ez_item_t){"2 m", "144-146 MHz"};
+  m.items[4] = (ez_item_t){"70 cm", "430-440 MHz"};
+  m.items[5] = (ez_item_t){"23 cm", "1240-1300 MHz"};
+  m.n_items = 6; m.sel = 3;
   list_keys(&m, "OPEN");
   shot(&m, "06-band-list");
   // LTE / NR, inside Radio and devices; and the Custom range
