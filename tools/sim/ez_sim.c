@@ -115,7 +115,7 @@ int main(void) {
 
   // Band Scan
   base(&m, EZ_SCR_SCAN, "BAND SCAN");
-  m.help = 1;
+  m.save_keys = 1 << EZ_SAVE_BMP | 1 << EZ_SAVE_CSV;
   m.chip[0] = "2 m  144-146 MHz"; m.chip[1] = "RBW 10 kHz";
   m.f_start = 144000000; m.f_stop = 146000000;
   {
@@ -123,13 +123,14 @@ int main(void) {
     float lv[] = {-41.2f, -58.7f, -63.0f, -77.5f, -82.1f};
     fake_trace(&m, 450, -104, f, lv, 5, 12000);
     const char *nm[] = {"FM calling", "APRS", "Repeater R0", "SSB calling", "Repeater RV50"};
-    for (int i = 0; i < 5; i++) m.peaks[i] = (ez_peak_t){f[i], lv[i], nm[i]};
-    m.n_peaks = 5;
+    for (int i = 0; i < 4; i++) m.peaks[i] = (ez_peak_t){f[i], lv[i], nm[i]};
+    m.n_peaks = 4;
   }
   m.ref = -20; m.range = 100; m.sel = 0;
-  m.keys[0] = EZ_KEY_LEFT; m.keys[1] = "BAND"; m.keys[2] = EZ_KEY_RIGHT; m.keys[3] = "CHECK"; m.keys[4] = "MENU";
-  m.main_key = 3;
+  ez_scan_keys(&m, false, false);
   shot(&m, "band_scan");
+  ez_scan_keys(&m, true, true);
+  shot(&m, "band_scan_paused");
 
   // Transmitter Check: passes
   base(&m, EZ_SCR_TX, "TRANSMITTER CHECK");
@@ -245,14 +246,14 @@ int main(void) {
   m.f_start = 925000000; m.f_stop = 960000000; m.ref = -20; m.range = 100;
   m.note = "Turn on Ultra mode in Settings to scan this band";
   m.banner = "This band is above 800 MHz";
-  m.keys[0] = "BAND"; m.keys[1] = "HOLD"; m.keys[2] = "CHECK"; m.keys[3] = "MENU";
+  ez_scan_keys(&m, false, false);
   shot(&m, "band_scan_range");
 
-  // The fullest status bar: a long band, RBW and MAX HOLD (MAX HOLD must give way)
+  // The fullest status bar: a long band, RBW and HOLD
   base(&m, EZ_SCR_SCAN, "BAND SCAN");
-  m.chip[0] = "WiFi 2.4  2400-2483.5 MHz"; m.chip[1] = "RBW 100.0 kHz"; m.chip[2] = "MAX HOLD";
+  m.chip[0] = "WiFi 2.4  2400-2483.5 MHz"; m.chip[1] = "RBW 100.0 kHz";
   m.f_start = 2400000000ULL; m.f_stop = 2483500000ULL; m.ref = -20; m.range = 100;
-  m.keys[0] = "BAND"; m.keys[1] = "LIVE"; m.keys[2] = "CHECK"; m.keys[3] = "MENU";
+  ez_scan_keys(&m, true, false);
   shot(&m, "status_full");
 
   // Self test: instructions, running with a failure waiting for a touch, done
