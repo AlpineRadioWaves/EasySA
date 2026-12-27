@@ -26,8 +26,10 @@
 static uint8_t fb[DT_DH][DT_DW][3];
 static uint16_t band[DT_DW * 32];
 static uint8_t gfx_mem[5000];      // as much as the firmware has (plot.c plot_memory)
+static const ez_model_t *waterfall;
 
 static void flush(int y, int h, const uint16_t *buf) {
+  if (waterfall) ez_wf_strip(waterfall, band, y, h);
   for (int r = 0; r < h; r++)
     for (int x = 0; x < DT_DW; x++) {
       uint16_t v = buf[r * DT_DW + x];
@@ -63,7 +65,9 @@ static void shot_built(const char *name) {
 
 static void shot(const ez_model_t *m, const char *name) {
   ez_build(m);
+  waterfall = m->wf ? m : NULL;
   shot_built(name);
+  waterfall = NULL;
 }
 
 static float trace_buf[450];
@@ -104,10 +108,6 @@ static void paint_waterfall(void) {
     ez_wf_row(row, EZ_WF_W, trace_buf, 450, -110);
     for (int x = 0; x < EZ_WF_W; x++) put_px(EZ_WF_X + x, EZ_WF_Y + r, row[x]);
   }
-  static uint16_t bar[EZ_WF_BAR_W * EZ_WF_BAR_H];
-  ez_wf_bar(bar, -110);
-  for (int y = 0; y < EZ_WF_BAR_H; y++)
-    for (int x = 0; x < EZ_WF_BAR_W; x++) put_px(EZ_WF_BAR_X + x, EZ_WF_BAR_Y + y, bar[y * EZ_WF_BAR_W + x]);
 }
 
 static void base(ez_model_t *m, int screen, const char *title) {

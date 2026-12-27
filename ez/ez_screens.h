@@ -160,8 +160,8 @@ enum { EZ_SAVE_BMP, EZ_SAVE_CSV };
 int  ez_status_key_at(int x);                  // status bar key at x (last screen built), -1 none
 
 // Band Scan waterfall: the screen draws its heading, the area black and the labels of the
-// scale; the rows and the color bar are written to the display directly (ez_wf_row),
-// one row per sweep, the newest on top
+// scale. The bar is composited into the heading strips, the rows go to the
+// display directly, one row per sweep, the newest on top.
 #define EZ_WF_X      12               // under the chart, column for column
 #define EZ_WF_W      (DT_W - 24)
 #define EZ_WF_Y      168
@@ -174,7 +174,8 @@ int  ez_status_key_at(int x);                  // status bar key at x (last scre
 uint16_t ez_wf_pixel(float dbm, float lo);    // a pixel as the display takes it
 // one row of w pixels from n trace values (the highest per column)
 void ez_wf_row(uint16_t *out, int w, const float *trace, int n, float lo);
-void ez_wf_bar(uint16_t *out, float lo);      // the color bar, EZ_WF_BAR_W x EZ_WF_BAR_H
+// Composite the scale and return a fingerprint of the finished LCD strip.
+uint32_t ez_wf_strip(const ez_model_t *m, uint16_t *strip, int y, int h);
 
 // Number formatting without printf
 char *ez_fmt_uint(char *p, uint32_t v);
