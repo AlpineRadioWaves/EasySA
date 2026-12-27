@@ -6,6 +6,7 @@
  * 2020-2022 Erik Kaashoek). The menu functions the console and sa_core.c call
  * do nothing here: EasySA draws its own screens (ez_screens.c).
  *
+ * Modified 2026-12-27. Keep TX results on Back and Filter references on unchanged ranges.
  * GPL v3 or later, same as the tinySA firmware.
  */
 #include "ch.h"
@@ -1463,7 +1464,7 @@ EZ_GUARD static void model_tx(void)
   const char *bd_name = band_name(tx_band);
   float lim = tx_limits[tx_limit];
   M.screen = EZ_SCR_TX;
-  M.title = "TRANSMITTER CHECK";
+  M.title = tx_n && !tx_found ? "TX CHECK / HELD" : "TRANSMITTER CHECK";
   M.chip[0] = bd_name;
   if (tx_att) {
     e = cat_str(b, "EXT ATT ");
@@ -1475,7 +1476,6 @@ EZ_GUARD static void model_tx(void)
     M.chip_warn = 2;
   }
   M.keys[0] = "ATT"; M.keys[1] = "LIMIT"; M.keys[2] = "BAND"; M.keys[3] = "RESET"; M.keys[4] = "MENU";
-  if (tx_n && !tx_found) M.chip[2] = "HELD";   // ATT TEST OK takes its place, see below
   M.big_label = "FUNDAMENTAL  (1H)";
   M.big_unit = "dBm";
   M.limit = lim;
@@ -1579,7 +1579,7 @@ EZ_GUARD static void model_txdetail(void)
   char b[EZ_LINE], *e;
   model_tx();                                     // the same chips, verdict and banner
   M.screen = EZ_SCR_TXDETAIL;
-  M.title = "HARMONICS";
+  M.title = tx_n && !tx_found ? "HARMONICS / HELD" : "HARMONICS";
   memset(M.keys, 0, sizeof M.keys);
   M.keys[0] = "RESET"; M.keys[1] = tx_test != TT_IDLE ? "STOP TEST" : "ATT TEST"; M.keys[2] = "BACK"; M.main_key = 2;
   int kmax = tx_n > tx_kmax ? tx_n : tx_kmax;
@@ -2187,9 +2187,15 @@ static void kp_key(int k)
   if (f && kp_return == EZ_SCR_FILTER) {
     uint32_t k = (uint32_t)(f / 1000);
     if (k < 10) k = 10;                           // 10 kHz
-    if (kp_target == 1 && k < filt_stop) filt_start = k;
-    if (kp_target == 2 && k > filt_start) filt_stop = k;
-    filt_apply();                                 // a new range needs a new reference
+    if ((kp_target == 1 && k >= filt_stop) || (kp_target == 2 && k <= filt_start)) {
+      note("Stop must be above start");
+      return;
+    }
+    uint32_t *edge = kp_target == 1 ? &filt_start : &filt_stop;
+    note(NULL);
+    if (*edge == k) return;                       // preserve an unchanged reference
+    *edge = k;
+    filt_apply();
   }
   if (f && kp_return == EZ_SCR_GEN) {
     gen_freq = f;                                 // gen_apply keeps it inside the mode's range
@@ -2227,6 +2233,7 @@ EZ_GUARD static void model_keypad(void)
 //------------------------------------------------------------------------------
 enum { LIST_SETTINGS, LIST_GROUPS, LIST_BANDS, LIST_FIRMWARE, LIST_CUSTOM };
 static uint8_t list_kind, list_sel, list_group, list_owner = EZ_SCR_SCAN;
+static uint32_t list_lo, list_hi;                 // detect edits to an active Custom range
 
 enum { SET_THEME, SET_REGION, SET_CLOCK, SET_ULTRA, SET_SELFTEST, SET_TOUCH_CAL, SET_GREETING,
        SET_USB_DISK, SET_SD_UPDATE, SET_DFU, SET_ABOUT, SET_COUNT };
@@ -2658,7 +2665,17 @@ static void list_back(void)
   }
   else if (list_kind == LIST_BANDS) list_open(LIST_GROUPS, list_group);
   else if (list_kind == LIST_CUSTOM) list_open(LIST_GROUPS, GROUP_TOP);
-  else if (list_kind == LIST_GROUPS) go(list_owner);
+  else if (list_kind == LIST_GROUPS) {
+    // BACK cancels browsing. A fresh selection still starts a new check.
+    if (list_owner == EZ_SCR_TX && tx_n &&
+        band_lo(tx_band) == list_lo && band_hi(tx_band) == list_hi) {
+      set_external_gain(-(float)tx_att);
+      tx_found = false;
+      tx_band_sweep();
+      sweep_on();
+      ez_screen = EZ_SCR_TX;
+    } else go(list_owner);
+  }
   else go(EZ_SCR_MENU);
 }
 
@@ -2673,6 +2690,8 @@ static void band_list(uint8_t owner, uint8_t band)
   if (g < 0) g = GROUP_TOP;                       // Custom range: the last line
   list_group = g < GROUP_TOP ? g : GRP_HF;
   list_owner = owner;
+  list_lo = band_lo(band);
+  list_hi = band_hi(band);
   sweep_off();
   no_external_gain();
   list_open(LIST_GROUPS, g);
