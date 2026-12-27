@@ -2881,14 +2881,41 @@ static bool csv_screen(void)
          ez_screen == EZ_SCR_TXDETAIL || ez_screen == EZ_SCR_FILTER;
 }
 
+// Modified 2026-12-27: preserve existing captures and detect incomplete writes.
 // Open a new file on the card; its name goes to name
 static FRESULT sd_create(char *name, int size, const char *ext)
 {
   uint32_t tr = rtc_get_tr_bcd();                 // TR first, then DR
   uint32_t dr = rtc_get_dr_bcd();
-  plot_printf(name, size, "EZ_%06x_%06x.%s", dr, tr, ext);
   FRESULT res = f_mount(fs_volume, "", 1);
-  if (res == FR_OK) res = f_open(fs_file, name, FA_CREATE_ALWAYS | FA_WRITE);
+  if (res != FR_OK) return res;
+  // A second tap or a reset clock must never truncate a previous capture.
+  for (unsigned i = 0; i < 100; i++) {
+    if (!i) plot_printf(name, size, "EZ_%06x_%06x.%s", dr, tr, ext);
+    else plot_printf(name, size, "EZ_%06x_%06x_%02u.%s", dr, tr, i, ext);
+    res = f_open(fs_file, name, FA_CREATE_NEW | FA_WRITE);
+    if (res != FR_EXIST) return res;
+  }
+  return FR_EXIST;
+}
+
+// FatFs can return FR_OK and a short byte count when the card fills up.
+static FRESULT sd_write(const void *data, UINT size)
+{
+  UINT written = 0;
+  FRESULT res = f_write(fs_file, data, size, &written);
+  return res == FR_OK && written != size ? FR_DENIED : res;
+}
+
+static FRESULT sd_finish(FRESULT res, const char *name)
+{
+  FRESULT rc = f_close(fs_file);
+  if (rc != FR_OK) return rc;
+  // Only a newly created, cleanly closed partial file can be discarded.
+  if (res == FR_DENIED) {
+    rc = f_unlink(name);
+    if (rc != FR_OK) return rc;
+  }
   return res;
 }
 
@@ -2897,7 +2924,9 @@ static void sd_result(FRESULT res, const char *name)
   if (res == FR_OK) {
     plot_printf(ez_note_buf, sizeof ez_note_buf, "Saved %s", name);
     note(ez_note_buf);
-  } else note(res == FR_NOT_READY || res == FR_DISK_ERR ? "SD card error" : "Could not write the file");
+  } else if (res == FR_DENIED) note("SD full or write denied");
+  else if (res == FR_EXIST) note("File names in use. Check clock");
+  else note(res == FR_NOT_READY || res == FR_DISK_ERR ? "SD card error" : "Could not write the file");
 }
 
 static bool sd_check(void)
@@ -2935,24 +2964,21 @@ EZ_GUARD static void save_bmp(void)
     bmp_u32(h + 58, 0x07E0);
     bmp_u32(h + 62, 0x001F);
     h[70] = 'B'; h[71] = 'G'; h[72] = 'R'; h[73] = 's';   // sRGB
-    UINT n;
-    res = f_write(fs_file, h, sizeof h, &n);
+    res = sd_write(h, sizeof h);
     uint16_t *row = spi_buffer;                   // the file objects sit at its end
     for (int y = LCD_HEIGHT - 1; y >= 0 && res == FR_OK; y--) {
       ili9341_read_memory(0, y, LCD_WIDTH, 1, row);
       for (int i = 0; i < LCD_WIDTH; i++) row[i] = (uint16_t)(row[i] << 8 | row[i] >> 8);   // as BMP wants it
-      res = f_write(fs_file, row, LCD_WIDTH * sizeof(uint16_t), &n);
+      res = sd_write(row, LCD_WIDTH * sizeof(uint16_t));
     }
-    FRESULT rc = f_close(fs_file);
-    if (res == FR_OK) res = rc;
+    res = sd_finish(res, name);
   }
   sd_result(res, name);
 }
 
 static FRESULT csv_line(const char *text)
 {
-  UINT n;
-  return f_write(fs_file, text, strlen(text), &n);
+  return sd_write(text, strlen(text));
 }
 
 // The measurement as a table: the sweep (frequency, level), or the harmonics
@@ -2976,8 +3002,7 @@ EZ_GUARD static void save_csv_file(void)
         res = csv_line(b);
       }
     }
-    FRESULT rc = f_close(fs_file);
-    if (res == FR_OK) res = rc;
+    res = sd_finish(res, name);
   }
   sd_result(res, name);
 }
