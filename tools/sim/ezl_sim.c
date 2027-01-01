@@ -12,6 +12,7 @@
 #include <string.h>
 #include <math.h>
 #include "ezl_screens.h"
+#include "ezl_wf.h"
 
 static uint16_t fb[EZL_H][EZL_W];
 static uint16_t buf[2048];                       // as big as the firmware's spi_buffer
@@ -32,24 +33,30 @@ void ezl_send(int x, int y, int w, int h)
 }
 
 static int shot_n;
+static void save_ppm(const char *name)
+{
+	char path[96];
+	snprintf(path, sizeof path, "out-lite/%02d_%s.ppm", ++shot_n, name);
+	FILE *f = fopen(path, "wb");
+	fprintf(f, "P6 %d %d 255\n", EZL_W, EZL_H);
+	for (int y = 0; y < EZL_H; y++) {
+		for (int x = 0; x < EZL_W; x++) {
+			uint16_t v = fb[y][x];
+			fputc(((v >> 11) & 31) * 255 / 31, f);
+			fputc(((v >> 5) & 63) * 255 / 63, f);
+			fputc((v & 31) * 255 / 31, f);
+		}
+	}
+	fclose(f);
+	printf("%-28s %6ld pixels sent (%.2f screens)\n", path, sent, sent / (double)(EZL_W * EZL_H));
+}
+
 static void shot(const ezl_model_t *m, const char *name)
 {
-  memset(fb, 0x55, sizeof fb);                    // grey: shows anything not drawn
-  sent = 0;
-  ezl_draw(m);
-  char path[96];
-  snprintf(path, sizeof path, "out-lite/%02d_%s.ppm", ++shot_n, name);
-  FILE *f = fopen(path, "wb");
-  fprintf(f, "P6 %d %d 255\n", EZL_W, EZL_H);
-  for (int y = 0; y < EZL_H; y++)
-    for (int x = 0; x < EZL_W; x++) {
-      uint16_t v = fb[y][x];
-      fputc(((v >> 11) & 31) * 255 / 31, f);
-      fputc(((v >> 5) & 63) * 255 / 63, f);
-      fputc((v & 31) * 255 / 31, f);
-    }
-  fclose(f);
-  printf("%-28s %6ld pixels sent (%.2f screens)\n", path, sent, sent / (double)(EZL_W * EZL_H));
+	memset(fb, 0x55, sizeof fb);                    // grey: shows anything not drawn
+	sent = 0;
+	ezl_draw(m);
+	save_ppm(name);
 }
 
 static float trace[290];
@@ -76,6 +83,48 @@ static void base(ezl_model_t *m, int screen, const char *title)
   m->main_key = -1;
   m->marker = m->target = -1;
   m->limit = -43;
+}
+
+static void shot_band_scan_wf(ezl_model_t *m)
+{
+	m->wf = 1;
+	m->wf_clear = 1;
+	m->wf_lo = -110.0f;
+	m->keys[3] = "LIST";
+	memset(fb, 0x55, sizeof fb);
+	sent = 0;
+	ezl_draw(m);
+
+	int rows = ezl_wf_chunk_rows(EZL_WF_W, (int)sizeof buf, EZL_WF_READ_BPP);
+	for (int step = 0; step < EZL_WF_H; step++) {
+		noise(-104.0f, (unsigned)(10 + step));
+		peak(232, -41.0f - (step % 7), 3);
+		peak(255, -63.0f, 3);
+		if (step % 12 < 4) peak(150, -56.0f, 3);
+		if (step > 20 && step < 48) peak(40, -76.0f, 3);
+		for (int y = EZL_WF_BOT - 1; y > EZL_WF_Y;) {
+			int n = y - EZL_WF_Y < rows ? y - EZL_WF_Y : rows;
+			for (int r = 0; r < n; r++)
+				memcpy(&buf[r * EZL_WF_W], &fb[y - n + r][EZL_WF_X],
+				       EZL_WF_W * sizeof(uint16_t));
+			for (int r = 0; r < n; r++)
+				memcpy(&fb[y - n + 1 + r][EZL_WF_X], &buf[r * EZL_WF_W],
+				       EZL_WF_W * sizeof(uint16_t));
+			y -= n;
+		}
+		if (ezl_wf_row(buf, EZL_WF_W, trace, 290, m->wf_lo) > 0)
+			memcpy(&fb[EZL_WF_Y][EZL_WF_X], buf, EZL_WF_W * sizeof(uint16_t));
+	}
+
+	/* Verify existing waterfall rows survive a partial redraw */
+	m->wf_clear = 0;
+	ezl_draw(m);
+	int px_x = EZL_WF_X + (int)((int32_t)232 * (EZL_WF_W - 1) / 289);
+	if (fb[EZL_WF_Y + 24][px_x] == 0) {
+		fprintf(stderr, "waterfall area unexpectedly cleared on partial redraw\n");
+		exit(1);
+	}
+	save_ppm("band-scan-waterfall");
 }
 
 int main(void)
@@ -125,8 +174,10 @@ int main(void)
   m.peaks[2] = (ezl_peak_t){"145.6000 MHz", "-63.0 dBm", "Repeater", 255};
   m.peaks[3] = (ezl_peak_t){"144.3000 MHz", "-77.5 dBm", "SSB calling", 40};
   m.n_peaks = 4;
-  m.keys[0] = "BAND"; m.keys[1] = "HOLD"; m.keys[2] = "CHECK"; m.keys[3] = "MENU"; m.main_key = 2;
+  m.keys[0] = "BAND"; m.keys[1] = "HOLD"; m.keys[2] = "CHECK"; m.keys[3] = "WF"; m.keys[4] = "MENU";
+  m.main_key = 2;
   shot(&m, "band-scan");
+  shot_band_scan_wf(&m);
 
   // Transmitter Check
   base(&m, EZL_SCR_TX, "TX CHECK");

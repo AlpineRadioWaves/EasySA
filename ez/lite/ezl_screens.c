@@ -6,6 +6,9 @@
 #include <string.h>
 #include <math.h>
 #include "ezl_screens.h"
+#include "ezl_wf.h"
+
+extern char assert_wf_layout[(EZL_WF_Y == EZL_SCAN_LIST_Y && EZL_WF_BOT == EZL_KEYS_Y) ? 1 : -1];
 
 //------------------------------------------------------------------------------
 // Number formatting (no printf)
@@ -315,9 +318,40 @@ static void draw_signal(void)
   chart(EZL_LEFT_W + 2, EZL_STATUS_H, EZL_W - EZL_LEFT_W - 2, EZL_KEYS_Y - EZL_STATUS_H);
 }
 
+/* Draw Band Scan waterfall header, color bar, and optional area clear */
+static void draw_scan_wf(void)
+{
+	char lo_buf[8], hi_buf[12];
+
+	ezl_fmt_fixed(lo_buf, M->wf_lo, 0);
+	char *e = ezl_fmt_fixed(hi_buf, M->wf_lo + EZL_WF_RANGE_DB, 0);
+	ezl_cat(e, " dBm");
+
+	ezl_begin(0, EZL_WF_HEAD_Y, EZL_W, EZL_WF_HEAD_H, EZL_BG);
+	ezl_rect(0, EZL_WF_HEAD_Y, EZL_W, 1, EZL_BORDER);
+	ezl_text(6, EZL_WF_HEAD_Y + 4, EZL_F_S, EZL_MUTED, EZL_LEFT, "WATERFALL");
+	ezl_text(EZL_WF_BAR_X - 4, EZL_WF_HEAD_Y + 4, EZL_F_S, EZL_MUTED, EZL_RIGHT, lo_buf);
+	ezl_text(EZL_WF_BAR_X + EZL_WF_BAR_W + 4, EZL_WF_HEAD_Y + 4,
+	         EZL_F_S, EZL_MUTED, EZL_LEFT, hi_buf);
+	ezl_end();
+
+	if (ezl_buf_pixels >= EZL_WF_BAR_W * EZL_WF_BAR_H &&
+	    ezl_wf_bar(ezl_buf, EZL_WF_BAR_W, EZL_WF_BAR_H, M->wf_lo) > 0) {
+		ezl_send(EZL_WF_BAR_X, EZL_WF_BAR_Y, EZL_WF_BAR_W, EZL_WF_BAR_H);
+	}
+	if (M->wf_clear) {
+		ezl_begin(0, EZL_WF_Y, EZL_W, EZL_WF_H, EZL_RGB(0, 0, 0));
+		ezl_end();
+	}
+}
+
 static void draw_scan(void)
 {
   chart(0, EZL_STATUS_H, EZL_W, EZL_SCAN_LIST_Y - 14 - EZL_STATUS_H);
+	if (M->wf) {
+		draw_scan_wf();
+		return;
+	}
   // the numbers of the peaks over the chart: drawn as part of the list header box
   int y = EZL_SCAN_LIST_Y - 14;
   ezl_begin(0, y, EZL_W, EZL_KEYS_Y - y, EZL_BG);

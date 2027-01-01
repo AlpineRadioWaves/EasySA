@@ -85,6 +85,8 @@ typedef struct {
   // Band Scan
   ezl_peak_t peaks[EZL_PEAKS];
   uint8_t n_peaks;
+	uint8_t wf, wf_clear;             // show waterfall and clear its area when set
+	float wf_lo;                      // waterfall floor dBm (top = wf_lo + 70)
   // Transmitter Check: dBc of 2H .. (n_harm + 1)H, and the limit
   float harm[EZL_HARM], limit;
   uint8_t n_harm, kmax;             // kmax: harmonics in range (1H included)
