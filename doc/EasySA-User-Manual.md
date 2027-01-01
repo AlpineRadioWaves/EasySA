@@ -1,6 +1,6 @@
 # EasySA User Manual
 
-**Task screens for the tinySA Ultra. Version 0.34. By OE4JHW.**
+**Task screens for the tinySA Ultra. Version 0.35. By OE4JHW.**
 
 EasySA replaces the menus of the tinySA Ultra with five task screens. Each one
 answers one question with a big number and a verdict: how strong is this signal,
@@ -90,7 +90,7 @@ To copy the file without taking the card out, use *SD card as USB drive* in
 EasySA, or STORAGE → USB DISK in the original firmware. The rest of this section
 is the way with a computer and DFU: for older firmware, or to make a backup.
 
-**With DFU.** You need the firmware file `EasySA-0.34-tinySA-Ultra.bin` from the
+**With DFU.** You need the firmware file `EasySA-0.35-tinySA-Ultra.bin` from the
 [Releases](https://github.com/AlpineRadioWaves/EasySA/releases) page and the
 program **dfu-util**:
 
@@ -127,7 +127,7 @@ Keep `tinysa-backup.bin` somewhere safe.
 **Step 3: flash EasySA.**
 
 ```
-dfu-util -d 0483:df11 -a 0 -s 0x08000000:leave -D EasySA-0.34-tinySA-Ultra.bin
+dfu-util -d 0483:df11 -a 0 -s 0x08000000:leave -D EasySA-0.35-tinySA-Ultra.bin
 ```
 
 The tinySA restarts with the EasySA main menu. Your calibration is kept.
@@ -370,7 +370,7 @@ repeater frequencies, follow it. Region 1 is the default.
 | 40 m | 7000-7200 kHz | 7000-7300 kHz | 7000-7200 kHz |
 | 8 m | 40-41 MHz | - | - |
 | 6 m | 50-52 MHz | 50-54 MHz | 50-54 MHz |
-| 4 m | 69.9-70.5 MHz | - | - |
+| 4 m | 70-70.5 MHz | - | - |
 | 2 m | 144-146 MHz | 144-148 MHz | 144-148 MHz |
 | 1.25 m | - | 222-225 MHz | - |
 | 70 cm | 430-440 MHz | 420-450 MHz | 430-440 MHz |
@@ -707,7 +707,7 @@ The reference is dropped when you leave the Filter Test.
 | **SD card as USB drive** | The SD card appears as a drive on the computer (USB cable): copy the BMP and CSV files without taking the card out. Measuring stops meanwhile. Eject the drive on the computer, then touch the screen or press the jog. |
 | **Install firmware from SD card** | Lists the .bin files on the card (top folder). Choose one: EasySA shows the installed and the new version and asks; **INSTALL** checks the whole file, writes it and restarts the tinySA (about 15 s). Settings and calibration are kept. Needs a battery that is not almost empty. |
 | **Firmware update (DFU)** | Press once: *press again* appears. Press again: the tinySA goes into update mode for a new firmware. |
-| **EasySA 0.34** | The version, and on the right the exact build. |
+| **EasySA 0.35** | The version, and on the right the exact build. |
 
 **BACK** or a long press returns to the main menu.
 
@@ -930,7 +930,8 @@ waits for it. It also works with the original tinySA firmware.
 
 | Version | What changed |
 |---|---|
-| **0.34** | Region 1: the amateur bands 8 m (40-41 MHz) and 4 m (69.9-70.5 MHz) |
+| **0.35** | Region 1: 4 m is now 70-70.5 MHz, as in the IARU band plan (was 69.9-70.5 MHz) |
+| 0.34 | Region 1: the amateur bands 8 m (40-41 MHz) and 4 m (69.9-70.5 MHz) |
 | 0.33 | Menus and lists: the values on the right (433.920 MHz, 2 m, ...) in the normal text colour; brighter small text in Orange and Blue |
 | 0.32 | Main menu: the jog held for 3 seconds switches to the next theme |
 | 0.31 | Cellular network: 1500 MHz (1427-1518 MHz, bands 32 / 75) |
