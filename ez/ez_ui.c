@@ -21,7 +21,7 @@
 #pragma GCC push_options
 #pragma GCC optimize ("Os")
 
-#define EZ_VERSION "0.34"
+#define EZ_VERSION "0.35"
 
 //==============================================================================
 // What the rest of the firmware expects from ui.c
@@ -742,9 +742,9 @@ static const ezband_t bands[] = {
   {"3700 MHz",    GRP_CELL, RALL, SAME(3700000, 4200000)},  // n77 (USA, Japan)
   {"2300 MHz",    GRP_CELL, RALL, SAME(2300000, 2400000)},  // band 40 (Asia, India)
   {"1500 MHz",    GRP_CELL, RALL, SAME(1427000, 1518000)},  // bands 32 (1452-1492), 75 / n75: downlink only
-  // Amateur bands of Region 1 only, and there only in some countries (4 m: CEPT 69.9-70.5 MHz)
+  // Amateur bands of Region 1 only, and there only in some countries (4 m: IARU band plan 70.0-70.5 MHz)
   {"8 m", GRP_VHF, R1, SAME(40000, 41000)},
-  {"4 m", GRP_VHF, R1, SAME(69900, 70500)},
+  {"4 m", GRP_VHF, R1, SAME(70000, 70500)},
 };
 #define BAND_COUNT (sizeof bands / sizeof bands[0])
 #define BAND_2M  10

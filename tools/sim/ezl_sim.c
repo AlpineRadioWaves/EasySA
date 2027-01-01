@@ -164,7 +164,7 @@ int main(void)
   // Lists
   base(&m, EZL_SCR_LIST, "BAND SCAN: AMATEUR VHF / UHF");
   static const char *const bl[] = {"8 m", "6 m", "4 m", "2 m", "70 cm"};
-  static const char *const bv[] = {"40-41 MHz", "50-52 MHz", "69.9-70.5 MHz", "144-146 MHz", "430-440 MHz"};
+  static const char *const bv[] = {"40-41 MHz", "50-52 MHz", "70-70.5 MHz", "144-146 MHz", "430-440 MHz"};
   for (int i = 0; i < 5; i++) m.items[i] = (ezl_item_t){bl[i], bv[i], 0, 0};
   m.n_items = 5; m.sel = 3;
   m.keys[0] = "UP"; m.keys[1] = "DOWN"; m.keys[2] = "SELECT"; m.keys[3] = "BACK"; m.main_key = 2;
@@ -174,7 +174,7 @@ int main(void)
   m.items[1] = (ezl_item_t){"Theme", "Orange", 0, 0};
   m.items[2] = (ezl_item_t){"Touch calibration", NULL, 0, 0};
   m.items[3] = (ezl_item_t){"Firmware update (DFU)", "press twice", 0, 0};
-  m.items[4] = (ezl_item_t){"About", "EasySA Lite 0.7", 0, 0};
+  m.items[4] = (ezl_item_t){"About", "EasySA Lite 0.8", 0, 0};
   m.n_items = 5; m.sel = 1;
   m.keys[0] = "UP"; m.keys[1] = "DOWN"; m.keys[2] = "SELECT"; m.keys[3] = "BACK"; m.main_key = 2;
   shot(&m, "settings");

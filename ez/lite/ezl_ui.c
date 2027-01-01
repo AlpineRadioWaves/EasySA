@@ -26,7 +26,7 @@
 #pragma GCC push_options
 #pragma GCC optimize ("Os")
 
-#define EZL_VERSION "0.7"
+#define EZL_VERSION "0.8"
 
 //==============================================================================
 // What the rest of the firmware expects from ui.c
@@ -602,9 +602,9 @@ static const ezband_t bands[] = {
   {"ISM 915",  GRP_DEV, RALL, SAME(902000, 928000)},
   {"UHF CB",   GRP_DEV, R3, SAME(476400, 477420)},
   {"LTE 700",  GRP_DEV, R3, SAME(758000, 803000)},
-  // Amateur bands of Region 1 only, and there only in some countries (4 m: CEPT 69.9-70.5 MHz)
+  // Amateur bands of Region 1 only, and there only in some countries (4 m: IARU band plan 70.0-70.5 MHz)
   {"8 m",      GRP_VHF, R1, SAME(40000, 41000)},
-  {"4 m",      GRP_VHF, R1, SAME(69900, 70500)},
+  {"4 m",      GRP_VHF, R1, SAME(70000, 70500)},
 };
 #define BAND_COUNT (sizeof bands / sizeof bands[0])
 #define BAND_2M  10
