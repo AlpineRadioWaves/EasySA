@@ -309,20 +309,26 @@ closes it.
 |---|---|
 | Jog up / down | Select a signal |
 | Jog press, **CHECK**, or tap the selected row | Open [Signal Check](#5-signal-check) on that signal |
-| **HOLD** / **LIVE** | Hold the peaks, or show the live sweep |
-| **WATERFALL** / **LIST** | Show the waterfall in place of the list, or the list again |
+| **HOLD** / **LIVE** | Keep the highest levels while scanning, or return to live readings |
+| **WF** / **LIST** | Switch between the waterfall and the list |
+| **Ⅱ** / **▶** | Pause after a complete sweep is available, or resume scanning |
 | **BAND** | Choose another band |
 | **MENU**, long press | Main menu |
 
 **HOLD** keeps the highest level seen at every frequency. Use it for signals that
 come and go (APRS, LoRa, a key fob): leave it running and the short bursts stay
-on the chart. The status bar shows MAX HOLD.
+on the chart.
+
+**Ⅱ** stops scanning. The chart, list and CSV use the last complete sweep, even
+if you tapped during the next one. You can select peaks or switch views while
+paused. **▶** resumes without clearing peaks in HOLD. Changing bands or switching
+between HOLD and LIVE starts a new scan.
 
 **Waterfall**
 
 ![Band Scan with the waterfall](manual/04c-waterfall.png)
 
-**WATERFALL** shows the band over time in place of the list: every sweep adds one
+**WF** shows the band over time in place of the list: every live sweep adds one
 line on top, and the older lines move down. The colors show the level, from blue
 (the noise) through green to red (strong); the bar in the heading gives the scale
 in dBm, from just under the noise to 70 dB above it. The waterfall stands exactly
@@ -333,7 +339,7 @@ with gaps), short bursts such as APRS or a key fob (short dashes), a weak signal
 that comes and goes. About 100 lines fit; how much time that is depends on how
 long a sweep of the band takes.
 
-- **HOLD** pauses the waterfall; **LIVE** lets it run on.
+- **HOLD** stops the waterfall scrolling but keeps measuring peaks. **LIVE** restores scrolling.
 - **LIST** shows the list again; the waterfall starts empty when you come back,
   and also after a change of band.
 - **SAVE BMP** saves the screen with the waterfall; the message about the file

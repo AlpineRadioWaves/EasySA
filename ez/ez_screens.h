@@ -46,6 +46,9 @@ enum {
 #define EZ_KEY_LEFT  "\x01"      // drawn as a triangle
 #define EZ_KEY_RIGHT "\x02"
 #define EZ_KEY_FLIP  "\x03"      // drawn as DISPLAY and two triangles, up and down
+#define EZ_KEY_PAUSE "\x04"      // two vertical bars
+
+enum { EZ_SCAN_BAND, EZ_SCAN_PAUSE, EZ_SCAN_HOLD, EZ_SCAN_CHECK, EZ_SCAN_VIEW, EZ_SCAN_MENU, EZ_SCAN_KEYS };
 
 // Glyphs outside ASCII in the fonts
 #define EZ_OHM   "\x7f"
@@ -80,7 +83,7 @@ typedef struct {
   uint8_t help;                  // "?" next to the title
   int8_t battery;                // percent, -1 unknown
   // soft keys, left to right; main = index of the filled one (-1 none)
-  const char *keys[5];
+  const char *keys[EZ_SCAN_KEYS];
   int8_t main_key;
   // lists
   ez_item_t items[EZ_LIST_MAX];
@@ -151,6 +154,7 @@ extern const uint8_t ez_kp_order[16];         // key at grid position (row by ro
 int  ez_keypad_at(int x, int y);              // grid position under a touch, -1 none
 
 void ez_build(const ez_model_t *m);           // fill the display list for this screen
+void ez_scan_keys(ez_model_t *m, bool hold, bool paused);
 #define EZ_GREET_Y 100                         // the greeting's box: rows 100 to 219
 #define EZ_GREET_H 120
 // the greeting at power on: the first n0 / n1 letters of two lines, a cursor on line cur (-1 none)

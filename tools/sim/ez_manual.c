@@ -200,10 +200,10 @@ int main(void) {
     m.n_peaks = 4;
   }
   m.ref = -20; m.range = 100;
-  m.keys[0] = "BAND"; m.keys[1] = "HOLD"; m.keys[2] = "CHECK"; m.keys[3] = "WATERFALL"; m.keys[4] = "MENU";
-  m.main_key = 2;
+  ez_scan_keys(&m, false, false);
   shot(&m, "04-band-scan");
-  m.wf = 1; m.wf_lo = -110; m.keys[3] = "LIST";
+  m.wf = 1; m.wf_lo = -110;
+  ez_scan_keys(&m, false, false);
   after_render = paint_waterfall;
   shot(&m, "04c-waterfall");
   m.wf = 0;

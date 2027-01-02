@@ -1147,8 +1147,13 @@ static void sc_step(int dir)
 // Band Scan
 //------------------------------------------------------------------------------
 static bool bs_hold;                 // max hold: catch signals that come and go
+static bool bs_paused;               // stop acquisition, without clearing max hold
 static bool bs_wf;                   // the waterfall in place of the list of signals
 static bool bs_valid, bs_out_of_range;
+// Touch can interrupt a sweep halfway through actual_t. Keep the last complete
+// trace for the chart, list and CSV. CCM is CPU-only; the LCD still uses spi_buffer.
+static float bs_trace[POINTS_COUNT] __attribute__((section(".ram4.bs_trace")));
+static float bs_floor;
 static uint8_t bs_sel, bs_n;
 #define BS_PEAKS 4                   // as many as the list under the chart shows
 static int16_t bs_idx[BS_PEAKS];
@@ -1157,7 +1162,7 @@ static void bs_apply(void)
 {
   if (setting.mode != M_LOW)
     set_mode(M_LOW);
-  bs_valid = false;
+  bs_valid = bs_paused = false;
   bs_n = bs_sel = 0;
   no_external_gain();
   bs_out_of_range = (freq_t)band_hi(bs_band) * 1000 > maxFreq;
@@ -1174,7 +1179,9 @@ static void bs_analyze(void)
 {
   int n = sweep_points;
   if (n < 3) return;
-  float thr = noise_floor() + 10.0f;
+  memcpy(bs_trace, actual_t, n * sizeof(float));
+  bs_floor = noise_floor();
+  float thr = bs_floor + 10.0f;
   int sep = n / 40 < 2 ? 2 : n / 40;
   bs_n = 0;
   while (bs_n < BS_PEAKS) {
@@ -1262,11 +1269,9 @@ EZ_GUARD static void model_scan(void)
   fmt_range(e, bs_band);
   M.chip[0] = keep(b);
   if (actual_rbw_x10 && !bs_out_of_range) { fmt_rbw(b); M.chip[1] = keep(b); }
-  if (bs_hold) M.chip[2] = "MAX HOLD";
-  M.keys[0] = "BAND"; M.keys[1] = bs_hold ? "LIVE" : "HOLD"; M.keys[2] = "CHECK";
-  M.keys[3] = bs_wf ? "LIST" : "WATERFALL"; M.keys[4] = "MENU";
   M.wf = bs_wf;
-  M.main_key = bs_n ? 2 : -1;
+  M.n_peaks = bs_n;
+  ez_scan_keys(&M, bs_hold, bs_paused);
   M.sel = bs_sel;
   M.f_start = (freq_t)band_lo(bs_band) * 1000;
   M.f_stop = (freq_t)band_hi(bs_band) * 1000;
@@ -1282,11 +1287,11 @@ EZ_GUARD static void model_scan(void)
   float top = -120;
   for (int i = 0; i < bs_n; i++) {
     freq_t f = getFrequency(bs_idx[i]);
-    M.peaks[i] = (ez_peak_t){f, actual_t[bs_idx[i]], usual_name(f)};
-    if (actual_t[bs_idx[i]] > top) top = actual_t[bs_idx[i]];
+    M.peaks[i] = (ez_peak_t){f, bs_trace[bs_idx[i]], usual_name(f)};
+    if (M.peaks[i].level > top) top = M.peaks[i].level;
   }
-  M.n_peaks = bs_n;
-  chart_auto(bs_n ? top : noise_floor() + 20);
+  chart_auto(bs_n ? top : bs_floor + 20);
+  M.trace = bs_trace;
   if (bs_info && bs_sel < bs_n && !bs_wf) model_scan_info();
   else bs_info = false;
 }
@@ -2811,11 +2816,16 @@ static void on_key(int k)
     else if (k == 4) go(EZ_SCR_MENU);
     break;
   case EZ_SCR_SCAN:
-    if (k == 0) band_list(EZ_SCR_SCAN, bs_band);
-    else if (k == 1) { bs_hold = !bs_hold; bs_apply(); }
-    else if (k == 2) bs_check();
-    else if (k == 3) bs_wf = !bs_wf;
-    else if (k == 4) go(EZ_SCR_MENU);
+    if (k == EZ_SCAN_BAND) band_list(EZ_SCR_SCAN, bs_band);
+    else if (k == EZ_SCAN_PAUSE && bs_valid) {
+      bs_paused = !bs_paused;
+      if (bs_paused) sweep_off();
+      else sweep_on();
+    }
+    else if (k == EZ_SCAN_HOLD) { bs_hold = !bs_hold; bs_apply(); }
+    else if (k == EZ_SCAN_CHECK) bs_check();
+    else if (k == EZ_SCAN_VIEW) bs_wf = !bs_wf;
+    else if (k == EZ_SCAN_MENU) go(EZ_SCR_MENU);
     break;
   case EZ_SCR_TX:
     if (k == 0) { tx_att = tx_att >= TX_ATT_MAX ? 0 : tx_att + 10; tx_apply(); }
@@ -2971,8 +2981,9 @@ EZ_GUARD static void save_csv_file(void)
     } else {
       res = csv_line(ez_screen == EZ_SCR_FILTER ? "Frequency (Hz),Response (dB)\r\n"
                                                 : "Frequency (Hz),Level (dBm)\r\n");
+      const float *trace = ez_screen == EZ_SCR_SCAN && bs_valid ? bs_trace : actual_t;
       for (int i = 0; i < sweep_points && res == FR_OK; i++) {
-        plot_printf(b, sizeof b, "%U,%.2f\r\n", getFrequency(i), actual_t[i]);
+        plot_printf(b, sizeof b, "%U,%.2f\r\n", getFrequency(i), trace[i]);
         res = csv_line(b);
       }
     }
@@ -3150,7 +3161,7 @@ static void wf_line(float lo)
     ili9341_bulk(EZ_WF_X, y - n + 1, EZ_WF_W, n);
     y -= n;
   }
-  ez_wf_row(spi_buffer, EZ_WF_W, actual_t, sweep_points, lo);
+  ez_wf_row(spi_buffer, EZ_WF_W, bs_trace, sweep_points, lo);
   ili9341_bulk(EZ_WF_X, EZ_WF_Y, EZ_WF_W, 1);
 }
 
@@ -3203,7 +3214,8 @@ EZ_GUARD static void ez_redraw(void)
   if (!M.info_title && ez_screen != EZ_SCR_KEYPAD)
     M.save_keys = 1 << EZ_SAVE_BMP | (csv_screen() ? 1 << EZ_SAVE_CSV : 0);
   if (M.wf) {                                     // the waterfall: the message in its heading
-    M.wf_lo = floorf((noise_floor() - 2.0f) / 10.0f) * 10.0f;
+    if (bs_paused) wf_new = false;
+    M.wf_lo = bs_valid ? floorf((bs_floor - 2.0f) / 10.0f) * 10.0f : -110;
     M.wf_note = ez_note;
   } else if (ez_note) M.msg = ez_note;
   ez_build(&M);
@@ -3268,7 +3280,11 @@ void ui_process(void)
   // a finished sweep: new numbers for the screen
   if (completed && (sweep_mode & SWEEP_ENABLE)) {
     if (ez_screen == EZ_SCR_SIGNAL) { sc_analyze(); ez_dirty = true; }
-    else if (ez_screen == EZ_SCR_SCAN) { bs_analyze(); wf_new = true; ez_dirty = true; }
+    else if (ez_screen == EZ_SCR_SCAN && !bs_paused) {
+      bs_analyze();
+      wf_new = bs_wf;
+      ez_dirty = true;
+    }
     else if (ez_screen == EZ_SCR_TX || ez_screen == EZ_SCR_TXDETAIL) { tx_analyze(); ez_dirty = true; }
     else if (ez_screen == EZ_SCR_FILTER) { filt_analyze(); ez_dirty = true; }
   }

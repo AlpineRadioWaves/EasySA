@@ -214,9 +214,20 @@ static void status_bar(const ez_model_t *m) {
   dt_hline(0, h - 1, DT_W, 1, T->border);
 }
 
+void ez_scan_keys(ez_model_t *m, bool hold, bool paused) {
+  m->chip[2] = hold ? "HOLD" : NULL;
+  m->keys[EZ_SCAN_BAND] = "BAND";
+  m->keys[EZ_SCAN_PAUSE] = paused ? EZ_KEY_RIGHT : EZ_KEY_PAUSE;
+  m->keys[EZ_SCAN_HOLD] = hold ? "LIVE" : "HOLD";
+  m->keys[EZ_SCAN_CHECK] = "CHECK";
+  m->keys[EZ_SCAN_VIEW] = m->wf ? "LIST" : "WF";
+  m->keys[EZ_SCAN_MENU] = "MENU";
+  m->main_key = m->n_peaks ? EZ_SCAN_CHECK : -1;
+}
+
 static int key_count(const ez_model_t *m) {
   int n = 0;
-  while (n < 5 && m->keys[n]) n++;
+  while (n < EZ_SCAN_KEYS && m->keys[n]) n++;
   return n;
 }
 
@@ -241,6 +252,10 @@ static void soft_keys(const ez_model_t *m) {
     int cy = by + bh / 2;
     if (m->keys[k][0] == EZ_KEY_LEFT[0])       tri_left(x + w / 2, cy, 10, c);
     else if (m->keys[k][0] == EZ_KEY_RIGHT[0]) tri_right(x + w / 2, cy, 10, c);
+    else if (m->keys[k][0] == EZ_KEY_PAUSE[0]) {
+      dt_rect(x + w / 2 - 7, cy - 9, 5, 18, c);
+      dt_rect(x + w / 2 + 2, cy - 9, 5, 18, c);
+    }
     else if (m->keys[k][0] == EZ_KEY_FLIP[0]) {   // DISPLAY, then a triangle up and one down
       int tw = dt_text_width(&dt_font_bodyb, "DISPLAY"), lx = x + w / 2 - (tw + 36) / 2;
       dt_text(lx, cy - dt_font_bodyb.height / 2, &dt_font_bodyb, c, DT_LEFT, "DISPLAY");
