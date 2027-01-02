@@ -59,6 +59,7 @@ const menuitem_t menu_highoutputmode[1];
 extern bool dirty;
 static void ez_redraw(void);
 static volatile bool ez_dirty = true;   // the screen must be drawn again
+static bool wf_blank = true;           // invalidate waterfall history and cached strips
 
 void menu_invoke(int item)                       { (void)item; }
 void menu_move_top(void)                         { }
@@ -170,6 +171,7 @@ void drawMessageBox(const char *header, char *text, uint32_t delay)
   ili9341_set_foreground(LCD_BG_COLOR);
   ili9341_drawstring_7x13(text, x + 20, y + bFONT_STR_HEIGHT + 8 + 14);
   chThdSleepMilliseconds(delay);
+  wf_blank = true;
   ez_dirty = true;
 }
 
@@ -3137,14 +3139,27 @@ static void show_now(const char *title, const char *big0, const char *big1, cons
 // down by one (read back and written one lower, as the tinySA firmware does) and
 // writes the new one on top. The screen is then drawn around the waterfall.
 //------------------------------------------------------------------------------
-static bool wf_blank = true;          // the area holds something else: draw it black first
 static bool wf_new;                  // a sweep to add
 static uint32_t wf_span;             // the band the rows belong to
+static int wf_rows;                  // don't read and shift unused black rows
+
+// Keep a fingerprint per rendered strip, not a second framebuffer. Always
+// send the first frame after a view or band change, including the black area.
+#define WF_STRIP_H (SPI_BUFFER_SIZE / DT_DW)
+static void wf_flush(int y, int h, const uint16_t *buf)
+{
+  static uint32_t previous[(DT_DH + WF_STRIP_H - 1) / WF_STRIP_H];
+  uint32_t hash = ez_wf_strip(&M, spi_buffer, y, h);
+  int index = y / WF_STRIP_H;
+  if (!wf_blank && previous[index] == hash) return;
+  previous[index] = hash;
+  flush(y, h, buf);
+}
 
 static void wf_line(float lo)
 {
   int rows = SPI_BUFFER_SIZE / EZ_WF_W;
-  for (int y = EZ_WF_BOT - 1; y > EZ_WF_Y;) {   // rows y-n .. y-1 down to y-n+1 .. y
+  for (int y = EZ_WF_Y + wf_rows; y > EZ_WF_Y;) {   // rows y-n .. y-1 down to y-n+1 .. y
     int n = y - EZ_WF_Y < rows ? y - EZ_WF_Y : rows;
     ili9341_read_memory(EZ_WF_X, y - n, EZ_WF_W, n, spi_buffer);
     ili9341_bulk(EZ_WF_X, y - n + 1, EZ_WF_W, n);
@@ -3152,29 +3167,21 @@ static void wf_line(float lo)
   }
   ez_wf_row(spi_buffer, EZ_WF_W, actual_t, sweep_points, lo);
   ili9341_bulk(EZ_WF_X, EZ_WF_Y, EZ_WF_W, 1);
+  if (wf_rows < EZ_WF_BOT - EZ_WF_Y - 1) wf_rows++;
 }
 
-// Draw the screen; true: the waterfall is on it
-static bool wf_draw(void)
+static void wf_draw(void)
 {
   uint32_t span = band_lo(bs_band) ^ (band_hi(bs_band) << 8);
-  bool wf = M.wf && !M.banner && !M.info_title && sweep_points > 1;
   if (span != wf_span) { wf_span = span; wf_blank = true; }   // another band: start empty
-  if (wf && !wf_blank) {
-    dt_gfx_render(0, EZ_WF_Y, spi_buffer, SPI_BUFFER_SIZE, flush);
-    dt_gfx_render(EZ_WF_BOT, DT_H, spi_buffer, SPI_BUFFER_SIZE, flush);
-  } else
-    dt_gfx_render(0, DT_H, spi_buffer, SPI_BUFFER_SIZE, flush);
-  wf_blank = !wf;
-  if (wf) {
-    if (!M.wf_note) {
-      ez_wf_bar(spi_buffer, M.wf_lo);
-      ili9341_bulk(EZ_WF_BAR_X, EZ_WF_BAR_Y, EZ_WF_BAR_W, EZ_WF_BAR_H);
-    }
-    if (wf_new && bs_valid && !bs_hold) wf_line(M.wf_lo);
+  dt_gfx_render(0, EZ_WF_Y, spi_buffer, SPI_BUFFER_SIZE, wf_flush);
+  if (wf_blank) {
+    dt_gfx_render(EZ_WF_Y, EZ_WF_BOT, spi_buffer, SPI_BUFFER_SIZE, flush);
+    wf_rows = 0;
   }
-  wf_new = false;
-  return wf;
+  dt_gfx_render(EZ_WF_BOT, DT_H, spi_buffer, SPI_BUFFER_SIZE, wf_flush);
+  wf_blank = false;
+  if (wf_new && bs_valid && !bs_hold) wf_line(M.wf_lo);
 }
 
 EZ_GUARD static void ez_redraw(void)
@@ -3209,11 +3216,12 @@ EZ_GUARD static void ez_redraw(void)
   ez_build(&M);
   if (dt_gfx_overflow())                          // part of the screen is missing
     shell_printf("EasySA: screen %d too big for the display list\r\n", ez_screen);
-  if (M.wf) wf_draw();
+  if (M.wf && !M.banner && !M.info_title && sweep_points > 1) wf_draw();
   else {
     dt_gfx_render(0, DT_H, spi_buffer, SPI_BUFFER_SIZE, flush);
     wf_blank = true;
   }
+  wf_new = false;
 }
 
 void ui_init(void)

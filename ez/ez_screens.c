@@ -541,11 +541,20 @@ void ez_wf_row(uint16_t *out, int w, const float *trace, int n, float lo) {
   }
 }
 
-void ez_wf_bar(uint16_t *out, float lo) {
-  for (int x = 0; x < EZ_WF_BAR_W; x++) {
-    uint16_t c = ez_wf_pixel(lo + x * EZ_WF_RANGE / (EZ_WF_BAR_W - 1), lo);
-    for (int y = 0; y < EZ_WF_BAR_H; y++) out[y * EZ_WF_BAR_W + x] = c;
+// Paint the part of the scale in this strip before sending it to the LCD.
+// Drawing it separately after the heading used to blank it on every sweep.
+uint32_t ez_wf_strip(const ez_model_t *m, uint16_t *strip, int y, int h) {
+  int first = y > EZ_WF_BAR_Y ? y : EZ_WF_BAR_Y;
+  int end = y + h < EZ_WF_BAR_Y + EZ_WF_BAR_H ? y + h : EZ_WF_BAR_Y + EZ_WF_BAR_H;
+  if (!m->wf_note && first < end) {
+    for (int x = 0; x < EZ_WF_BAR_W; x++) {
+      uint16_t c = ez_wf_pixel(m->wf_lo + x * EZ_WF_RANGE / (EZ_WF_BAR_W - 1), m->wf_lo);
+      for (int r = first; r < end; r++) strip[(r - y) * DT_DW + EZ_WF_BAR_X + x] = c;
+    }
   }
+  uint32_t hash = 2166136261u;
+  for (int i = 0; i < h * DT_DW; i++) hash = (hash ^ strip[i]) * 16777619u;
+  return hash;
 }
 
 static void build_scan(const ez_model_t *m) {
