@@ -26,7 +26,7 @@
 #pragma GCC push_options
 #pragma GCC optimize ("Os")
 
-#define EZL_VERSION "0.8"
+#define EZL_VERSION "0.9"
 
 //==============================================================================
 // What the rest of the firmware expects from ui.c
@@ -715,7 +715,8 @@ static char *fmt_range(char *p, int band)
 #error "EasySA Lite needs backup register 4"
 #endif
 #define EZ_BKP   ((volatile uint32_t *)&backup)[4]
-#define EZ_MAGIC 1u                      // bits 30-31; bits 28-29: the theme
+#define EZ_MAGIC     2u                  // bits 30-31
+#define EZ_MAGIC_OLD 1u                  // up to 0.8
 
 static const uint32_t sc_spans[] = {50000, 200000, 1000000, 5000000, 20000000};
 #define SC_SPANS (sizeof sc_spans / sizeof sc_spans[0])
@@ -727,7 +728,9 @@ static const int8_t tx_limits[] = {-40, -43, -50, -60, -70};   // dBc
 #define TX_ATT_MAX 70
 static uint8_t tx_band = BAND_20M;
 static uint8_t tx_att = 40;                      // dB, external attenuator
-static uint8_t tx_limit = 1;                     // -43 dBc
+// Two limits, each kept on its own: transmitters below 30 MHz, and from 30 MHz up
+#define TX_LIM_VHF_DEF 3                         // -60 dBc
+static uint8_t tx_limit[2] = {1, TX_LIM_VHF_DEF};   // -43 dBc, -60 dBc
 // Signal Generator: the tinySA Basic has fixed AM depth and FM deviations
 typedef struct { const char *name; uint8_t mod; } genmod_t;
 static const genmod_t gen_mods[] = { {"OFF", MO_NONE}, {"AM", MO_AM}, {"FM narrow", MO_NFM}, {"FM wide", MO_WFM} };
@@ -739,24 +742,62 @@ static int16_t gen_level_x10 = -300;             // dBm x 10
 static uint8_t gen_mod, gen_step = 2, gen_field;
 static bool gen_on;                              // never kept: the output always starts off
 
+// One number of 30 bits, each setting times the count of values of the ones before it:
+// two limits do not fit any more with whole bits for each one
+#define PACK_MAX (3ull * 5 * 64 * 64 * 5 * 5 * 8 * 5 * 4 * 3)
+_Static_assert(PACK_MAX <= 1ull << 30, "the settings do not fit in the backup register");
+_Static_assert(SC_SPANS == 5 && TX_LIMITS == 5 && GEN_STEPS == 5 && GEN_MODS == 4 && EZL_THEMES == 3 && BAND_COUNT <= 64,
+               "ez_store and ez_recall: the counts have changed");
+
 static void ez_store(void)
 {
-  EZ_BKP = (EZ_MAGIC << 30) | ((uint32_t)ez_theme << 28) | ((uint32_t)gen_mod << 26) | ((uint32_t)gen_step << 23) |
-           ((uint32_t)(tx_att / 10) << 20) | ((uint32_t)tx_limit << 17) | ((uint32_t)tx_band << 11) |
-           ((uint32_t)bs_band << 5) | ((uint32_t)sc_span << 2) | ez_region;
+  uint32_t v = ez_theme;
+  v = v * 4 + gen_mod;
+  v = v * 5 + gen_step;
+  v = v * 8 + tx_att / 10;
+  v = v * 5 + tx_limit[1];
+  v = v * 5 + tx_limit[0];
+  v = v * 64 + tx_band;
+  v = v * 64 + bs_band;
+  v = v * 5 + sc_span;
+  v = v * 3 + ez_region;
+  EZ_BKP = (EZ_MAGIC << 30) | v;
+}
+
+static uint32_t unpack(uint32_t *v, uint32_t n)
+{
+  uint32_t r = *v % n;
+  *v /= n;
+  return r;
 }
 
 static void ez_recall(void)
 {
-  uint32_t f = EZ_BKP;
-  if ((f >> 30) != EZ_MAGIC) return;
+  uint32_t f = EZ_BKP, b;
+  if ((f >> 30) == EZ_MAGIC) {
+    f &= 0x3fffffff;
+    if (f >= PACK_MAX) return;
+    ez_region = unpack(&f, 3);
+    sc_span = unpack(&f, 5);
+    if ((b = unpack(&f, 64)) < BAND_COUNT) bs_band = b;
+    if ((b = unpack(&f, 64)) < BAND_COUNT) tx_band = b;
+    tx_limit[0] = unpack(&f, 5);
+    tx_limit[1] = unpack(&f, 5);
+    tx_att = unpack(&f, 8) * 10;
+    gen_step = unpack(&f, 5);
+    gen_mod = unpack(&f, 4);
+    ez_theme = f;
+    ezl_set_theme(ez_theme);
+    return;
+  }
+  if ((f >> 30) != EZ_MAGIC_OLD) return;          // saved by 0.8 or older: one limit for all
   if (((f >> 28) & 3) < EZL_THEMES)       ez_theme = (f >> 28) & 3;
   ezl_set_theme(ez_theme);
   if ((f & 3) < 3)                        ez_region = f & 3;
   if (((f >> 2) & 7) < SC_SPANS)          sc_span = (f >> 2) & 7;
   if (((f >> 5) & 63) < BAND_COUNT)       bs_band = (f >> 5) & 63;
   if (((f >> 11) & 63) < BAND_COUNT)      tx_band = (f >> 11) & 63;
-  if (((f >> 17) & 7) < TX_LIMITS)        tx_limit = (f >> 17) & 7;
+  if (((f >> 17) & 7) < TX_LIMITS)        tx_limit[0] = (f >> 17) & 7;
   tx_att = ((f >> 20) & 7) * 10;
   if (((f >> 23) & 7) < GEN_STEPS)        gen_step = (f >> 23) & 7;
   gen_mod = (f >> 26) & 3;
@@ -1083,10 +1124,13 @@ static void tx_analyze(void)
   tx_band_sweep();
 }
 
+// Which limit counts: 0 below 30 MHz, 1 from 30 MHz up
+static int tx_lim(void) { return band_lo(tx_band) >= 30000; }
+
 static void model_tx(void)
 {
   char b[EZ_LINE], *e;
-  float lim = tx_limits[tx_limit];
+  float lim = tx_limits[tx_limit[tx_lim()]];
   M.screen = EZL_SCR_TX;
   M.title = "TX CHECK";
   M.chip[0] = bands[tx_band].name;
@@ -1581,7 +1625,7 @@ static void on_key(int k)
     break;
   case EZL_SCR_TX:
     if (k == 0) { tx_att = tx_att >= TX_ATT_MAX ? 0 : tx_att + 10; tx_apply(); }
-    else if (k == 1) { tx_limit = (tx_limit + 1) % TX_LIMITS; ez_store(); }
+    else if (k == 1) { int l = tx_lim(); tx_limit[l] = (tx_limit[l] + 1) % TX_LIMITS; ez_store(); }
     else if (k == 2) band_list(EZL_SCR_TX, tx_band);
     else if (k == 3) tx_apply();
     else go(EZL_SCR_MENU);

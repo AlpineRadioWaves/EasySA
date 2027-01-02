@@ -21,7 +21,7 @@
 #pragma GCC push_options
 #pragma GCC optimize ("Os")
 
-#define EZ_VERSION "0.35"
+#define EZ_VERSION "0.36"
 
 //==============================================================================
 // What the rest of the firmware expects from ui.c
@@ -917,7 +917,9 @@ static const int8_t tx_limits[] = {-40, -43, -50, -60, -70};   // dBc
 #define TX_ATT_MAX 70
 static uint8_t tx_band = BAND_20M;
 static uint8_t tx_att = 40;                      // dB, external attenuator
-static uint8_t tx_limit = 1;                     // -43 dBc
+// Two limits, each kept on its own: transmitters below 30 MHz, and from 30 MHz up
+#define TX_LIM_VHF_DEF 3                         // -60 dBc
+static uint8_t tx_limit[2] = {1, TX_LIM_VHF_DEF};   // -43 dBc, -60 dBc
 // Signal Generator
 typedef struct { const char *name; uint8_t mod; uint16_t depth; uint32_t dev; } genmod_t;
 static const genmod_t gen_mods[] = {
@@ -939,7 +941,7 @@ static void ez_store(void)
   EZ_BKP[14] = (uint32_t)(sc_target >> 32 & 0xff) | cust_hi << 8;   // Custom range: stop, kHz
   EZ_BKP[8]  = cust_lo;                                               // start
   EZ_BKP[15] = (EZ_MAGIC << 24) | ((uint32_t)bs_band << 16) | ((uint32_t)sc_span << 8) | ((uint32_t)ez_greet_off << 7) | (ez_region << 4) | ez_theme;
-  EZ_BKP[12] = (EZ_MAGIC << 24) | ((uint32_t)tx_band << 16) | ((uint32_t)tx_limit << 8) | tx_att;
+  EZ_BKP[12] = (EZ_MAGIC << 24) | ((uint32_t)tx_band << 16) | ((uint32_t)(tx_limit[1] + 1) << 12) | ((uint32_t)tx_limit[0] << 8) | tx_att;
   EZ_BKP[10] = (uint32_t)gen_freq;
   EZ_BKP[11] = (uint32_t)(gen_freq >> 32);
   EZ_BKP[9]  = (EZ_MAGIC << 24) | ((uint32_t)gen_step << 20) | ((uint32_t)gen_mod << 16) | (uint16_t)gen_level_x10;
@@ -962,7 +964,9 @@ static void ez_recall(void)
   f = EZ_BKP[12];
   if ((f >> 24) != EZ_MAGIC) return;
   if ((f & 0xff) <= TX_ATT_MAX && (f & 0xff) % 10 == 0) tx_att = f & 0xff;
-  if (((f >> 8) & 0xff) < TX_LIMITS)      tx_limit = (f >> 8) & 0xff;
+  if (((f >> 8) & 0xf) < TX_LIMITS)       tx_limit[0] = (f >> 8) & 0xf;
+  uint32_t v = (f >> 12) & 0xf;                   // 0: saved before 0.36, with one limit for all
+  if (v && v <= TX_LIMITS)                tx_limit[1] = v - 1;
   if (((f >> 16) & 0xff) < BAND_COUNT || ((f >> 16) & 0xff) == BAND_CUSTOM) tx_band = (f >> 16) & 0xff;
   f = EZ_BKP[9];
   if ((f >> 24) != EZ_MAGIC) return;
@@ -1457,11 +1461,18 @@ static void tx_analyze(void)
 // dBm at the RF input while the fundamental was measured (held with it)
 static float tx_held_input(void) { return tx_res[0] - (float)tx_att; }
 
+// Which limit counts: by the band, in a Custom range by the signal once there is one
+static int tx_lim(void)
+{
+  freq_t f = tx_band == BAND_CUSTOM && tx_n ? tx_hf[0] : (freq_t)band_lo(tx_band) * 1000;
+  return f >= 30000000;
+}
+
 EZ_GUARD static void model_tx(void)
 {
   char b[EZ_LINE], *e;
   const char *bd_name = band_name(tx_band);
-  float lim = tx_limits[tx_limit];
+  float lim = tx_limits[tx_limit[tx_lim()]];
   M.screen = EZ_SCR_TX;
   M.title = "TRANSMITTER CHECK";
   M.chip[0] = bd_name;
@@ -2819,7 +2830,7 @@ static void on_key(int k)
     break;
   case EZ_SCR_TX:
     if (k == 0) { tx_att = tx_att >= TX_ATT_MAX ? 0 : tx_att + 10; tx_apply(); }
-    else if (k == 1) { tx_limit = (tx_limit + 1) % TX_LIMITS; ez_store(); }
+    else if (k == 1) { int l = tx_lim(); tx_limit[l] = (tx_limit[l] + 1) % TX_LIMITS; ez_store(); }
     else if (k == 2) band_list(EZ_SCR_TX, tx_band);
     else if (k == 3) tx_apply();                  // RESET
     else if (k == 4) go(EZ_SCR_MENU);
