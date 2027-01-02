@@ -1,6 +1,6 @@
 # EasySA User Manual
 
-**Task screens for the tinySA Ultra. Version 0.35. By OE4JHW.**
+**Task screens for the tinySA Ultra. Version 0.36. By OE4JHW.**
 
 EasySA replaces the menus of the tinySA Ultra with five task screens. Each one
 answers one question with a big number and a verdict: how strong is this signal,
@@ -90,7 +90,7 @@ To copy the file without taking the card out, use *SD card as USB drive* in
 EasySA, or STORAGE → USB DISK in the original firmware. The rest of this section
 is the way with a computer and DFU: for older firmware, or to make a backup.
 
-**With DFU.** You need the firmware file `EasySA-0.35-tinySA-Ultra.bin` from the
+**With DFU.** You need the firmware file `EasySA-0.36-tinySA-Ultra.bin` from the
 [Releases](https://github.com/AlpineRadioWaves/EasySA/releases) page and the
 program **dfu-util**:
 
@@ -127,7 +127,7 @@ Keep `tinysa-backup.bin` somewhere safe.
 **Step 3: flash EasySA.**
 
 ```
-dfu-util -d 0483:df11 -a 0 -s 0x08000000:leave -D EasySA-0.35-tinySA-Ultra.bin
+dfu-util -d 0483:df11 -a 0 -s 0x08000000:leave -D EasySA-0.36-tinySA-Ultra.bin
 ```
 
 The tinySA restarts with the EasySA main menu. Your calibration is kept.
@@ -471,8 +471,11 @@ instead of measuring.
 3. Set the **external attenuator** to the value of your attenuator with the jog
    (or ATT): 0 to 70 dB in 10 dB steps.
 4. Choose your **limit** for the harmonics with LIMIT: -40, -43, -50, -60 or
-   -70 dBc. Which limit applies to you depends on your licence and country:
-   check it yourself.
+   -70 dBc. There are two, and EasySA takes the one for your band: for
+   transmitters **below 30 MHz** (-43 dBc at first) and **from 30 MHz up**
+   (-60 dBc at first). LIMIT changes the one in use; both are kept. In a custom
+   range the frequency of the signal decides. Which limit applies to you depends
+   on your licence and country: check it yourself.
 5. Key the transmitter.
 
 **How it measures.** EasySA sweeps the band and finds the strongest signal: the
@@ -577,7 +580,7 @@ new attenuator value, a new frequency, or 3 dB more power at the input. Over
 |---|---|
 | Jog up / down | External attenuator ±10 dB |
 | **ATT** | External attenuator +10 dB (after 70: back to 0) |
-| **LIMIT** | Next limit |
+| **LIMIT** | Next limit, for bands below 30 MHz and from 30 MHz up separately |
 | **BAND** | Choose the band: first the group, then the band ([as in Band Scan](#7-band-scan)) |
 | **RESET** | Clear the measured values and start again |
 | Jog press, tap on the bars | The harmonics view (with **ATT TEST**) |
@@ -707,7 +710,7 @@ The reference is dropped when you leave the Filter Test.
 | **SD card as USB drive** | The SD card appears as a drive on the computer (USB cable): copy the BMP and CSV files without taking the card out. Measuring stops meanwhile. Eject the drive on the computer, then touch the screen or press the jog. |
 | **Install firmware from SD card** | Lists the .bin files on the card (top folder). Choose one: EasySA shows the installed and the new version and asks; **INSTALL** checks the whole file, writes it and restarts the tinySA (about 15 s). Settings and calibration are kept. Needs a battery that is not almost empty. |
 | **Firmware update (DFU)** | Press once: *press again* appears. Press again: the tinySA goes into update mode for a new firmware. |
-| **EasySA 0.35** | The version, and on the right the exact build. |
+| **EasySA 0.36** | The version, and on the right the exact build. |
 
 **BACK** or a long press returns to the main menu.
 
@@ -782,7 +785,7 @@ firmware uses to remember its last settings:
 - the clock (date and time) keeps running;
 - Signal Check: the target frequency and the span;
 - Band Scan: the band;
-- Transmitter Check: the band, the external attenuator and the limit;
+- Transmitter Check: the band, the external attenuator and the two limits;
 - Signal Generator: frequency, level, modulation and jog step (the output always
   starts off);
 - Filter Test: the frequency range.
@@ -930,7 +933,8 @@ waits for it. It also works with the original tinySA firmware.
 
 | Version | What changed |
 |---|---|
-| **0.35** | Region 1: 4 m is now 70-70.5 MHz, as in the IARU band plan (was 69.9-70.5 MHz) |
+| **0.36** | Transmitter Check: two limits for the harmonics, below 30 MHz (-43 dBc at first) and from 30 MHz up (-60 dBc at first) |
+| 0.35 | Region 1: 4 m is now 70-70.5 MHz, as in the IARU band plan (was 69.9-70.5 MHz) |
 | 0.34 | Region 1: the amateur bands 8 m (40-41 MHz) and 4 m (69.9-70.5 MHz) |
 | 0.33 | Menus and lists: the values on the right (433.920 MHz, 2 m, ...) in the normal text colour; brighter small text in Orange and Blue |
 | 0.32 | Main menu: the jog held for 3 seconds switches to the next theme |

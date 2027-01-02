@@ -2,7 +2,7 @@
 
 by OE4JHW
 
-**0.6 runs on a real tinySA Basic; 0.7 and 0.8 add the amateur bands 8 m and 4 m in Region 1.** Use at your own risk.
+**0.6 runs on a real tinySA Basic; 0.7 and 0.8 add the amateur bands 8 m and 4 m in Region 1, 0.9 separate harmonics limits below and above 30 MHz.** Use at your own risk.
 
 EasySA Lite is EasySA cut down for the small tinySA (the tinySA Basic, 2.8"
 screen, STM32F072). The menus of the original firmware are replaced by four task
